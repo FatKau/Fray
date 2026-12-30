@@ -1,0 +1,66 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://content/classes/skin.gd" id="1_5ed5b"]
+[ext_resource type="Shader" path="res://shaders/felt.gdshader" id="2_ufe7w"]
+[ext_resource type="Texture2D" path="res://content/classes/foot.png" id="3_ijvjo"]
+[ext_resource type="Texture2D" path="res://content/classes/cosy/trim.png" id="4_h1tvj"]
+[ext_resource type="Texture2D" path="res://content/classes/cosy/wear.png" id="5_xa6h7"]
+[ext_resource type="Texture2D" path="res://content/classes/cosy/body.png" id="6_dgrng"]
+[ext_resource type="Texture2D" path="res://content/classes/cosy/face.png" id="7_7kgdk"]
+[ext_resource type="Texture2D" path="res://content/classes/weapon.png" id="8_ik7e2"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_2gdwt"]
+shader = ExtResource("2_ufe7w")
+shader_parameter/dye = null
+shader_parameter/trim = null
+shader_parameter/stuffing = null
+shader_parameter/wear = null
+shader_parameter/flash = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_omtrl"]
+shader = ExtResource("2_ufe7w")
+shader_parameter/dye = null
+shader_parameter/trim = null
+shader_parameter/stuffing = null
+shader_parameter/wear = null
+shader_parameter/flash = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_w4tgc"]
+shader = ExtResource("2_ufe7w")
+shader_parameter/dye = null
+shader_parameter/trim = null
+shader_parameter/stuffing = null
+shader_parameter/trim_map = ExtResource("4_h1tvj")
+shader_parameter/wear_map = ExtResource("5_xa6h7")
+shader_parameter/wear = null
+shader_parameter/flash = null
+
+[node name="Cosy" type="Node2D" unique_id=329354256]
+script = ExtResource("1_5ed5b")
+
+[node name="FootL" type="Sprite2D" parent="." unique_id=645561114]
+material = SubResource("ShaderMaterial_2gdwt")
+position = Vector2(-15, 29)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("3_ijvjo")
+
+[node name="FootR" type="Sprite2D" parent="." unique_id=1367964277]
+material = SubResource("ShaderMaterial_omtrl")
+position = Vector2(15, 29)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("3_ijvjo")
+
+[node name="Body" type="Sprite2D" parent="." unique_id=1027493435]
+material = SubResource("ShaderMaterial_w4tgc")
+position = Vector2(0, -3)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("6_dgrng")
+
+[node name="Face" type="Sprite2D" parent="Body" unique_id=165859054]
+texture = ExtResource("7_7kgdk")
+
+[node name="Weapon" type="Sprite2D" parent="." unique_id=160277940]
+position = Vector2(0, 10)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("8_ik7e2")
+offset = Vector2(34, 0)

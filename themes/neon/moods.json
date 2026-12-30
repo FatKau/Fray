@@ -1,0 +1,20 @@
+{
+	"_help": "One look per map file. sky: top to horizon. sun_size 0 hides the sun. clouds, smog and rain run 0-1. far, near and blocks tint the skyline, hills and platforms (values above 1 brighten; a fourth number fades).",
+	"01_denim_yard": {"note": "Neon dusk"},
+	"02_button_gap": {"note": "Cloud temple",
+		"sky": ["#22245e", "#414a9a", "#8a62ab", "#d089b8"], "sun_top": "#ffe3f2", "sun_low": "#ff8fc4", "sun_size": 0.14,
+		"sea_near": "#5a5a9e", "sea_far": "#2c2c66", "glint": "#f0b8e0", "clouds": 0.55, "cloud_colour": "#a888c8", "stars": 0,
+		"far": [2.4, 3.0, 2.0, 0.7], "near": [2.8, 5.0, 2.2, 0.9]},
+	"03_sewing_box": {"note": "Kowloon back alley",
+		"sky": ["#030806", "#0a1712", "#17281c", "#4a4a1e"], "sun_size": 0.0,
+		"sea_near": "#14221a", "sea_far": "#050a08", "glint": "#c9a23a", "smog": 0.8, "smog_colour": "#5c6b2a", "rain": 1.0, "stars": 0,
+		"far": [0.55, 0.9, 0.55], "near": [0.3, 0.8, 0.3], "decor": false},
+	"07_topple_yard": {"note": "Foundry sunset",
+		"sky": ["#14061c", "#3a1030", "#8a2f3c", "#f08a3c"], "sun_top": "#ffe08a", "sun_low": "#ff5a3c", "sun_size": 0.3,
+		"sea_near": "#4a1a28", "sea_far": "#1a0816", "glint": "#ffb04a", "smog": 0.3, "smog_colour": "#8a3a2a", "stars": 0,
+		"far": [1.0, 0.5, 0.5], "near": [0.8, 0.4, 0.4], "decor": false},
+	"06_phase_grid": {"note": "Circuit night",
+		"sky": ["#02040f", "#07122e", "#102a52", "#1f5a7a"], "sun_size": 0.0,
+		"sea_near": "#0c2038", "sea_far": "#030814", "glint": "#2ee6ff", "stars": 1,
+		"far": [0.5, 0.9, 1.1], "near": [0.3, 0.6, 0.9], "decor": false}
+}

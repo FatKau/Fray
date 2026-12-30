@@ -1,0 +1,8 @@
+{
+	"popper": {"art": "rocket", "on": "body"}, "static_cling": {"art": "tesla", "on": "body"}, "hot_iron": {"art": "vents", "on": "back"},
+	"extra_stuffing": {"art": "plate", "on": "body"}, "double_lined": {"art": "pads", "on": "body"}, "magnet_pin": {"art": "antenna", "on": "back"},
+	"loose_pins": {"art": "spikes", "on": "back"}, "self_mending": {"art": "core", "on": "body"}, "big_quilt": {"art": "emitter", "on": "body"},
+	"bobbin_thief": {"art": "fangs", "on": "face"}, "magpie": {"art": "drone", "on": "body"}, "sticky_tape": {"art": "tank", "on": "back"},
+	"spring_heel": {"art": "thrust", "on": "back"}, "sharp_needle": {"art": "barrel", "on": "gun"}, "heavy_button": {"art": "muzzle", "on": "gun"},
+	"wide_stitch": {"art": "triple", "on": "gun"}, "sewing_machine": {"art": "drum", "on": "gun"}, "big_button": {"art": "orb", "on": "gun"}
+}

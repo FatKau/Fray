@@ -1,0 +1,55 @@
+[gd_resource type="Theme" format=3]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_2nr0q"]
+content_margin_left = 18.0
+content_margin_top = 18.0
+content_margin_right = 18.0
+content_margin_bottom = 18.0
+bg_color = Color(0.9647059, 0.9137255, 0.8235294, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.7882353, 0.67058825, 0.5254902, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_a4jt4"]
+content_margin_left = 18.0
+content_margin_top = 18.0
+content_margin_right = 18.0
+content_margin_bottom = 18.0
+bg_color = Color(0.2, 0.13333334, 0.24705882, 0.9098039)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.42745098, 0.32941177, 0.5176471, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
+[resource]
+default_font_size = 26
+CardPanel/base_type = &"PanelContainer"
+CardPanel/styles/panel = SubResource("StyleBoxFlat_2nr0q")
+CardText/base_type = &"Label"
+CardText/colors/font_color = Color(0.3529412, 0.26666668, 0.3764706, 1)
+CardText/font_sizes/font_size = 23
+CardTitle/base_type = &"Label"
+CardTitle/colors/font_color = Color(0.22745098, 0.14117648, 0.2509804, 1)
+CardTitle/font_sizes/font_size = 30
+Heading/base_type = &"Label"
+Heading/font_sizes/font_size = 40
+Label/colors/font_color = Color(1, 0.9490196, 0.87058824, 1)
+PanelContainer/styles/panel = SubResource("StyleBoxFlat_a4jt4")
+Small/base_type = &"Label"
+Small/colors/font_color = Color(0.8039216, 0.7294118, 0.8392157, 1)
+Small/font_sizes/font_size = 21
+Title/base_type = &"Label"
+Title/colors/font_outline_color = Color(0.11372549, 0.07058824, 0.14901961, 1)
+Title/constants/outline_size = 18
+Title/font_sizes/font_size = 88

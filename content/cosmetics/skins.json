@@ -1,0 +1,20 @@
+{
+	"cap": {"name": "Gold Trim", "trim": "#ffd23f", "stat": "matches", "goal": 1, "how": "Win a match"},
+	"crown": {"name": "Prism Trim", "trim": "#ffffff", "cycle": true, "stat": "matches", "goal": 10, "how": "Win 10 matches"},
+	"bow_tie": {"name": "Crimson Trim", "trim": "#ff2b4a", "stat": "rounds", "goal": 1, "how": "Win a round"},
+	"scarf": {"name": "Emerald Trim", "trim": "#2bf08a", "stat": "rounds", "goal": 25, "how": "Win 25 rounds"},
+	"party_hat": {"name": "Sunset Trim", "trim": "#ff8a2a", "stat": "best_hit", "goal": 40, "how": "Do 40 damage in one hit"},
+	"horns": {"name": "Oni Red", "body": "#ff3b55", "trim": "#ffd23f", "stat": "best_hit", "goal": 70, "how": "Do 70 damage in one hit"},
+	"top_hat": {"name": "Midnight", "body": "#2c3fa8", "stat": "damage", "goal": 5000, "how": "Do 5000 damage in total"},
+	"cat_ears": {"name": "Rose", "body": "#ff8fd0", "stat": "kills", "goal": 10, "how": "Burst 10 rivals"},
+	"mohawk": {"name": "Toxic Trim", "trim": "#b6ff2a", "stat": "kills", "goal": 100, "how": "Burst 100 rivals"},
+	"monocle": {"name": "Gold Eyes", "eyes": "#ffd23f", "stat": "round_kills", "goal": 3, "how": "Burst 3 rivals in one round"},
+	"halo": {"name": "White Gold", "body": "#fff1cf", "trim": "#ffd23f", "stat": "flawless", "goal": 1, "how": "Win a round without being hit"},
+	"plaster": {"name": "Red Eyes", "eyes": "#ff2b4a", "stat": "clutch", "goal": 1, "how": "Win a round on 10 health or less"},
+	"flower": {"name": "Jade", "body": "#3fe0a8", "stat": "patches", "goal": 6, "how": "Win a round wearing 6 patches"},
+	"pirate": {"name": "Obsidian", "body": "#3a3352", "trim": "#ff2b4a", "eyes": "#ff2b4a", "stat": "knockoffs", "goal": 5, "how": "Knock 5 rivals off the map"},
+	"moustache": {"name": "Bubblegum Trim", "trim": "#ff6ad5", "stat": "falls", "goal": 10, "how": "Fall off the map 10 times"},
+	"shades": {"name": "Cyber Eyes", "eyes": "#2ee6ff", "stat": "reflects", "goal": 10, "how": "Block 10 shots back"},
+	"wizard": {"name": "Amethyst", "body": "#a457ff", "stat": "teleports", "goal": 20, "how": "Use teleporters 20 times"},
+	"propeller": {"name": "Solar", "body": "#ffa53a", "stat": "springs", "goal": 50, "how": "Bounce on 50 springs"}
+}

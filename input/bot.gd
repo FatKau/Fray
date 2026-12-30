@@ -1,0 +1,191 @@
+class_name Bot extends RefCounted
+## Reads the simulation and returns an ordinary input frame, like any other player.
+var id: int
+var skill: float               # 0 easy .. 1 sharp
+var _rng := RandomNumberGenerator.new()
+var _err := 0.0
+var _strafe := 1.0
+var _jump_held := 0
+var _wait := 0
+var _next := Vector2.INF
+# When a while passes with nobody getting hurt, stop holding position and go and find them.
+const PATIENCE := 360           # ticks
+var _calm := 0
+var _health := 0.0
+var _was := Vector2.ZERO
+var _unstick := 0
+var _taps: Array = []          # sideways input still to play out for a double tap
+
+func _init(fighter_id: int, skill_ := 0.6, seed_ := 1) -> void:
+	id = fighter_id
+	skill = skill_
+	_rng.seed = seed_ * 7919 + fighter_id
+
+func frame(sim: Sim) -> SimInput:
+	var f := sim.fighters[id]
+	if sim.phase == Sim.Phase.PICK: return _pick(sim, f)
+	if not f.alive or sim.phase == Sim.Phase.MATCH_END: return SimInput.new()
+	if sim.tick % 24 == 0:
+		_err = _rng.randfn(0.0, lerpf(0.2, 0.03, skill))
+		if _rng.randf() < 0.15: _strafe = -_strafe
+
+	var target := sim._nearest(f.pos, sim.rivals(f.team), INF, [])
+	var move := Vector2.ZERO
+	var aim := f.aim
+	var btn := 0
+	var jump := false
+	if target != null:
+		var to := target.pos - f.pos
+		var dist := to.length()
+		var see := _clear(sim, f.pos, target.pos)
+		# Damage either way means the fight is on.
+		var health := f.hp + target.hp
+		_calm = 0 if health < _health - 0.5 or sim.phase != Sim.Phase.FIGHT else _calm + 1
+		_health = health
+		var hunt := _calm > PATIENCE
+		var jumps := int(f.stats.jumps) + (1 if f.buffs.jump > 0 else 0)
+		move.x = signf(to.x) if dist > 560.0 or not see else (-signf(to.x) if dist < 240.0 else _strafe * 0.8)
+		var goal := target.pos
+		for p in sim.pickups:
+			if not hunt and p.pos.distance_to(f.pos) < 500.0:
+				goal = p.pos
+				move.x = signf(p.pos.x - f.pos.x) if absf(p.pos.x - f.pos.x) > 12.0 else 0.0
+		# Find a way round walls when the goal is out of sight or far off.
+		if (sim.tick + id * 5) % 20 == 0 or _next == Vector2.INF: _next = Nav.of(sim.arena(), jumps).step(f.pos, goal)
+		var way_to := _next - f.pos
+		if hunt or not see or dist > 560.0 or goal != target.pos:
+			if absf(way_to.x) > 20.0: move.x = signf(way_to.x)
+			var rising := f.vel.y < -100.0
+			if way_to.y < -70.0 and not rising and _rng.randf() < 0.35: jump = true
+			if way_to.y > 70.0 and f.grounded and absf(way_to.x) < 90.0 and _floor(sim, f.pos + Vector2(0, 110)):
+				move.y = 1.0
+				jump = true
+		elif goal.y < f.pos.y - 110.0 and _rng.randf() < 0.08: jump = true
+		# A spring beats jumping when the goal is well above.
+		var lift := _spring(sim, f, goal)
+		if lift != Vector2.INF and (absf(lift.x - f.pos.x) < 45.0 or _clear(sim, f.pos, lift + Vector2(0, -30))): move.x = signf(lift.x - f.pos.x)
+		if hunt:
+			# Still no nearer after a second and a half: try something else for a moment.
+			if sim.tick % 90 == 0:
+				if f.pos.distance_to(_was) < 60.0 and (dist > 300.0 or not see):
+					_unstick = 35
+					_strafe = -1.0 if _rng.randf() < 0.5 else 1.0
+				_was = f.pos
+			if _unstick > 0:
+				_unstick -= 1
+				move.x = _strafe
+				jump = jump or f.grounded
+		var speed: float = f.stats.shot_speed
+		var pull: float = Tuning.SHOT_GRAVITY / f.stats.range
+		var t := dist / speed
+		var at := target.pos + target.vel * t * skill * 0.8
+		at.y -= 0.5 * pull * t * t
+		aim = (at - f.pos).normalized().rotated(_err)
+		if see and dist < minf(1300.0, speed * speed / pull * 0.8) and sim.phase == Sim.Phase.FIGHT: btn |= SimInput.SHOOT
+
+	# Hop whatever is in the way.
+	if f.grounded and move.x != 0.0 and _calm > 90:
+		var ahead := f.pos + Vector2(signf(move.x) * 60.0, 0)
+		if sim.crates.any(func(c): return c.rect().has_point(ahead)) \
+				or sim.arena().blocks.any(func(b): return not b.one_way and b.rect.has_point(ahead)):
+			jump = true
+	# Stay on the map.
+	if f.grounded:
+		var way := signf(move.x)
+		if way != 0.0 and not _floor(sim, f.pos + Vector2(way * 80.0, 0)):
+			# Falling off is deadly: only leap a gap with something to land on.
+			if [200.0, 300.0, 400.0].any(func(d): return _floor(sim, f.pos + Vector2(way * d, -60))): jump = true
+			else: move.x = -way * 0.4
+	elif not _floor(sim, f.pos + Vector2(f.vel.x * 0.15, 0)):
+		var safe := _nearest_floor(sim, f.pos)
+		move = Vector2(signf(safe.x - f.pos.x), 0)
+		if f.vel.y > 150.0 and safe.y < f.pos.y + 260.0: jump = true
+	if f.wall != 0 and move.x * f.wall > 0.0 and f.vel.y > -100.0: jump = true
+
+	for s in sim.shots:
+		if s.team != f.team and s.pos.distance_to(f.pos) < 190.0 and s.vel.dot(f.pos - s.pos) > 0.0 \
+				and _rng.randf() < 0.05 + 0.25 * skill: btn |= SimInput.BLOCK
+	if sim.phase == Sim.Phase.FIGHT and target != null:
+		if f.class_id == "pincushion": move = _dash(sim, f, target, move)
+		elif f.class_id == "cosy" and _wants_glide(sim, f, target): move.y = -1.0
+
+	if _jump_held > 0:
+		_jump_held -= 1
+		if _jump_held > 0: btn |= SimInput.JUMP
+	elif jump:
+		# A full press, or a single jump would fall short of the ledges.
+		_jump_held = _rng.randi_range(18, 26)
+		btn |= SimInput.JUMP
+	return SimInput.make(move, aim, btn)
+
+## The Shinobi dashes to get out of a fall, to slip past a shot, to close a long gap or to break away.
+func _dash(sim: Sim, f: SimFighter, target: SimFighter, move: Vector2) -> Vector2:
+	if _taps.is_empty() and f.dash_cd == 0:
+		var to := target.pos - f.pos
+		var way := 0.0
+		if not f.grounded and f.vel.y > 0.0 and not _floor(sim, f.pos):
+			var safe := _nearest_floor(sim, f.pos)
+			if absf(safe.x - f.pos.x) > 40.0 and safe.y > f.pos.y - 20.0: way = signf(safe.x - f.pos.x)
+		elif _incoming(sim, f, 260.0) and _rng.randf() < 0.05 + 0.2 * skill: way = signf(to.x)
+		elif absf(to.x) < 220.0 and f.hp < f.stats.max_hp * 0.4 and _rng.randf() < 0.1: way = -signf(to.x)
+		elif absf(to.x) > 480.0 and absf(to.y) < 250.0 and _rng.randf() < 0.04: way = signf(to.x)
+		# Never dash off into the sky.
+		if way != 0.0 and _floor(sim, f.pos + Vector2(way * 220.0, -20.0)): _taps = [0.0, way, 0.0, way]
+	if not _taps.is_empty(): return Vector2(_taps.pop_front(), 0.0)
+	return move
+
+## The Kitsune glides to stay over the void, and to hang above a rival while shooting.
+func _wants_glide(sim: Sim, f: SimFighter, target: SimFighter) -> bool:
+	if f.grounded or f.vel.y <= 0.0: return false
+	if not _floor(sim, f.pos): return true
+	# Under fire, fall fast rather than hang there.
+	if _incoming(sim, f, 320.0): return false
+	return target.pos.y > f.pos.y + 80.0 and f.pos.distance_to(target.pos) < 800.0 and _clear(sim, f.pos, target.pos)
+
+func _incoming(sim: Sim, f: SimFighter, near: float) -> bool:
+	return sim.shots.any(func(s): return s.team != f.team and s.pos.distance_to(f.pos) < near and s.vel.dot(f.pos - s.pos) > 0.0)
+
+func _pick(sim: Sim, f: SimFighter) -> SimInput:
+	_wait += 1
+	if f.stage == 0 or f.stage == 3 or _wait % 20 != 0: return SimInput.new()
+	# Take the patch that fits the build best.
+	if f.stage == 1:
+		var fit := f.hand.map(func(c): return sim.links(c, f).size())
+		if fit[f.cursor] < fit.max(): return SimInput.make(Vector2(0, 1), Vector2.RIGHT, 0)
+	elif _rng.randf() < 0.5: return SimInput.make(Vector2(0, 1), Vector2.RIGHT, 0)
+	return SimInput.make(Vector2.ZERO, Vector2.RIGHT, SimInput.JUMP if sim.phase_t > 60 else 0)
+
+func _spring(sim: Sim, f: SimFighter, goal: Vector2) -> Vector2:
+	if f.grounded and goal.y < f.pos.y - (280.0 if f.stats.jumps > 1 else 200.0):
+		for s in sim.arena().get("springs", []):
+			if absf(s.pos.y - f.pos.y) < 90.0 and absf(s.pos.x - f.pos.x) < 420.0: return s.pos
+	return Vector2.INF
+
+func _floor(sim: Sim, at: Vector2) -> bool:
+	for b in sim.arena().blocks:
+		var r: Rect2 = b.rect
+		if at.x > r.position.x and at.x < r.end.x and r.end.y > at.y: return true
+	return false
+
+func _nearest_floor(sim: Sim, at: Vector2) -> Vector2:
+	var best := Vector2.ZERO
+	var d := INF
+	for b in sim.arena().blocks:
+		var r: Rect2 = b.rect
+		var p := Vector2(clampf(at.x, r.position.x + 40.0, r.end.x - 40.0), r.position.y)
+		# Prefer floors below; higher ones cost a jump.
+		var c := at.distance_to(p) + (300.0 if p.y < at.y else 0.0)
+		if c < d:
+			d = c
+			best = p
+	return best
+
+func _clear(sim: Sim, a: Vector2, b: Vector2) -> bool:
+	var n := ceili(a.distance_to(b) / 40.0)
+	for k in range(1, n):
+		var p := a.lerp(b, k / float(n))
+		for w in sim.arena().blocks:
+			if not w.one_way and w.rect.has_point(p): return false
+		for c in sim.crates:
+			if c.rect().has_point(p): return false
+	return true

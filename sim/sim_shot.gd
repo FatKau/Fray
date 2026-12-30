@@ -1,0 +1,27 @@
+class_name SimShot extends SimBase
+var id := 0
+var owner := 0
+var team := 0
+var pos := Vector2.ZERO
+var vel := Vector2.ZERO
+var radius := 9.0
+var damage := 20.0
+var knock := 0.0
+var bounce := 0
+var pierce := 0
+var explode := 0.0
+var burn := 0.0
+var slow := 0.0
+var homing := 0.0
+var chain := 0
+var bounce_dmg := 0.0
+var gain := 0.0                # damage added per unit flown, while far_left lasts
+var far_left := 0.0
+var drop := 1900.0         # downward pull
+var life := 480
+var dead := false
+var ported := false            # still inside the teleporter it came out of
+var armed := false             # has left its shooter, so in a duel it can now hit them
+var phase_ := false             # goes through shields
+var bounce_home := 0.0         # turns on a rival after a bounce
+var hit: Array = []

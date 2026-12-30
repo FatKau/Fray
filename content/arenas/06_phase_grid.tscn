@@ -1,0 +1,246 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://content/arenas/arena.gd" id="1"]
+[ext_resource type="Script" path="res://content/arenas/arena_block.gd" id="2"]
+[ext_resource type="Script" path="res://content/arenas/arena_spawn.gd" id="3"]
+[ext_resource type="Script" path="res://content/arenas/arena_powerup.gd" id="4"]
+[ext_resource type="Texture2D" path="res://content/arenas/block_denim.png" id="5"]
+[ext_resource type="Texture2D" path="res://content/arenas/ledge_ribbon.png" id="6"]
+[ext_resource type="Texture2D" path="res://content/arenas/backdrop_far.png" id="7"]
+[ext_resource type="Texture2D" path="res://content/arenas/backdrop_near.png" id="8"]
+
+[node name="Arena" type="Node2D"]
+script = ExtResource("1")
+title = "Phase Grid"
+bounds = Rect2(-1700, -800, 3400, 1600)
+block_texture = ExtResource("5")
+ledge_texture = ExtResource("6")
+backdrop = Array[Texture2D]([ExtResource("7"), ExtResource("8")])
+
+[node name="Pad1" type="Node2D" parent="."]
+position = Vector2(-1570, 400)
+script = ExtResource("2")
+size = Vector2(260, 28)
+one_way = true
+fades = true
+
+[node name="Pad2" type="Node2D" parent="."]
+position = Vector2(-1090, 400)
+script = ExtResource("2")
+size = Vector2(260, 28)
+one_way = true
+fades = true
+
+[node name="Pad3" type="Node2D" parent="."]
+position = Vector2(-610, 400)
+script = ExtResource("2")
+size = Vector2(260, 28)
+one_way = true
+fades = true
+
+[node name="Pad4" type="Node2D" parent="."]
+position = Vector2(-130, 400)
+script = ExtResource("2")
+size = Vector2(260, 28)
+one_way = true
+fades = true
+
+[node name="Pad5" type="Node2D" parent="."]
+position = Vector2(350, 400)
+script = ExtResource("2")
+size = Vector2(260, 28)
+one_way = true
+fades = true
+
+[node name="Pad6" type="Node2D" parent="."]
+position = Vector2(830, 400)
+script = ExtResource("2")
+size = Vector2(260, 28)
+one_way = true
+fades = true
+
+[node name="Pad7" type="Node2D" parent="."]
+position = Vector2(1310, 400)
+script = ExtResource("2")
+size = Vector2(260, 28)
+one_way = true
+fades = true
+
+[node name="Pad8" type="Node2D" parent="."]
+position = Vector2(-1570, 40)
+script = ExtResource("2")
+size = Vector2(260, 28)
+one_way = true
+fades = true
+
+[node name="Pad9" type="Node2D" parent="."]
+position = Vector2(-1090, 40)
+script = ExtResource("2")
+size = Vector2(260, 28)
+one_way = true
+fades = true
+
+[node name="Pad10" type="Node2D" parent="."]
+position = Vector2(-610, 40)
+script = ExtResource("2")
+size = Vector2(260, 28)
+one_way = true
+fades = true
+
+[node name="Pad11" type="Node2D" parent="."]
+position = Vector2(-130, 40)
+script = ExtResource("2")
+size = Vector2(260, 28)
+one_way = true
+fades = true
+
+[node name="Pad12" type="Node2D" parent="."]
+position = Vector2(350, 40)
+script = ExtResource("2")
+size = Vector2(260, 28)
+one_way = true
+fades = true
+
+[node name="Pad13" type="Node2D" parent="."]
+position = Vector2(830, 40)
+script = ExtResource("2")
+size = Vector2(260, 28)
+one_way = true
+fades = true
+
+[node name="Pad14" type="Node2D" parent="."]
+position = Vector2(1310, 40)
+script = ExtResource("2")
+size = Vector2(260, 28)
+one_way = true
+fades = true
+
+[node name="Pad15" type="Node2D" parent="."]
+position = Vector2(-1330, 220)
+script = ExtResource("2")
+size = Vector2(260, 28)
+one_way = true
+fades = true
+
+[node name="Pad16" type="Node2D" parent="."]
+position = Vector2(-850, 220)
+script = ExtResource("2")
+size = Vector2(260, 28)
+one_way = true
+fades = true
+
+[node name="Pad17" type="Node2D" parent="."]
+position = Vector2(-370, 220)
+script = ExtResource("2")
+size = Vector2(260, 28)
+one_way = true
+fades = true
+
+[node name="Pad18" type="Node2D" parent="."]
+position = Vector2(110, 220)
+script = ExtResource("2")
+size = Vector2(260, 28)
+one_way = true
+fades = true
+
+[node name="Pad19" type="Node2D" parent="."]
+position = Vector2(590, 220)
+script = ExtResource("2")
+size = Vector2(260, 28)
+one_way = true
+fades = true
+
+[node name="Pad20" type="Node2D" parent="."]
+position = Vector2(1070, 220)
+script = ExtResource("2")
+size = Vector2(260, 28)
+one_way = true
+fades = true
+
+[node name="Pad21" type="Node2D" parent="."]
+position = Vector2(-1330, -140)
+script = ExtResource("2")
+size = Vector2(260, 28)
+one_way = true
+fades = true
+
+[node name="Pad22" type="Node2D" parent="."]
+position = Vector2(-850, -140)
+script = ExtResource("2")
+size = Vector2(260, 28)
+one_way = true
+fades = true
+
+[node name="Pad23" type="Node2D" parent="."]
+position = Vector2(-370, -140)
+script = ExtResource("2")
+size = Vector2(260, 28)
+one_way = true
+fades = true
+
+[node name="Pad24" type="Node2D" parent="."]
+position = Vector2(110, -140)
+script = ExtResource("2")
+size = Vector2(260, 28)
+one_way = true
+fades = true
+
+[node name="Pad25" type="Node2D" parent="."]
+position = Vector2(590, -140)
+script = ExtResource("2")
+size = Vector2(260, 28)
+one_way = true
+fades = true
+
+[node name="Pad26" type="Node2D" parent="."]
+position = Vector2(1070, -140)
+script = ExtResource("2")
+size = Vector2(260, 28)
+one_way = true
+fades = true
+
+[node name="Pad27" type="Node2D" parent="."]
+position = Vector2(-850, -320)
+script = ExtResource("2")
+size = Vector2(260, 28)
+one_way = true
+fades = true
+
+[node name="Pad28" type="Node2D" parent="."]
+position = Vector2(590, -320)
+script = ExtResource("2")
+size = Vector2(260, 28)
+one_way = true
+fades = true
+
+[node name="Spawn1" type="Node2D" parent="."]
+position = Vector2(-1440, 40)
+script = ExtResource("3")
+
+[node name="Spawn2" type="Node2D" parent="."]
+position = Vector2(1440, 40)
+script = ExtResource("3")
+
+[node name="Spawn3" type="Node2D" parent="."]
+position = Vector2(-720, -320)
+script = ExtResource("3")
+
+[node name="Spawn4" type="Node2D" parent="."]
+position = Vector2(720, -320)
+script = ExtResource("3")
+
+[node name="Powerup1" type="Node2D" parent="."]
+position = Vector2(0, 340)
+script = ExtResource("4")
+
+[node name="Powerup2" type="Node2D" parent="."]
+position = Vector2(0, -20)
+script = ExtResource("4")
+
+[node name="Powerup3" type="Node2D" parent="."]
+position = Vector2(-240, -200)
+script = ExtResource("4")
+
+[node name="Powerup4" type="Node2D" parent="."]
+position = Vector2(240, -200)
+script = ExtResource("4")

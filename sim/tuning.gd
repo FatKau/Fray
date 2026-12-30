@@ -1,0 +1,117 @@
+class_name Tuning
+## Every feel and balance number in one place. Distances are px, times are seconds unless noted.
+const TICK := 1.0 / 60.0
+
+const BASE := {
+	"max_hp": 100.0, "damage": 35.0, "ammo": 2.0, "reload": 2.2, "fire_gap": 0.4,
+	"speed": 620.0, "jump": 1270.0, "jumps": 1.0, "size": 1.0, "knock_resist": 0.0,
+	"shot_speed": 1400.0, "range": 1.0, "shot_size": 9.0, "knock": 660.0, "pellets": 1.0, "spread": 0.0,
+	"bounce": 0.0, "pierce": 0.0, "explode": 0.0, "burn": 0.0, "slow": 0.0, "homing": 0.0,
+	"lifesteal": 0.0, "regen": 0.0, "thorns": 0.0,
+	"block_time": 0.3, "block_cd": 4.0, "block_heal": 0.0, "block_heal_allies": 0.0,
+	"block_zap": 0.0, "block_cover": 0.0,
+	"chain": 0.0, "outnumbered": 0.0, "scrap_heal": 0.0, "ally_regen": 0.0,
+	"burn_burst": 0.0, "vs_burn": 0.0, "vs_slow": 0.0, "bounce_dmg": 0.0, "far_dmg": 0.0, "bulk": 0.0, "overheal": 0.0,
+	"block_load": 0.0, "last_shot": 0.0, "hit_ammo": 0.0, "jump_ammo": 0.0, "air_dmg": 0.0,
+	"ignore_shield": 0.0, "poison": 0.0, "bounce_home": 0.0,
+}
+const HITBOX := Vector2(60, 72)
+
+# Movement
+const GROUND_ACCEL := 7500.0
+const AIR_ACCEL := 5400.0
+const GROUND_FRICTION := 6500.0
+const AIR_FRICTION := 1300.0
+const HURT_FRICTION := 1400.0     # ground drag while reeling from a hit, so the knock carries you
+const HURT_CONTROL := 0.35        # share of steering left while reeling
+const HIT_POP := 320.0            # little hop when a hit lands on someone standing
+const SLIP_ACCEL := 0.45           # Dolphin: share of the usual ground acceleration
+const SLIP_FRICTION := 1600.0      # and how fast it slides to a stop (others: GROUND_FRICTION)
+const CROUCH_SPEED := 0.4           # share of running speed while squatting
+const CROUCH_DUCK := 0.35           # how much of your height drops out of the way of shots
+const GRAVITY := 3700.0          # raise together with jump, wall hop and wall jump to keep heights the same
+const FALL_GRAVITY := 1.2        # extra pull on the way down
+const MAX_FALL := 1450.0
+const FAST_FALL := 2100.0
+const FAST_FALL_GRAVITY := 2.0
+const GLIDE_FALL := 260.0          # top falling speed while the Kitsune holds up or jump
+const GLIDE_GRAVITY := 0.35
+const DASH_SPEED := 1500.0         # Shinobi: about 140 px
+const DASH_TICKS := 7
+const DASH_COOLDOWN := 60
+const DASH_WINDOW := 14            # ticks between the two taps
+const JUMP_CUT := 0.45           # upward speed kept when jump is released early
+const COYOTE := 6                # ticks
+const JUMP_BUFFER := 7           # ticks
+const AIR_JUMP := 0.92           # strength of extra jumps
+const GRIP := 100                # ticks you can hang on a wall before slipping; landing or another wall refills it
+const GRIP_CATCH := 14000.0      # how hard a grab stops a fall
+const WALL_SLIDE := 220.0        # slipping speed once the grip runs out
+const WALL_HOP := 1220.0         # jump while holding towards the wall: straight up it
+const WALL_HOP_COST := 25        # grip each hop uses
+const WALL_COYOTE := 9           # ticks after letting go when a wall jump still works
+const WALL_JUMP := Vector2(700, 1220)  # jump without holding towards the wall: away from it
+const WALL_LOCK := 5             # ticks of reduced steering after jumping away
+const MAX_SPEED := 2400.0
+const PORTAL_WAIT := 20          # ticks after leaving a teleporter before you can use one again
+
+# Combat
+const SHOT_GRAVITY := 1900.0     # higher makes shots arc more and land sooner; the range stat divides it
+const SHOT_LIFE := 480           # ticks, only a safety net for shots that never hit anything
+const REFLECT_SPEED := 1.15
+const CHAIN_RANGE := 520.0
+const CHAIN_SHARE := 0.5
+const ZAP_RANGE := 460.0
+const ALLY_RANGE := 340.0
+const BURST_RADIUS := 260.0      # Tinderbox
+const BURN_TIME := 3.0
+const POISON_TIME := 4.0
+const POISON_STACKS := 3
+## Percentage bonuses that multiply together when the same one is taken twice.
+const COMPOUNDING := ["air_dmg", "vs_burn", "vs_slow", "outnumbered", "bounce_dmg", "last_shot", "block_load", "far_dmg"]
+const SLOW_FACTOR := 0.6
+
+# Rounds
+const COUNTDOWN := 100           # ticks
+const ROUND_END := 210           # ticks
+const RESPAWN := 180              # ticks out of play in practice and the garden
+const HALVES := 1                 # fights needed to take a round (settings can make it 2)
+const FAR_RANGE := 1100.0           # flight distance at which a long-range shot reaches full strength
+const FADE_WARN := 90              # ticks a vanishing platform lasts once landed on
+const FADE_GRACE := 150             # ticks into a fight before any platform starts to go
+const HAND := 3
+const LINK_WEIGHT := 1.5         # how much likelier a patch is per patch it works with (up to 2)
+const CREDIT := 300              # ticks a hit still earns the kill if the victim falls off
+const FRAY_AFTER := 60.0         # seconds until everyone starts to unravel
+const FRAY_RATE := 0.03          # share of max health per second, growing over time
+
+# Power-ups
+const PICKUP_EVERY := {"off": 0, "normal": 660, "lots": 270}  # ticks
+const PICKUP_KINDS := ["heal", "damage", "rapid", "shield", "chain", "jump"]
+const BUFF_TIME := 480           # ticks
+const PICKUP_HEAL := 35.0
+const PICKUP_SHIELD := 40.0
+const BUFF_DAMAGE := 1.5
+const BUFF_CHAIN := 2
+
+## How much less often rarer patches are offered.
+const RARITY_WEIGHT := {"common": 1.0, "uncommon": 0.7, "rare": 0.45, "mythical": 0.25, "legendary": 0.12}
+## How hard the skill handicap leans the draft. Set by tools/tune_handicap.gd.
+const SKILL_GAIN := 2.0
+
+## Share of its speed a shot keeps at each bounce. Arc height and length go with the square of this.
+const BOUNCE_KEEP := 0.75
+
+# Loose blocks are heavy: they barely move, and hurt when they do.
+const CRATE_PUSH := 3.5            # shove from each point of shot damage, divided by the crate's mass
+const CRATE_WALK := 0.3            # share of your speed a crate takes when you walk into it
+const CRATE_FRICTION := 2600.0
+const CRATE_HURT_SPEED := 120.0    # slower than this a moving crate is harmless
+const CRATE_HURT := 0.07           # damage per unit of crate speed
+const CRATE_HURT_MAX := 45.0
+const TOPPLE_DAMAGE := 70.0        # shot damage a tall crate takes before it goes over; stronger shots get there sooner
+const TOPPLE_RUN := 400.0          # running into one at this speed or more knocks it over
+const TOPPLE_SHOVE := 1.6           # swing speed (radians a second) from a full-speed run into one
+const TOPPLE_SHOT := 0.9            # and from a standard shot; harder hits start it faster
+const TOPPLE_HIT := 40.0            # damage from a pillar swinging at full speed
+const CRATE_SLIP := 160.0          # sideways nudge for a crate balanced past its support

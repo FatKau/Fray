@@ -1,0 +1,79 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://content/arenas/arena.gd" id="1_xept1"]
+[ext_resource type="Texture2D" path="res://content/arenas/block_denim.png" id="2_snqlm"]
+[ext_resource type="Texture2D" path="res://content/arenas/ledge_ribbon.png" id="3_ehl3q"]
+[ext_resource type="Texture2D" path="res://content/arenas/backdrop_far.png" id="4_gqmkt"]
+[ext_resource type="Texture2D" path="res://content/arenas/backdrop_near.png" id="5_goups"]
+[ext_resource type="Script" path="res://content/arenas/arena_block.gd" id="6_28qf2"]
+[ext_resource type="Script" path="res://content/arenas/arena_spawn.gd" id="7_lq5mt"]
+[ext_resource type="Script" path="res://content/arenas/arena_spring.gd" id="8_2njm8"]
+[ext_resource type="Script" path="res://content/arenas/arena_portal.gd" id="9_8ml1n"]
+
+[node name="Arena" type="Node2D" unique_id=1698492145]
+script = ExtResource("1_xept1")
+title = "Firing Range"
+bounds = Rect2(-1700, -800, 3400, 1600)
+block_texture = ExtResource("2_snqlm")
+ledge_texture = ExtResource("3_ehl3q")
+backdrop = Array[Texture2D]([ExtResource("4_gqmkt"), ExtResource("5_goups")])
+
+[node name="Block1" type="Node2D" parent="." unique_id=1230647724]
+position = Vector2(-1700, 480)
+script = ExtResource("6_28qf2")
+size = Vector2(3400, 160)
+
+[node name="Block2" type="Node2D" parent="." unique_id=1029543032]
+position = Vector2(-1700, -100)
+script = ExtResource("6_28qf2")
+size = Vector2(90, 580)
+
+[node name="Block3" type="Node2D" parent="." unique_id=99815799]
+position = Vector2(1610, -100)
+script = ExtResource("6_28qf2")
+size = Vector2(90, 580)
+
+[node name="Ledge5" type="Node2D" parent="." unique_id=1222705062]
+position = Vector2(-1500, 60)
+script = ExtResource("6_28qf2")
+size = Vector2(420, 28)
+one_way = true
+
+[node name="Block6" type="Node2D" parent="." unique_id=998187306]
+position = Vector2(1200, 100)
+script = ExtResource("6_28qf2")
+size = Vector2(410, 50)
+
+[node name="Ledge7" type="Node2D" parent="." unique_id=161625263]
+position = Vector2(650, 290)
+script = ExtResource("6_28qf2")
+size = Vector2(420, 28)
+one_way = true
+
+[node name="Spawn8" type="Node2D" parent="." unique_id=189042717]
+position = Vector2(-150, 480)
+script = ExtResource("7_lq5mt")
+
+[node name="Spawn9" type="Node2D" parent="." unique_id=1640945160]
+position = Vector2(-650, 480)
+script = ExtResource("7_lq5mt")
+
+[node name="Spawn10" type="Node2D" parent="." unique_id=1479231867]
+position = Vector2(-1290, 60)
+script = ExtResource("7_lq5mt")
+
+[node name="Spawn11" type="Node2D" parent="." unique_id=670235558]
+position = Vector2(950, 480)
+script = ExtResource("7_lq5mt")
+
+[node name="Spring12" type="Node2D" parent="." unique_id=1145767846]
+position = Vector2(-1250, 480)
+script = ExtResource("8_2njm8")
+
+[node name="Portal13" type="Node2D" parent="." unique_id=997990668]
+position = Vector2(-1500, 420)
+script = ExtResource("9_8ml1n")
+
+[node name="Portal14" type="Node2D" parent="." unique_id=1970975365]
+position = Vector2(1450, 40)
+script = ExtResource("9_8ml1n")

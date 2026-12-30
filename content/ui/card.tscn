@@ -1,0 +1,53 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://content/ui/card.gd" id="1_h8jvj"]
+[ext_resource type="Shader" path="res://shaders/card_sheen.gdshader" id="2_lqi66"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_20oyr"]
+shader = ExtResource("2_lqi66")
+shader_parameter/strength = null
+
+[node name="Card" type="PanelContainer" unique_id=790229551]
+custom_minimum_size = Vector2(400, 190)
+theme_type_variation = &"CardPanel"
+script = ExtResource("1_h8jvj")
+
+[node name="Rows" type="VBoxContainer" parent="." unique_id=1968683247]
+layout_mode = 2
+
+[node name="Top" type="HBoxContainer" parent="Rows" unique_id=1269323661]
+layout_mode = 2
+
+[node name="Icon" type="TextureRect" parent="Rows/Top" unique_id=681813164]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="Rows/Top" unique_id=1877127444]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"CardTitle"
+autowrap_mode = 3
+
+[node name="Rarity" type="Label" parent="Rows"]
+layout_mode = 2
+theme_type_variation = &"CardText"
+
+[node name="Text" type="Label" parent="Rows" unique_id=1567814333]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"CardText"
+autowrap_mode = 3
+
+[node name="Link" type="Label" parent="Rows"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"CardText"
+theme_override_colors/font_color = Color(0.66, 0.24, 0.1, 1)
+autowrap_mode = 3
+
+[node name="Sheen" type="ColorRect" parent="." unique_id=1895866266]
+material = SubResource("ShaderMaterial_20oyr")
+layout_mode = 2
+mouse_filter = 2
