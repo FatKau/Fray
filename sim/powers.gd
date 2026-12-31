@@ -18,6 +18,7 @@ const PLATING := 180           # ticks: Adrenal Plating and Blood Rush
 const STILL := 300             # ticks of standing still for the Event Horizon
 const HORIZON := 240           # and how long it lasts
 const VENT_EVERY := 36
+const SIPHON_HEAL := 0.375      # share of what the Siphon Field drains that you get
 const MAX_ZONES := 5           # of one kind for one player
 
 # --- Blocking ----------------------------------------------------------------
@@ -192,7 +193,7 @@ static func step_fighter(m: Sim, f: SimFighter) -> void:
 			if s.chill > 0.0: m._afflict(o, 0.0, 0.1, f.id)
 			if s.siphon > 0.0:
 				m._hurt(o, s.siphon * DT, f.id, "zone")
-				m._heal(f, s.siphon * DT, true)
+				m._heal(f, s.siphon * SIPHON_HEAL * DT, true)
 	if s.vent > 0.0 and f.reload_t > 0:
 		f.vent_t += 1
 		if f.vent_t >= VENT_EVERY:

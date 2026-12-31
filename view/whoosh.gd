@@ -3,8 +3,8 @@ class_name Whoosh extends Node2D
 ## and swells as it passes close to someone playing here. Only a few at once, or rapid fire would be one long hiss.
 const VOICES := 6
 const NEAR := 650.0             # px within which a passing bullet gets louder
-const QUIET := -30.0            # dB, far from everyone
-const LOUD := -11.0             # dB, right past your ear
+const QUIET := -38.0            # dB, far from everyone
+const LOUD := -19.0             # dB, right past your ear
 var _free: Array[AudioStreamPlayer2D] = []
 var _on := {}                   # shot id -> the voice travelling with it
 
