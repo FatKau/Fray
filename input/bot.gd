@@ -53,6 +53,15 @@ func frame(sim: Sim) -> SimInput:
 			if not hunt and p.pos.distance_to(f.pos) < 500.0:
 				goal = p.pos
 				move.x = signf(p.pos.x - f.pos.x) if absf(p.pos.x - f.pos.x) > 12.0 else 0.0
+		# Short of breath: to the nearest bubble, and stay in it while it lasts.
+		var sea: bool = sim.arena().get("underwater", false)
+		if sea and (f.hp < f.stats.max_hp * lerpf(0.6, 0.85, skill) or hunt):
+			var air := sim.air()
+			air.sort_custom(func(a, b): return a.pos.distance_squared_to(f.pos) < b.pos.distance_squared_to(f.pos))
+			if not air.is_empty():
+				var off: float = air[0].pos.x - f.pos.x
+				if not sim.in_air(f.pos): goal = air[0].pos
+				if goal == air[0].pos or absf(off) > 70.0: move.x = signf(off) if absf(off) > 15.0 else 0.0
 		# Find a way round walls when the goal is out of sight or far off.
 		if sim.arena().get("shifting", false):
 			# Where the ground itself moves there is no fixed route: just head there.
@@ -131,6 +140,7 @@ func frame(sim: Sim) -> SimInput:
 	elif jump:
 		# A full press, or a single jump would fall short of the ledges.
 		_jump_held = _rng.randi_range(18, 26)
+		if sim.arena().get("underwater", false): _jump_held *= 2      # slower to rise
 		btn |= SimInput.JUMP
 	return SimInput.make(move, aim, btn)
 

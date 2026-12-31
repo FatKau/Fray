@@ -100,6 +100,9 @@ static func jolt(e: Dictionary) -> float:
 func _placeholder(e: Dictionary, c: Color) -> void:
 	match e.type:
 		"hit": Puff.spawn(self, e.pos, c, 9, 420, e.dir)
+		"bubble_pop":
+			Puff.ring(self, e.pos, Style.CYAN, e.radius)
+			Puff.spawn(self, e.pos, Style.LIGHT, 14, 420, Vector2.UP)
 		"map_hit": Puff.spawn(self, e.pos, Style.GOLD, 10, 420)
 		"cannon": Puff.spawn(self, e.pos, Style.LIGHT, 16, 520, e.dir)
 		"explode":

@@ -16,7 +16,7 @@ class_name ArenaBlock extends Node2D
 @export var ghost := false:
 	set(v): ghost = v; queue_redraw()
 ## What it is made of. Empty is the usual rock.
-@export_enum("rock", "cloud", "asteroid", "steel", "plank", "box", "hedge", "fountain", "pool", "ship") var look := "rock":
+@export_enum("rock", "cloud", "asteroid", "steel", "plank", "box", "hedge", "fountain", "pool", "ship", "coral", "seabed") var look := "rock":
 	set(v): look = v; queue_redraw()
 var fade := 0.0                  # 0 untouched, up to 1 as it is about to go
 
@@ -225,6 +225,39 @@ func _draw_pool() -> void:
 		draw_arc(size * 0.5, 14.0 + k * (minf(size.x, size.y) * 0.5 - 32.0), 0, TAU, 32, Color(Style.CYAN, 1.0 - k), 5.0)
 	draw_circle(size * 0.5, 15.0, Style.LIGHT)
 	draw_rect(Rect2(Vector2.ZERO, size), Style.CYAN, false, 4.0)
+
+## A shelf of coral: knobbly along the bottom, with fans and tubes growing from its ends and underside.
+func _draw_coral() -> void:
+	var body := Color("b8406e")
+	var n := maxi(4, roundi(size.x / 52.0))
+	for i in n:
+		var at := Vector2(size.x * (i + 0.5) / n, size.y * 0.72)
+		draw_circle(at, lerpf(24.0, 40.0, _lump(i)), body.darkened(0.28))
+	for i in n:
+		# Tubes hanging from below, each with a pale mouth.
+		if i % 3 == 0: continue
+		var x := size.x * (i + 0.5) / n + 10.0 * (_lump(i + 60) - 0.5)
+		var long := lerpf(26.0, 62.0, _lump(i + 50))
+		draw_line(Vector2(x, size.y * 0.7), Vector2(x, size.y + long), Color("8c3a8f"), 18.0)
+		draw_circle(Vector2(x, size.y + long), 11.0, Color("e58ad0"))
+	draw_rect(Rect2(Vector2.ZERO, Vector2(size.x, size.y * 0.8)), body)
+	for i in int(size.x * size.y / 1500.0):
+		var at := Vector2(lerpf(12.0, size.x - 12.0, _lump(i * 3 + 1)), lerpf(18.0, size.y * 0.95, _lump(i * 3 + 2)))
+		draw_circle(at, lerpf(3.0, 8.0, _lump(i + 7)), Color("e8698f") if i % 3 else Color("ffb07a"))
+	draw_rect(Rect2(0, 0, size.x, 9), Style.LIGHT)
+	draw_line(Vector2(0, 11), Vector2(size.x, 11), Style.CYAN, 4.0)
+
+## Sand with ripples, stones and shells.
+func _draw_seabed() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color("4a4f86"))
+	for row in 4:
+		var line := PackedVector2Array()
+		for i in int(size.x / 40.0) + 1: line.append(Vector2(i * 40.0, 36.0 + row * 34.0 + 7.0 * sin(i * 0.9 + row * 2.0)))
+		draw_polyline(line, Color("5f66a3"), 5.0)
+	for i in int(size.x / 130.0):
+		var at := Vector2(60.0 + i * 130.0 + 60.0 * _lump(i), lerpf(26.0, 110.0, _lump(i + 30)))
+		draw_circle(at, lerpf(6.0, 16.0, _lump(i + 80)), Color("363a6b") if i % 2 else Color("f0a8b8"))
+	draw_rect(Rect2(0, 0, size.x, 9), Style.LIGHT)
 
 ## A big packing case: boards across, one brace.
 func _draw_box() -> void:

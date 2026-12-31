@@ -17,6 +17,7 @@ var cuts: Array = []           # per block: 0, or the tick its ropes gave way
 var worn: Array = []           # per block: damage its ropes have taken
 var guns: Array = []           # per cannon: where it points
 var balls: Array = []          # cannonballs in the air: [place, velocity]
+var bubbles: Array = []        # air bubbles: [spot, ticks left, ticks since it came up]. Below zero it is waiting to come up
 var _curves: Array = []        # curved ground as columns, for bots
 var _fixed: Array = []         # the fixed blocks that are there right now, leaving out vanished ones
 var events: Array = []          # what happened this tick, for the view only
@@ -190,6 +191,7 @@ func _set_phase(p: Phase) -> void:
 func _step_world(frames: Array) -> void:
 	_step_fades()
 	_step_ground()
+	_step_bubbles()
 	for c in crates: _step_crate(c)
 	for c in crates:
 		if c.gone == 0 and c.pos.y >= arena().bounds.end.y + 300.0 and arena().get("restock", 0.0) > 0.0:
@@ -514,6 +516,11 @@ func _move(f: SimFighter, i: SimInput) -> void:
 		accel *= Tuning.WET_ACCEL
 		drag = minf(drag, Tuning.WET_FRICTION)
 	if f.snag_t > 0: top *= Tuning.HEDGE_SLOW
+	var sea: bool = arena().get("underwater", false)
+	if sea:
+		top *= Tuning.WATER_PACE
+		accel *= Tuning.WATER_ACCEL
+		if not f.grounded: drag = Tuning.WATER_DRAG
 	# Reeling from a hit: feet slide and steering is weak.
 	if f.hurt_t > 0:
 		accel *= Tuning.HURT_CONTROL
@@ -562,8 +569,8 @@ func _move(f: SimFighter, i: SimInput) -> void:
 	# The Kitsune drifts down while holding up or jump.
 	var glide: bool = f.class_id == "cosy" and (i.my < -70 or held) and f.vel.y > 0.0 and f.wall == 0
 	var pull: float = Tuning.GLIDE_GRAVITY if glide else Tuning.FAST_FALL_GRAVITY if fast else way.fall if f.vel.y > 0.0 else 1.0
-	f.vel.y = minf(f.vel.y + way.gravity * _pull() * pull * DT,
-		Tuning.GLIDE_FALL if glide else Tuning.FAST_FALL if fast else way.max_fall)
+	var most: float = (Tuning.WATER_DIVE if fast else Tuning.WATER_FALL) if sea else Tuning.FAST_FALL if fast else way.max_fall
+	f.vel.y = minf(f.vel.y + way.gravity * _pull() * pull * DT, Tuning.GLIDE_FALL if glide else most)
 	if f.class_id == "pincushion": _dash(f, i, x, top)
 	if f.charge_t > 0:
 		f.charge_t -= 1
@@ -580,7 +587,7 @@ func _move(f: SimFighter, i: SimInput) -> void:
 	_check_fall(f)
 
 func _jump(f: SimFighter, vy: float, ev: String) -> void:
-	f.vel.y = vy
+	f.vel.y = vy * (Tuning.WATER_JUMP if arena().get("underwater", false) else 1.0)
 	f.jump_buf = 0
 	f.coyote = 0
 	f.jump_cut = true
@@ -1254,7 +1261,7 @@ func _hurt(f: SimFighter, amount: float, src: int, kind: String, push := Vector2
 		return
 	var soaked := 0.0
 	var through: bool = kind == "shot" and src >= 0 and fighters[src].stats.ignore_shield > 0.0
-	if f.shield > 0.0 and kind != "fray" and kind != "fall" and not through:
+	if f.shield > 0.0 and not kind in ["fray", "drown"] and kind != "fall" and not through:
 		var soak := minf(f.shield, amount)
 		f.shield -= soak
 		soaked = soak
@@ -1262,7 +1269,7 @@ func _hurt(f: SimFighter, amount: float, src: int, kind: String, push := Vector2
 	var dealt := minf(amount, f.hp)
 	_ev("damage", f.pos, {"id": f.id, "by": src, "amount": amount + soaked, "kind": kind})
 	f.hp -= amount
-	if not kind in ["burn", "poison", "fray", "zone", "decay"]: f.hurt_t = 12
+	if not kind in ["burn", "poison", "fray", "zone", "decay", "drown"]: f.hurt_t = 12
 	if src >= 0 and src != f.id:
 		f.last_hit_by = src
 		f.hit_t = Tuning.CREDIT
@@ -1293,6 +1300,9 @@ func _step_status(f: SimFighter) -> void:
 		if f.buffs[k] > 0: f.buffs[k] -= 1
 	Powers.step_fighter(self, f)
 	if phase != Phase.FIGHT or not f.alive: return
+	if arena().get("underwater", false) and f.safe_t == 0 and not in_air(f.pos):
+		_hurt(f, f.stats.max_hp * Tuning.DROWN_RATE * DT, -1, "drown")
+		if not f.alive: return
 	if f.stats.regen > 0.0: _heal(f, f.stats.regen * DT, true)
 	if f.stats.ally_regen > 0.0:
 		for o in teammates(f).slice(1):
@@ -1371,6 +1381,46 @@ func _step_ground() -> void:
 			# The gaps between the blades forgive a brush with the very tips.
 			if f.alive and w.pos.distance_to(w.pos.clamp(r.position, r.end)) < w.radius * 0.95:
 				_hazard(f, Tuning.RAZOR_HIT, (f.pos - w.pos).normalized() * Tuning.RAZOR_KNOCK)
+
+# --- Under the sea -----------------------------------------------------------
+
+func _load_bubbles() -> void:
+	bubbles = []
+	var a := arena()
+	if not a.get("underwater", false): return
+	# They are there from the first moment, so everyone can see where to go.
+	for n in mini(a.bubble_count, a.bubbles.size() - 1):
+		bubbles.append([-1, 0, 0])
+		_raise(bubbles[-1])
+
+func _between(range_: Array) -> int: return _ticks(lerpf(range_[0], range_[1], rand()))
+
+## Brings a bubble up at a random spot that no other has, and not where it was last.
+func _raise(b: Array) -> void:
+	var taken := bubbles.map(func(o): return o[0])
+	var free: Array = range(arena().bubbles.size()).filter(func(i): return not i in taken)
+	b[0] = free[randi_to(free.size())]
+	b[1] = _between(Tuning.BUBBLE_STAY)
+	b[2] = 0
+
+func _step_bubbles() -> void:
+	for b in bubbles:
+		b[2] += 1
+		if b[1] > 0:
+			b[1] -= 1
+			if b[1] == 0:
+				b[1] = -_between(Tuning.BUBBLE_GAP)
+				_ev("bubble_pop", arena().bubbles[b[0]].pos, {"radius": arena().bubbles[b[0]].radius})
+		else:
+			b[1] += 1
+			if b[1] >= 0: _raise(b)
+
+## The bubbles that are there now.
+func air() -> Array:
+	return bubbles.filter(func(b): return b[1] > 0).map(func(b): return arena().bubbles[b[0]])
+
+func in_air(at: Vector2) -> bool:
+	return air().any(func(b): return b.pos.distance_to(at) < b.radius)
 
 ## Squatting takes the top of you out of harm's way.
 func _ducked(f: SimFighter) -> Rect2:
@@ -1469,6 +1519,7 @@ func _load_crates() -> void:
 	worn = fades.map(func(_n): return 0.0)
 	guns = arena().get("cannons", []).map(func(_n): return Vector2(0.7, -0.7))
 	balls = []
+	_load_bubbles()
 	for d in arena().get("crates", []):
 		var c := SimCrate.new()
 		c.id = next_id
@@ -1663,7 +1714,7 @@ func _restock(c: SimCrate) -> void:
 	c.stuck = 0.0
 
 ## How strong this map's gravity is, for fighters and loose blocks.
-func _pull() -> float: return arena().get("gravity", 1.0)
+func _pull() -> float: return arena().get("gravity", 1.0) * (Tuning.WATER_GRAVITY if arena().get("underwater", false) else 1.0)
 
 ## Sideways drift for anything in the air. It turns round every few seconds, so neither side is favoured.
 func _wind() -> float:
