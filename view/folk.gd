@@ -5,11 +5,11 @@ class_name Folk extends Node2D
 ## Their art is made like the fighters' (tools/make_folk.gd) and moves with the same FighterSkin.
 ## The Hub keeps them from one rebuild of its world to the next. Feet at the origin.
 const WHO := {                 # where each one wanders, and how fast (px a second)
-	"frog": {"from": -400.0, "to": 1150.0, "pace": 44.0},
+	"frog": {"from": -400.0, "to": 1500.0, "pace": 44.0},
 	"wizard": {"from": -420.0, "to": 560.0, "pace": 21.0},
-	"mouse": {"from": 950.0, "to": 2240.0, "pace": 50.0},
-	"lady": {"from": 3235.0, "to": 3565.0, "pace": 30.0},      # the Firing Range's target: see host
-	"sage": {"from": -400.0, "to": 3700.0, "pace": 105.0},
+	"mouse": {"from": 950.0, "to": 2960.0, "pace": 50.0},
+	"lady": {"from": 3975.0, "to": 4305.0, "pace": 30.0},      # the Firing Range's target: see host
+	"sage": {"from": -400.0, "to": 4440.0, "pace": 105.0},
 }
 const NEAR := 135.0            # someone this close gets their attention
 const EARSHOT := 650.0         # and this close, they may hear one talking to itself
@@ -177,7 +177,7 @@ static func recordings(who: String) -> Dictionary:
 static func ground(at: float) -> float:
 	for s in Hub.SLOPES:
 		if at > s[0].x and at < s[1].x: return lerpf(s[0].y, s[1].y, (at - s[0].x) / (s[1].x - s[0].x))
-	return Ruins.LOW if at >= 880.0 and at <= 2820.0 else Ruins.HIGH
+	return Ruins.LOW if at >= 880.0 and at <= 3560.0 else Ruins.HIGH
 
 ## Every line comes round once before any is repeated, and one that somebody has just used waits its turn.
 func say() -> void:
@@ -285,7 +285,7 @@ func talking() -> bool: return voice.playing or _show > 0.0
 
 ## Takes after its fighter. False while that is dead.
 func _follow() -> bool:
-	x = Garden.nearest(host.pos.x, 3400.0)
+	x = Garden.nearest(host.pos.x, 4140.0)
 	_goal = x
 	position = host.pos + Vector2(0, host.half.y)
 	visible = host.alive
@@ -348,10 +348,10 @@ func _process(dt: float) -> void:
 	var going := false
 	if id == "sage" and _route.is_empty():
 		_next_run -= dt
-		if _next_run <= 0.0 and not _bound and x > 1900.0:
+		if _next_run <= 0.0 and not _bound and x > 2640.0:
 			_bound = true
 			_rest = 0.0
-			_goal = RUN[0].x if x < 3400.0 else RUN[-1].x
+			_goal = RUN[0].x if x < 4140.0 else RUN[-1].x
 	if not _route.is_empty(): going = _parkour(dt)
 	elif host == null and not still:
 		if _rest > 0.0: _rest -= dt
@@ -395,14 +395,14 @@ func _pose(dt: float, going: bool, closest: float) -> void:
 	if _bubble.visible: _bubble.queue_redraw()
 
 ## The floating steps either side of the Firing Range, left to right, from the ground and back to it.
-const RUN := [Vector2(2950, 0), Vector2(3045, 360), Vector2(3075, 245), Vector2(3205, 130), Vector2(3595, 130), Vector2(3725, 245), Vector2(3745, 360), Vector2(3650, 0)]
+const RUN := [Vector2(3690, 0), Vector2(3785, 360), Vector2(3815, 245), Vector2(3945, 130), Vector2(4335, 130), Vector2(4465, 245), Vector2(4485, 360), Vector2(4390, 0)]
 
 ## Up two steps, and then either down again or over the top and down the far side.
 func _set_off() -> void:
 	_bound = false
 	_next_run = _rng.randf_range(45.0, 100.0)
 	var line := RUN.duplicate()
-	if x > 3400.0: line.reverse()
+	if x > 4140.0: line.reverse()
 	_route = line.slice(1) if _rng.randf() < 0.5 else [line[1], line[2], line[1], line[0]]
 	_from = Vector2(x, ground(x))
 	_hop = -0.25

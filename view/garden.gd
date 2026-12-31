@@ -10,8 +10,8 @@ var _t := 0.0
 const POOL := 1.5              # the Mirror Pool is drawn at its original size, then scaled by this
 var pool_at := Vector2.ZERO
 var _pool := Node2D.new()
-const LAP := 5320.0            # once round the lobby
-const MIDDLE := 1160.0         # halfway along the lap as it is laid out
+const LAP := 6060.0            # once round the lobby
+const MIDDLE := 1530.0         # halfway along the lap as it is laid out
 const ANGEL := 1.85            # how large the angel stands
 const ANGEL_AT := Vector2(-404, 0)      # her feet, from the middle of the pool
 var _halo: ColorRect
@@ -175,6 +175,47 @@ func _shrine(at: Vector2) -> void:
 	draw_rect(Rect2(at.x - 4, at.y - 320, 8, 56), Style.MARBLE)
 	draw_circle(at + Vector2(0, -326), 12.0, Style.CYAN)
 
+## The observatory that holds the Hall of Records: a round marble tower under a dome, its telescope following the sky.
+## The three lamps by the door light up for whoever stands there.
+func _observatory(at: Vector2) -> void:
+	var k: float = clampf(_heat.get("hall", 0.0), 0.0, 1.0)
+	var stone := Style.MARBLE.lerp(Style.ROCK_LIT, 0.45)
+	var hub := at + Vector2(0, -214)
+	# The telescope comes out through the slit in the dome.
+	var aim := Vector2.from_angle(-1.05 + 0.16 * sin(_t * 0.25))
+	var side := aim.orthogonal()
+	_poly([hub + side * 17.0, hub + side * 17.0 + aim * 178.0, hub - side * 17.0 + aim * 178.0, hub - side * 17.0], Style.MARBLE)
+	_poly([hub + aim * 172.0 + side * 23.0, hub + aim * 196.0 + side * 23.0, hub + aim * 196.0 - side * 23.0, hub + aim * 172.0 - side * 23.0], Style.LIGHT)
+	draw_circle(hub + aim * 200.0, 9.0 + 4.0 * k, Color(Style.CYAN, 0.55 + 0.4 * k))
+	var dome := []
+	for i in 17: dome.append(hub + Vector2(-cos(i * PI / 16.0) * 128.0, -sin(i * PI / 16.0) * 122.0))
+	_poly(dome, Style.ROCK_LIT.lerp(Style.PINK, 0.18))
+	_poly(dome.slice(0, 7) + [hub + Vector2(-20, 0)], Style.ROCK_LIT.lerp(Style.LIGHT, 0.3))
+	for a in [0.32, 0.68, 2.25, 2.75]: draw_line(hub + Vector2(-cos(a) * 128.0, 0) * 0.98, hub + Vector2(-cos(a) * 60.0, -sin(1.2) * 122.0), Color(Style.INK, 0.35), 3.0)
+	_poly([hub + aim * 40.0 + side * 25.0, hub + aim * 121.0 + side * 25.0, hub + aim * 121.0 - side * 25.0, hub + aim * 40.0 - side * 25.0], Style.INK)
+	_poly([hub + aim * 40.0 + side * 17.0, hub + aim * 124.0 + side * 17.0, hub + aim * 124.0 - side * 17.0, hub + aim * 40.0 - side * 17.0], Style.MARBLE)
+	draw_polyline(PackedVector2Array(dome), Style.LIGHT, 5.0)
+	# The drum, its cornice, and columns either side of the door.
+	draw_rect(Rect2(at.x - 122, at.y - 200, 244, 200), stone)
+	draw_rect(Rect2(at.x - 122, at.y - 200, 30, 200), stone.lerp(Style.LIGHT, 0.3))
+	draw_rect(Rect2(at.x + 86, at.y - 200, 36, 200), stone.darkened(0.28))
+	draw_rect(Rect2(at.x - 142, at.y - 220, 284, 20), Style.MARBLE)
+	draw_rect(Rect2(at.x - 142, at.y - 220, 284, 6), Style.LIGHT)
+	draw_rect(Rect2(at.x - 142, at.y - 200, 284, 5), Style.CYAN)
+	var door := [at + Vector2(-42, 0), at + Vector2(-42, -92)]
+	for i in 9: door.append(at + Vector2(-cos(i * PI / 8.0) * 42.0, -92.0 - sin(i * PI / 8.0) * 42.0))
+	door.append(at + Vector2(42, 0))
+	_poly(door, Style.INK.lerp(Style.CYAN, 0.2 + 0.4 * k + 0.04 * sin(_t * 2.0)))
+	draw_polyline(PackedVector2Array(door), Style.LIGHT, 7.0)
+	for i in 3: draw_rect(Rect2(at.x - 27 + i * 21, at.y - 172, 12, 12), Style.GOLD if k * 3.0 > i + 0.3 else Style.GOLD.darkened(0.6))
+	# A rising line in each window: what is kept inside.
+	for s in [-1.0, 1.0]:
+		var w := Rect2(at.x + s * 82.0 - 18, at.y - 142, 36, 62)
+		draw_rect(w, Style.INK)
+		for i in 4: draw_rect(Rect2(w.position.x + 5 + i * 7, w.end.y - 6 - (12 + i * 11), 5, 12 + i * 11), Color(Style.CYAN if s < 0.0 else Style.PINK, 0.65 + 0.3 * k))
+		draw_rect(w, Style.LIGHT, false, 3.0)
+	draw_rect(Rect2(at.x - 150, at.y - 8, 300, 10), Style.LIGHT)
+
 ## A seam in the floor with a light under it. Easy to walk past; it opens a little for whoever stops on it.
 func _hatch(at: Vector2) -> void:
 	var k: float = clampf(_heat.get("lair", 0.0), 0.0, 1.0)
@@ -336,6 +377,7 @@ func _draw() -> void:
 		match v.id:
 			"range": _shrine(at)
 			"lair": _hatch(at)
+			"hall": _observatory(at)
 			"teams":
 				draw_set_transform(at, 0.0, Vector2.ONE * 1.3)
 				_temple(Vector2.ZERO)

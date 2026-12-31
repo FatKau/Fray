@@ -5,7 +5,6 @@ rem and never touches any other copy. Changes you make in that copy are kept.
 setlocal
 set "REPO=https://github.com/FatKau/Fray.git"
 set "DIR=%USERPROFILE%\Fray Latest"
-set "NEWEST=origin/feat/david-fist-gust"
 
 set "GODOT=%USERPROFILE%\Downloads\Godot_v4.8-stable_win64.exe\Godot_v4.8-stable_win64.exe"
 if exist "%GODOT%" goto have_godot
@@ -38,15 +37,7 @@ exit /b 1
 echo Getting the newest version...
 git -C "%DIR%" fetch --prune origin
 if errorlevel 1 goto offline
-rem Once main has everything from the development branch, or that branch is gone, main is the newest.
-git -C "%DIR%" rev-parse --verify --quiet %NEWEST% >nul
-if errorlevel 1 goto use_main
-git -C "%DIR%" merge-base --is-ancestor %NEWEST% origin/main
-if errorlevel 1 goto merge
-:use_main
-set "NEWEST=origin/main"
-:merge
-git -C "%DIR%" merge --quiet --ff-only %NEWEST%
+git -C "%DIR%" merge --quiet --ff-only origin/main
 if errorlevel 1 goto kept
 echo.
 git -C "%DIR%" log -1 --format="You have the latest Fray, updated %%cr."

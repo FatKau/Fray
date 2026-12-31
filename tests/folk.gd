@@ -47,7 +47,7 @@ func go() -> void:
 		if hub._folk.any(func(o): return o != n and absf(o.x - n.x) < 110.0): close += 1
 	ok(close < 24, "they spread out: %d of 400 stops are beside someone" % close)
 	# Nobody about: they stroll.
-	hub.view.sim.fighters[0].pos = Vector2(3300, 60)
+	hub.view.sim.fighters[0].pos = Vector2(4040, 60)
 	var span := {}
 	var step := 0.0
 	var grounded := true
@@ -100,7 +100,7 @@ func go() -> void:
 		for i in 400:
 			await process_frame
 			if s.dead: return
-	sim.fighters[0].pos = Vector2(3300, 60)
+	sim.fighters[0].pos = Vector2(4040, 60)
 	await fire.call()
 	ok(is_equal_approx(wizard.hp, 65.0) and wizard.gone <= 0.0, "a shot hurts whoever it reaches: %.0f left" % wizard.hp)
 	await fire.call()
@@ -134,7 +134,7 @@ func go() -> void:
 	# Parkour: up the steps and back to the ground, both ways it can go.
 	var sage: Folk = hub._folk[4]
 	hub.view.sim.fighters[0].pos = Vector2(0, 440)
-	for start in [2950.0, 3650.0]:
+	for start in [3690.0, 4390.0]:
 		sage.x = start
 		sage._goal = start
 		sage._set_off()

@@ -57,10 +57,10 @@ func go() -> void:
 	m.lobby.join(hand)
 	m.lobby._build()
 	await process_frame
-	m.lobby.view.sim.fighters[0].pos = Vector2(3400, 478.0 - m.lobby.view.sim.fighters[0].half.y)
+	m.lobby.view.sim.fighters[0].pos = Vector2(4140, 478.0 - m.lobby.view.sim.fighters[0].half.y)
 	for i in 12: await physics_frame
 	ok(m.lobby._venue_at(m.lobby.view.sim.fighters[0]).get("id", "") == "lair", "there is something under the firing range")
-	m.lobby.view._cam.position = Vector2(3400, 250)
+	m.lobby.view._cam.position = Vector2(4140, 250)
 	await shot("hatch")
 	await tap(Vector2.DOWN)
 	ok(m.lobby is Lair and m.lobby.humans().size() == 1, "down goes to the lair, with the same player")
