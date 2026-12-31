@@ -3,6 +3,7 @@ var lobby: Lobby
 var match_view: MatchView
 var sandbox: Sandbox
 var _ui := CanvasLayer.new()
+var music := Music.new()
 var _mouse := Input.MOUSE_MODE_VISIBLE      # as it was before pausing
 var _pause: Label
 var _saved := []
@@ -20,6 +21,7 @@ var _draft := {}               # the map being edited, while it is test played
 func _ready() -> void:
 	_ui.layer = 10
 	add_child(_ui)
+	add_child(music)
 	_screen_effects()
 	open_lobby()
 
@@ -266,14 +268,16 @@ func _lobby_input(ev: InputEvent) -> void:
 func _pause_sliders() -> void:
 	_mouse = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	_pause.offset_bottom = -480.0
+	_pause.offset_bottom = -550.0
 	var low := CenterContainer.new()
 	low.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	low.offset_top = -450.0
+	low.offset_top = -530.0
 	low.offset_bottom = -30.0
 	low.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pause.get_parent().add_child(low)
 	var panel := TweakPanel.new()
+	panel.music = true
+	panel.row = -1
 	panel.changed.connect(func():
 		Tweaks.apply(match_view.sim)
 		if match_view._tape != null: match_view._tape.forget())
@@ -295,6 +299,7 @@ func _notice(text: String) -> void:
 
 ## The screen effects glow and fringe small text, so they rest while upgrades are being read.
 func _process(_dt: float) -> void:
+	music.place = "match" if match_view != null else "lobby"
 	if _post != null:
 		_post.visible = not (is_instance_valid(match_view) and match_view.sim.phase == Sim.Phase.PICK) and editor == null and not (lobby is Hall and lobby.reading())
 

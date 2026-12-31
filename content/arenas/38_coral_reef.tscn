@@ -1,0 +1,202 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://content/arenas/arena.gd" id="1_thr6i"]
+[ext_resource type="Script" path="res://content/arenas/arena_scenery.gd" id="2_6wyfs"]
+[ext_resource type="Script" path="res://content/arenas/arena_block.gd" id="3_a6u8e"]
+[ext_resource type="Script" path="res://content/arenas/arena_bubble.gd" id="4_mli30"]
+[ext_resource type="Script" path="res://content/arenas/arena_spawn.gd" id="5_12vgd"]
+[ext_resource type="Script" path="res://content/arenas/arena_powerup.gd" id="6_jrfer"]
+
+[node name="Arena" type="Node2D" unique_id=198692964]
+script = ExtResource("1_thr6i")
+title = "Coral Reef"
+bounds = Rect2(-1450, -900, 2900, 3900)
+underwater = true
+bubble_count = 6
+shark_depth = 1680.0
+
+[node name="Scenery1" type="Node2D" parent="." unique_id=1673270383]
+script = ExtResource("2_6wyfs")
+kind = "reef"
+
+[node name="Block2" type="Node2D" parent="." unique_id=156150621]
+position = Vector2(-1042, -316)
+script = ExtResource("3_a6u8e")
+size = Vector2(765, 60)
+look = "coral"
+
+[node name="Block3" type="Node2D" parent="." unique_id=5491397]
+position = Vector2(277, -316)
+script = ExtResource("3_a6u8e")
+size = Vector2(765, 60)
+look = "coral"
+
+[node name="Block4" type="Node2D" parent="." unique_id=1536628027]
+position = Vector2(-440, 10)
+script = ExtResource("3_a6u8e")
+size = Vector2(880, 60)
+look = "coral"
+
+[node name="Block5" type="Node2D" parent="." unique_id=1620756405]
+position = Vector2(-960, 370)
+script = ExtResource("3_a6u8e")
+size = Vector2(555, 60)
+look = "coral"
+
+[node name="Block6" type="Node2D" parent="." unique_id=538226536]
+position = Vector2(-180, 375)
+script = ExtResource("3_a6u8e")
+size = Vector2(530, 60)
+look = "coral"
+
+[node name="Block7" type="Node2D" parent="." unique_id=229427539]
+position = Vector2(630, 370)
+script = ExtResource("3_a6u8e")
+size = Vector2(555, 60)
+look = "coral"
+
+[node name="Block8" type="Node2D" parent="." unique_id=1063166567]
+position = Vector2(-800, 710)
+script = ExtResource("3_a6u8e")
+size = Vector2(400, 60)
+look = "coral"
+
+[node name="Block9" type="Node2D" parent="." unique_id=1881151391]
+position = Vector2(400, 710)
+script = ExtResource("3_a6u8e")
+size = Vector2(400, 60)
+look = "coral"
+
+[node name="Block10" type="Node2D" parent="." unique_id=1219273747]
+position = Vector2(-230, 1040)
+script = ExtResource("3_a6u8e")
+size = Vector2(460, 60)
+look = "coral"
+
+[node name="Block11" type="Node2D" parent="." unique_id=990756749]
+position = Vector2(-810, 1370)
+script = ExtResource("3_a6u8e")
+size = Vector2(380, 60)
+look = "coral"
+
+[node name="Block12" type="Node2D" parent="." unique_id=38268363]
+position = Vector2(430, 1370)
+script = ExtResource("3_a6u8e")
+size = Vector2(380, 60)
+look = "coral"
+
+[node name="Bubble13" type="Node2D" parent="." unique_id=26718188]
+position = Vector2(-850, -454)
+script = ExtResource("4_mli30")
+
+[node name="Bubble14" type="Node2D" parent="." unique_id=711128686]
+position = Vector2(-470, -454)
+script = ExtResource("4_mli30")
+
+[node name="Bubble15" type="Node2D" parent="." unique_id=1386225593]
+position = Vector2(470, -454)
+script = ExtResource("4_mli30")
+
+[node name="Bubble16" type="Node2D" parent="." unique_id=1011784328]
+position = Vector2(850, -454)
+script = ExtResource("4_mli30")
+
+[node name="Bubble17" type="Node2D" parent="." unique_id=414977549]
+position = Vector2(-240, -128)
+script = ExtResource("4_mli30")
+
+[node name="Bubble18" type="Node2D" parent="." unique_id=355881076]
+position = Vector2(240, -128)
+script = ExtResource("4_mli30")
+
+[node name="Bubble19" type="Node2D" parent="." unique_id=1315169873]
+position = Vector2(-700, 232)
+script = ExtResource("4_mli30")
+
+[node name="Bubble20" type="Node2D" parent="." unique_id=1869798462]
+position = Vector2(80, 237)
+script = ExtResource("4_mli30")
+
+[node name="Bubble21" type="Node2D" parent="." unique_id=1229871487]
+position = Vector2(900, 232)
+script = ExtResource("4_mli30")
+
+[node name="Bubble22" type="Node2D" parent="." unique_id=1446646103]
+position = Vector2(-600, 572)
+script = ExtResource("4_mli30")
+
+[node name="Bubble23" type="Node2D" parent="." unique_id=1009321655]
+position = Vector2(600, 572)
+script = ExtResource("4_mli30")
+
+[node name="Bubble24" type="Node2D" parent="." unique_id=53744514]
+position = Vector2(0, 902)
+script = ExtResource("4_mli30")
+
+[node name="Bubble25" type="Node2D" parent="." unique_id=286468673]
+position = Vector2(-620, 1232)
+script = ExtResource("4_mli30")
+
+[node name="Bubble26" type="Node2D" parent="." unique_id=1417412074]
+position = Vector2(620, 1232)
+script = ExtResource("4_mli30")
+
+[node name="Bubble27" type="Node2D" parent="." unique_id=1169107794]
+position = Vector2(-1200, 662)
+script = ExtResource("4_mli30")
+
+[node name="Bubble28" type="Node2D" parent="." unique_id=1688111303]
+position = Vector2(1200, 662)
+script = ExtResource("4_mli30")
+
+[node name="Bubble29" type="Node2D" parent="." unique_id=1642392342]
+position = Vector2(-1130, 1112)
+script = ExtResource("4_mli30")
+
+[node name="Bubble30" type="Node2D" parent="." unique_id=237295974]
+position = Vector2(1130, 1112)
+script = ExtResource("4_mli30")
+
+[node name="Spawn31" type="Node2D" parent="." unique_id=937499619]
+position = Vector2(-900, -316)
+script = ExtResource("5_12vgd")
+
+[node name="Spawn32" type="Node2D" parent="." unique_id=346744064]
+position = Vector2(900, -316)
+script = ExtResource("5_12vgd")
+
+[node name="Spawn33" type="Node2D" parent="." unique_id=279732642]
+position = Vector2(-700, 370)
+script = ExtResource("5_12vgd")
+
+[node name="Spawn34" type="Node2D" parent="." unique_id=1821043649]
+position = Vector2(700, 370)
+script = ExtResource("5_12vgd")
+
+[node name="Powerup35" type="Node2D" parent="." unique_id=904275295]
+position = Vector2(0, -60)
+script = ExtResource("6_jrfer")
+
+[node name="Powerup36" type="Node2D" parent="." unique_id=1739815899]
+position = Vector2(0, -420)
+script = ExtResource("6_jrfer")
+
+[node name="Powerup37" type="Node2D" parent="." unique_id=643398719]
+position = Vector2(-1200, 100)
+script = ExtResource("6_jrfer")
+
+[node name="Powerup38" type="Node2D" parent="." unique_id=847614043]
+position = Vector2(1200, 100)
+script = ExtResource("6_jrfer")
+
+[node name="Powerup39" type="Node2D" parent="." unique_id=358950674]
+position = Vector2(0, 980)
+script = ExtResource("6_jrfer")
+
+[node name="Powerup40" type="Node2D" parent="." unique_id=2138584737]
+position = Vector2(-620, 1310)
+script = ExtResource("6_jrfer")
+
+[node name="Powerup41" type="Node2D" parent="." unique_id=2070341387]
+position = Vector2(620, 1310)
+script = ExtResource("6_jrfer")

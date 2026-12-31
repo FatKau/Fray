@@ -123,6 +123,57 @@ const SKILL_GAIN := 2.0
 ## Share of its speed a shot keeps at each bounce. Arc height and length go with the square of this.
 const BOUNCE_KEEP := 0.75
 
+# Moving ground
+const ROPE_HP := 140.0             # shot damage a hanging platform takes before its ropes go
+const ROPE_FALL := 1900.0          # how fast it drops after that
+const ROLL_BUILD := 40.0           # seconds for a rolling log to reach full speed
+const ROUND_STICK := 28.0          # walking downhill on curved ground, feet follow it this far
+const HAZARD_GAP := 45             # ticks before spikes, balls and falling platforms can hurt the same fighter again
+const SPIKE_KNOCK := Vector2(1700, 1900)      # how hard spikes throw whoever has the health to live through them
+const DROP_HIT := 25.0             # a shot-down platform landing on someone
+const BALL_HIT := 35.0
+const BALL_KNOCK := Vector2(1300, 420)
+const RAZOR_HIT := 35.0
+const RAZOR_KNOCK := 900.0
+const HEDGE_HIT := 7.0             # each scratch while a closed hedge has hold of you
+const HEDGE_SLOW := 0.4            # share of your speed left while wading out of it
+const CANNON_SPEED := 2300.0
+const CANNON_FALL := 2200.0
+const CANNON_HIT := 35.0
+const CANNON_BLAST := 170.0
+const CANNON_FUSE := 60            # ticks it aims and sparks before it fires
+const WET_ACCEL := 0.35            # share of the usual ground acceleration on a slippery map
+const WET_FRICTION := 450.0        # and how fast you slide to a stop (dry: a feel's friction)
+# Under the sea
+const WATER_GRAVITY := 0.25        # share of a feel's gravity
+const WATER_JUMP := 0.65           # and of its jump: slower off the ground, but higher
+const WATER_PACE := 0.8            # running speed
+const WATER_ACCEL := 0.45          # how quickly you get going and turn
+const WATER_DRAG := 500.0          # and drift to a stop off the ground
+const WATER_FALL := 460.0          # top sinking speed
+const WATER_DIVE := 950.0          # and holding down
+const BREATH := 10.0               # seconds you can hold your breath outside a bubble
+const BREATH_FILL := 1.5           # seconds in a bubble to get all of it back
+const BREATH_LOW := 3.0            # seconds left when the bar starts to flash
+const DROWN_RATE := 0.1            # share of max health lost a second once it has run out
+const BUBBLE_STAY := [14.0, 22.0]  # seconds a bubble lasts, at random between these
+const BUBBLE_GAP := [0.8, 3.0]     # and before it comes up somewhere else
+const BUBBLE_WARN := 90            # ticks it shivers before it pops
+# The shark
+const SHARK_REACH := 150.0         # it eats whoever it gets this close to
+const SHARK_HOME := 430.0          # how far below its line it swims about
+const SHARK_PACE := 260.0          # swimming about
+const SHARK_STALK := 700.0         # and keeping underneath someone who is close to the line
+const SHARK_WATCH := 700.0         # how close to the line that is
+const SHARK_NEAR := 300.0          # and how close before you hear it
+const SHARK_TURN := 18             # ticks it rears round before it charges
+const SHARK_SPEED := 2300.0        # charging: far quicker than anyone can dive
+const SHARK_ACCEL := 9000.0
+# Seen from above
+const LUNGE_SPEED := 1150.0        # jump is a short lunge
+const LUNGE_TICKS := 8
+const LUNGE_REST := 45
+
 # Loose blocks are heavy: they barely move, and hurt when they do.
 const CRATE_PUSH := 3.5            # shove from each point of shot damage, divided by the crate's mass
 const CRATE_WALK := 0.3            # share of your speed a crate takes when you walk into it
@@ -130,6 +181,8 @@ const CRATE_FRICTION := 2600.0
 const CRATE_HURT_SPEED := 120.0    # slower than this a moving crate is harmless
 const CRATE_HURT := 0.07           # damage per unit of crate speed
 const CRATE_HURT_MAX := 45.0
+const CHAIR_FRICTION := 260.0      # an office chair rolls on and on
+const BREAK_FALL := 700.0          # a lamp that lands faster than this shatters
 const TOPPLE_DAMAGE := 70.0        # shot damage a tall crate takes before it goes over; stronger shots get there sooner
 const TOPPLE_RUN := 400.0          # running into one at this speed or more knocks it over
 const TOPPLE_SHOVE := 1.6           # swing speed (radians a second) from a full-speed run into one

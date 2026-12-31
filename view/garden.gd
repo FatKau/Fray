@@ -16,6 +16,8 @@ const ANGEL := 1.85            # how large the angel stands
 const ANGEL_AT := Vector2(-404, 0)      # her feet, from the middle of the pool
 var _halo: ColorRect
 var _angel := Angel.new()
+var people := func() -> Array: return []      # where those playing here are
+var _cascade := Cascade.new()
 
 ## The copy of a place that is closest to another.
 static func nearest(x: float, to: float) -> float: return x + LAP * roundf((to - x) / LAP)
@@ -46,6 +48,7 @@ func _ready() -> void:
 	green.draw.connect(_draw_green.bind(green))
 	_pool.add_child(green)
 	_pool_falls(Vector2.ZERO)
+	add_child(_cascade)
 
 ## A thin stream pours from the angel's vase into the Mirror Pool, and rocks close the water in.
 func _pool_falls(at: Vector2) -> void:
@@ -125,12 +128,14 @@ func _place() -> void:
 	for i in 3: _laps[i].position.x = (lap + i - 1) * LAP
 	_pool.position = Vector2(_by_cam(pool_at.x), pool_at.y)
 	_angel.position = _pool.position + ANGEL_AT
+	_cascade.position = _angel.position + Vector2(Angel.MOUTH.x * ANGEL + 9.0, -60)
 	var shrine := _venue("range")
 	_halo.position = Vector2(_by_cam(shrine.x), shrine.y - 230.0) - _halo.size * 0.5
 
 func _process(dt: float) -> void:
 	_t += dt
 	_place()
+	_cascade.follow(people.call().map(func(at): return Vector2(nearest(at.x, _cascade.position.x), at.y)), dt)
 	for v in venues:
 		var here := 0 if sim == null else sim.fighters.filter(func(f): return f.alive and absf(nearest(f.pos.x, v.x) - v.x) < v.get("reach", 190.0) + 40.0 and f.pos.y <= v.y and f.pos.y > v.y - 230.0).size()
 		_heat[v.id] = lerpf(_heat.get(v.id, 0.0), here, 1.0 - exp(-3.0 * dt))

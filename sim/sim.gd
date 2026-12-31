@@ -12,6 +12,16 @@ var zones: Array[SimZone] = []
 var crates: Array[SimCrate] = []
 var fades: Array = []          # per block: 0 untouched, else ticks since someone landed on it
 var _blocks: Array = []        # fixed blocks plus the crates where they are now; rebuilt each tick
+var ground_t := 0              # ticks the map's moving parts have been going
+var cuts: Array = []           # per block: 0, or the tick its ropes gave way
+var worn: Array = []           # per block: damage its ropes have taken
+var guns: Array = []           # per cannon: where it points
+var balls: Array = []          # cannonballs in the air: [place, velocity]
+var gifts: Array = []          # per gift on the map: ticks until it is there again, 0 while it is
+var bubbles: Array = []        # air bubbles: [spot, ticks left, ticks since it came up]. Below zero it is waiting to come up
+var shark := {}                # pos, vel, way it patrols, prey (fighter or -1), turn and bite (ticks left), heard. Empty where there is none
+var _curves: Array = []        # curved ground as columns, for bots
+var _rounds: Array = []        # and where it is right now
 var _fixed: Array = []         # the fixed blocks that are there right now, leaving out vanished ones
 var events: Array = []          # what happened this tick, for the view only
 
@@ -28,7 +38,7 @@ var next_id := 1
 var pickup_t := 0
 
 func _skip() -> Array:
-	return ["config", "fighters", "shots", "pickups", "zones", "events", "crates", "_blocks", "_fixed"]
+	return ["config", "fighters", "shots", "pickups", "zones", "events", "crates", "_blocks", "_fixed", "_curves", "_rounds"]
 
 func _init(cfg: Dictionary) -> void:
 	config = cfg
@@ -89,6 +99,8 @@ func is_teams() -> bool:
 func arena() -> Dictionary:
 	return config.arenas[arena_idx]
 
+func top_down() -> bool: return arena().get("top_down", false)
+
 ## One against one, your own shots can come back and hurt you.
 func self_hits() -> bool:
 	return fighters.size() == 2 and not is_teams() and not config.get("sandbox", false)
@@ -118,6 +130,7 @@ func _recompute(f: SimFighter) -> void:
 	s.jumps = float(config.jumps)
 	var sources: Array = [config.classes[f.class_id]]
 	for c in f.cards: sources.append(config.patches[c])
+	if f.borrowed != "": sources.append(config.patches[f.borrowed])
 	for src in sources:
 		for k in src.get("add", {}):
 			s[k] = (1.0 + s[k]) * (1.0 + src.add[k]) - 1.0 if k in Tuning.COMPOUNDING else s[k] + src.add[k]
@@ -181,6 +194,11 @@ func _set_phase(p: Phase) -> void:
 
 func _step_world(frames: Array) -> void:
 	_step_fades()
+	_step_ground()
+	# Loose blocks need to know where the ground is now, not where it was.
+	if not crates.is_empty() and arena().blocks.any(func(b): return b.has("move")): _index()
+	_step_bubbles()
+	crates = crates.filter(func(c): return not c.broken)
 	for c in crates: _step_crate(c)
 	for c in crates:
 		if c.gone == 0 and c.pos.y >= arena().bounds.end.y + 300.0 and arena().get("restock", 0.0) > 0.0:
@@ -202,6 +220,7 @@ func _step_world(frames: Array) -> void:
 		zones = zones.filter(func(z): return z.life > 0)
 	for f in fighters:
 		if f.alive: _step_status(f)
+	_step_shark()
 
 # --- Rounds ------------------------------------------------------------------
 
@@ -266,6 +285,7 @@ func _facing(spots: Array) -> Array:
 	return best if fair.is_empty() else fair[randi_to(fair.size())]
 
 func _spawn(f: SimFighter, at: Vector2) -> void:
+	f.borrowed = ""
 	_recompute(f)
 	f.pos = at - Vector2(0, f.half.y)
 	f.vel = Vector2.ZERO
@@ -281,6 +301,7 @@ func _spawn(f: SimFighter, at: Vector2) -> void:
 	f.burn_src = -1
 	f.burn_dps = 0.0
 	f.shield = 0.0
+	f.breath = Tuning.BREATH
 	f.poison_dps = 0.0
 	f.grounded = false
 	f.crouch = false
@@ -291,12 +312,14 @@ func _spawn(f: SimFighter, at: Vector2) -> void:
 			"block_cd", "hurt_t", "safe_t", "burn_t", "slow_t", "port_t", "down_t", "hit_t",
 			"poison_t", "carry", "tap_way", "tap_last", "tap_t", "dash_t", "dash_cd", "back_t",
 			"burst_n", "burst_t", "echo_t", "charge_t", "daze_t", "daze_rest", "mute_t", "drive_t", "brawl_t", "rush_t", "still_t",
-			"vent_t", "debt_t"]:
+			"vent_t", "debt_t", "hazard_t", "snag_t"]:
 		f.set(k, 0)
 	f.buffs = {"damage": 0, "rapid": 0, "chain": 0, "jump": 0}
 	f.debt = 0.0
 	f.loaded = false
 	f.rebooted = false
+	f.round_ = -1
+	f.back_on = -1
 
 func _check_round_end() -> void:
 	var teams := {}
@@ -465,6 +488,9 @@ func _move(f: SimFighter, i: SimInput) -> void:
 	if f.back_t > 0:
 		_fly_back(f)
 		return
+	if top_down():
+		_walk(f, i)
+		return
 	var s := f.stats
 	var x := i.mx / 127.0
 	if absf(x) < 0.2: x = 0.0
@@ -495,6 +521,15 @@ func _move(f: SimFighter, i: SimInput) -> void:
 	if f.class_id == "mitten" and f.grounded:
 		accel = maxf(accel * Tuning.SLIP_ACCEL, Tuning.SLIP_LEAST)
 		drag = Tuning.SLIP_FRICTION
+	if f.grounded and arena().get("slippery", false):
+		accel *= Tuning.WET_ACCEL
+		drag = minf(drag, Tuning.WET_FRICTION)
+	if f.snag_t > 0: top *= Tuning.HEDGE_SLOW
+	var sea: bool = arena().get("underwater", false)
+	if sea:
+		top *= Tuning.WATER_PACE
+		accel *= Tuning.WATER_ACCEL
+		if not f.grounded: drag = Tuning.WATER_DRAG
 	# Reeling from a hit: feet slide and steering is weak.
 	if f.hurt_t > 0:
 		accel *= Tuning.HURT_CONTROL
@@ -543,8 +578,8 @@ func _move(f: SimFighter, i: SimInput) -> void:
 	# The Kitsune drifts down while holding up or jump.
 	var glide: bool = f.class_id == "cosy" and (i.my < -70 or held) and f.vel.y > 0.0 and f.wall == 0
 	var pull: float = Tuning.GLIDE_GRAVITY if glide else Tuning.FAST_FALL_GRAVITY if fast else way.fall if f.vel.y > 0.0 else 1.0
-	f.vel.y = minf(f.vel.y + way.gravity * _pull() * pull * DT,
-		Tuning.GLIDE_FALL if glide else Tuning.FAST_FALL if fast else way.max_fall)
+	var most: float = (Tuning.WATER_DIVE if fast else Tuning.WATER_FALL) if sea else Tuning.FAST_FALL if fast else way.max_fall
+	f.vel.y = minf(f.vel.y + way.gravity * _pull() * pull * DT, Tuning.GLIDE_FALL if glide else most)
 	if f.class_id == "pincushion": _dash(f, i, x, top)
 	if f.charge_t > 0:
 		f.charge_t -= 1
@@ -555,12 +590,13 @@ func _move(f: SimFighter, i: SimInput) -> void:
 			f.grip -= 1
 			f.vel.y = move_toward(f.vel.y, 0.0, Tuning.GRIP_CATCH * DT)
 		else: f.vel.y = minf(f.vel.y, Tuning.WALL_SLIDE)
+	if f.snag_t > 0: f.vel.y = minf(f.vel.y, 200.0)
 	f.vel = f.vel.limit_length(Tuning.MAX_SPEED)
 	_collide(f)
 	_check_fall(f)
 
 func _jump(f: SimFighter, vy: float, ev: String) -> void:
-	f.vel.y = vy
+	f.vel.y = vy * (Tuning.WATER_JUMP if arena().get("underwater", false) else 1.0)
 	f.jump_buf = 0
 	f.coyote = 0
 	f.jump_cut = true
@@ -568,6 +604,7 @@ func _jump(f: SimFighter, vy: float, ev: String) -> void:
 	_ev(ev, f.pos + Vector2(0, f.half.y), {"id": f.id})
 
 func _on_one_way(f: SimFighter) -> bool:
+	if f.round_ >= 0: return arena().rounds[f.round_].one_way
 	var r := f.rect()
 	r.position.y += 3.0
 	var on := false
@@ -585,9 +622,10 @@ func _hill(x: float) -> float:
 	return INF
 
 func _collide(f: SimFighter) -> void:
-	var blocks: Array = _blocks
+	var blocks := _solid_to(f)
 	var was_grounded := f.grounded
 	var fall := f.vel.y
+	var old_x := f.pos.x
 	f.pos.x += (f.vel.x + f.carry) * DT
 	# On a slope only the slope counts, not the steps beneath it.
 	var hill := _hill(f.pos.x)
@@ -609,14 +647,18 @@ func _collide(f: SimFighter) -> void:
 	f.grounded = false
 	for b in blocks:
 		if not b.rect.intersects(f.rect().grow_individual(-0.1, 0, -0.1, 0)): continue
-		if b.one_way and (f.vel.y < 0.0 or f.drop_t > 0 or old_bottom > b.rect.position.y + 0.5): continue
+		if b.one_way and (f.vel.y < 0.0 or f.drop_t > 0 or old_bottom > b.rect.position.y + 0.5 + b.get("rise", 0.0)): continue
 		if f.vel.y >= 0.0 and (b.one_way or f.pos.y < b.rect.get_center().y):
 			f.pos.y = b.rect.position.y - f.half.y
 			f.carry = b.get("belt", 0.0)
 			f.grounded = true
 		else:
-			f.pos.y = b.rect.end.y + f.half.y
+			var under: float = b.rect.end.y + f.half.y
+			# A loose block on your head never presses you into the floor: it pushes you out sideways instead.
+			if b.has("crate") and _fixed.any(func(w): return not w.one_way and w.rect.intersects(Rect2(Vector2(f.pos.x, under) - f.half, f.half * 2.0).grow(-0.1))): continue
+			f.pos.y = under
 		f.vel.y = 0.0
+	_collide_rounds(f, Vector2(old_x, old_bottom), was_grounded)
 	if hill < INF:
 		var gap := hill - (f.pos.y + f.half.y)
 		# Feet follow it down as well as up, unless you jump.
@@ -640,6 +682,78 @@ func _collide(f: SimFighter) -> void:
 			probe.size.y -= 16.0
 			for b in blocks:
 				if not b.one_way and b.rect.intersects(probe): f.wall = side
+
+## Blocks that stop this fighter. Whoever a hedge has caught can wade through it, and whoever is on a slope has nothing
+## to do with what fills it.
+func _solid_to(f: SimFighter) -> Array:
+	for o in _rounds:
+		if o.has("slope") and absf(f.pos.x - o.pos.x) < o.span + 60.0 and f.pos.y + f.half.y < Ground.top_at(o, f.pos.x) + 70.0:
+			return _blocks.filter(func(b): return not b.get("hull", false))
+	return _blocks if f.snag_t == 0 else _blocks.filter(func(b): return not b.get("closes", false))
+
+## Curved ground: feet follow it, and the steep sides throw you off.
+func _collide_rounds(f: SimFighter, old_feet: Vector2, was_grounded: bool) -> void:
+	f.round_ = -1
+	var all: Array = _rounds
+	for n in all.size():
+		var o: Dictionary = all[n]
+		var feet := f.pos.y + f.half.y
+		if absf(f.pos.x - o.pos.x) <= o.span and f.vel.y >= 0.0:
+			# Coming up from underneath, or dropping through.
+			if o.one_way and (f.drop_t > 0 or old_feet.y > Ground.top_at(o, old_feet.x) + 6.0): continue
+			var top := Ground.top_at(o, f.pos.x)
+			if feet < top - (Tuning.ROUND_STICK if was_grounded and not f.grounded else 0.0): continue
+			f.pos.y = top - f.half.y
+			f.vel.y = 0.0
+			f.grounded = true
+			f.round_ = n
+			# A rolling one carries you along.
+			f.carry = Ground.roll_speed(o, ground_t) * (o.pos.y - top) / o.radius if phase == Phase.FIGHT and not o.has("slope") else 0.0
+		elif not o.one_way:
+			var r := f.rect()
+			var near: Vector2 = Vector2(f.pos.x, feet) if absf(f.pos.x - o.pos.x) <= o.span else o.pos.clamp(r.position, r.end)
+			var out: Vector2 = near - o.pos
+			if out.length() >= o.radius or out == Vector2.ZERO: continue
+			var way := out.normalized()
+			f.pos += way * (o.radius - out.length())
+			f.vel -= way * minf(0.0, f.vel.dot(way))
+
+## Seen from above: walk any way you like. Jump is a short lunge.
+func _walk(f: SimFighter, i: SimInput) -> void:
+	var s := f.stats
+	var to := Vector2(i.mx, i.my) / 127.0
+	if to.length() < 0.2: to = Vector2.ZERO
+	to = to.limit_length(1.0)
+	var way := feel()
+	var top: float = s.speed * (Tuning.SLOW_FACTOR if f.slow_t > 0 else 1.0) * Powers.pace(self, f, to.x) * (Tuning.HEDGE_SLOW if f.snag_t > 0 else 1.0)
+	var rate: float = way.friction if to == Vector2.ZERO else maxf(way.accel, way.turn)
+	if f.hurt_t > 0 or f.vel.length() > top + 1.0: rate = Tuning.HURT_FRICTION
+	f.vel = f.vel.move_toward(to * top, rate * DT)
+	f.dash_cd = maxi(0, f.dash_cd - 1)
+	if i.buttons & ~f.prev_buttons & (SimInput.JUMP | SimInput.DASH) and f.dash_cd == 0:
+		f.lunge = to.normalized() if to != Vector2.ZERO else f.aim
+		f.dash_t = Tuning.LUNGE_TICKS
+		f.dash_cd = Tuning.LUNGE_REST
+		_ev("dash", f.pos, {"id": f.id})
+	if f.dash_t > 0:
+		f.dash_t -= 1
+		f.vel = f.lunge * (Tuning.LUNGE_SPEED if f.dash_t > 0 else top)
+	if f.charge_t > 0:
+		f.charge_t -= 1
+		f.vel = f.charge_to * Powers.CHARGE_SPEED * (1.0 if f.charge_t > 0 else 0.4)
+	f.vel = f.vel.limit_length(Tuning.MAX_SPEED)
+	f.crouch = false
+	f.grounded = true
+	f.jumps_left = int(s.jumps)
+	var step := (f.vel + Vector2(f.carry, 0)) * DT
+	f.carry = 0.0
+	for axis in 2:
+		f.pos[axis] += step[axis]
+		for b in _solid_to(f):
+			if b.one_way or not b.rect.intersects(f.rect().grow(-0.1)): continue
+			var low: bool = f.pos[axis] < b.rect.get_center()[axis]
+			f.pos[axis] = b.rect.position[axis] - f.half[axis] if low else b.rect.end[axis] + f.half[axis]
+			f.vel[axis] = 0.0
 
 ## Double tap left or right: a short, level burst. It works in the air too.
 func _dash(f: SimFighter, i: SimInput, x: float, top: float) -> void:
@@ -706,7 +820,11 @@ func off_edge(f: SimFighter) -> bool:
 ## The height below which there is nothing left to land on.
 func edge_floor() -> float:
 	var low := -INF
-	for o in arena().blocks: low = maxf(low, o.rect.position.y)
+	for o in arena().blocks:
+		low = maxf(low, o.rect.position.y + (maxf(0.0, o.move.travel.y) if o.has("move") and o.move.kind == "lift" else 0.0))
+	if low == -INF: return arena().bounds.end.y      # nothing but curved ground
+	# Over an open deep you sink on past the last ledge, and the edge is where the shark's water begins.
+	if arena().get("shark_depth", 0.0) != 0.0: return maxf(low + 60.0, arena().shark_depth)
 	return minf(low + 60.0, arena().bounds.end.y)
 
 ## Blocking off the edge throws you back to the nearest clear footing.
@@ -714,6 +832,11 @@ func _save(f: SimFighter) -> void:
 	f.back_t = Tuning.SAVE_TIME
 	f.back_from = f.pos
 	f.back_to = _footing(f)
+	f.back_on = -1
+	for b in _fixed:
+		if b.has("mover") and absf(b.rect.position.y - f.back_to.y - f.half.y) < 1.0 and f.back_to.x > b.rect.position.x and f.back_to.x < b.rect.end.x: f.back_on = b.mover
+	for n in _rounds.size():
+		if _rounds[n].has("bob") and absf(Ground.top_at(_rounds[n], f.back_to.x) - f.back_to.y - f.half.y) < 1.0: f.back_on = -2 - n
 	f.block_t = maxi(f.block_t, f.back_t)      # shots still bounce off on the way
 	f.vel = Vector2.ZERO
 	f.hurt_t = 0
@@ -728,8 +851,17 @@ func _save(f: SimFighter) -> void:
 func _footing(f: SimFighter) -> Vector2:
 	var steady := []
 	var shaky := []
+	for o in _rounds:
+		for k in [-0.5, 0.0, 0.5]:
+			var x: float = o.pos.x + k * o.span
+			steady.append(Vector2(x, Ground.top_at(o, x) - f.half.y))
 	for b in _fixed:
+		if b.get("hull", false) or b.get("closes", false): continue
+		if b.has("mover") and arena().blocks[b.mover].spikes > 0.0 and arena().blocks[b.mover].spike_side == "top": continue
 		var r: Rect2 = b.rect
+		# Not onto something about to carry you off the map.
+		var ahead: float = arena().blocks[b.mover].move.get("speed", 0.0) * 2.0 if b.has("mover") else 0.0
+		if ahead != 0.0 and not arena().bounds.encloses(Rect2(r.position + Vector2(ahead, -100), Vector2(r.size.x, 100))): continue
 		var inset := minf(f.half.x + 60.0, r.size.x * 0.5)
 		var spots := [clampf(f.pos.x, r.position.x + inset, r.end.x - inset), r.get_center().x, r.position.x + inset, r.end.x - inset]
 		for x in spots: (shaky if b.get("fades", false) or b.get("pulse", -1) >= 0 else steady).append(Vector2(x, r.position.y - f.half.y))
@@ -905,7 +1037,7 @@ func _volley(f: SimFighter, dmg: float, big: bool, payload: bool) -> void:
 		b.phase_ = s.ignore_shield > 0.0
 		b.bounce_home = s.bounce_home
 		b.chain = int(s.chain) + (Tuning.BUFF_CHAIN if f.buffs.chain > 0 else 0)
-		b.drop = feel().shot_pull / s.range
+		b.drop = 0.0 if top_down() else feel().shot_pull / s.range
 		b.life = Tuning.SHOT_LIFE
 		b.fuse = s.fuse
 		b.drill = s.drill
@@ -948,7 +1080,7 @@ func _step_shot(s: SimShot) -> void:
 			var flown := minf(d.length(), s.far_left)
 			s.far_left -= flown
 			s.damage += s.gain * flown
-		if _shot_wall(s, Vector2(d.x, 0)) or _shot_wall(s, Vector2(0, d.y)): return
+		if _shot_wall(s, Vector2(d.x, 0)) or _shot_wall(s, Vector2(0, d.y)) or _shot_round(s): return
 		var gate := _portal_at(s.pos, 40.0)
 		if gate < 0: s.ported = false
 		elif not s.ported:
@@ -962,9 +1094,8 @@ func _step_shot(s: SimShot) -> void:
 		for f in fighters:
 			var mine: bool = f.id == s.owner and s.armed
 			if not f.alive or (f.team == s.team and not mine) or f.id in s.hit: continue
-			var r := f.rect()
 			# Squatting ducks the top of you under level shots.
-			if f.crouch: r = r.grow_side(SIDE_TOP, -r.size.y * Tuning.CROUCH_DUCK)
+			var r := _ducked(f)
 			if s.pos.distance_squared_to(s.pos.clamp(r.position, r.end)) > s.radius * s.radius: continue
 			var guard := null if s.phase_ else _cover(f)
 			if guard != null:
@@ -990,6 +1121,7 @@ func _shot_wall(s: SimShot, d: Vector2) -> bool:
 	s.pos += d
 	for b in _blocks:
 		if b.one_way or not b.rect.grow(s.radius * 0.6).has_point(s.pos): continue
+		if b.has("crate") and b.crate.broken: continue
 		if s.drill > 0.0:
 			# Wall wears it down evenly, whichever way it is going: it leaves slower than it went in, and stops for
 			# good inside once the last of its drilling is spent.
@@ -998,25 +1130,45 @@ func _shot_wall(s: SimShot, d: Vector2) -> bool:
 			s.vel *= sqrt(maxf(0.0, 1.0 - bored / s.drill))
 			s.drill -= bored
 			if s.drill > 0.0: return false
-		if b.has("crate"): _strike(b.crate, s.damage, s.vel.normalized())
-		if s.bounce > 0:
-			s.bounce -= 1
-			s.damage *= 1.0 + s.bounce_dmg
-			s.pos -= d
-			if d.x != 0.0: s.vel.x = -s.vel.x
-			else: s.vel.y = -s.vel.y
-			# Each bounce loses energy, so the next arc is smaller.
-			s.vel *= Tuning.BOUNCE_KEEP
-			if s.bounce_home > 0.0: s.homing = maxf(s.homing, s.bounce_home)
-			s.hit.clear()
-			_ev("bounce", s.pos, {"by": s.owner, "face": -d.normalized(), "damage": s.damage})
-			return true
-		s.dead = true
-		_ev("shot_wall", s.pos, {"by": s.owner, "face": -d.normalized(), "damage": s.damage})
-		if s.explode > 0.0: _explode(s, -1)
-		Powers.land(self, s)
+		if b.has("crate"): _strike(b.crate, s.damage, s.vel.normalized(), s.owner)
+		if b.has("mover"): _wear(b.mover, s.damage)
+		if s.bounce > 0: s.pos -= d
+		_shot_stop(s, -d.normalized(), Vector2(-s.vel.x, s.vel.y) if d.x != 0.0 else Vector2(s.vel.x, -s.vel.y))
 		return true
 	return false
+
+## Logs and pendulum balls stop shots too.
+func _shot_round(s: SimShot) -> bool:
+	var all := []
+	for o in arena().get("rounds", []):
+		if not o.one_way: all.append([o.pos, o.radius])
+	for p in arena().get("pendulums", []): all.append([Ground.ball_at(p, ground_t), p.radius])
+	for w in arena().get("razors", []): all.append([w.pos, w.radius * 0.8])
+	for o in all:
+		var out: Vector2 = s.pos - o[0]
+		var reach: float = o[1] + s.radius * 0.6
+		if out.length_squared() >= reach * reach: continue
+		var way := out.normalized()
+		if s.bounce > 0: s.pos = o[0] + way * (reach + 0.5)
+		_shot_stop(s, way, s.vel.bounce(way) if s.vel.dot(way) < 0.0 else s.vel)
+		return true
+	return false
+
+## A shot meets something solid, facing this way: it bounces off on a new course, or ends there.
+func _shot_stop(s: SimShot, face: Vector2, off: Vector2) -> void:
+	if s.bounce > 0:
+		s.bounce -= 1
+		s.damage *= 1.0 + s.bounce_dmg
+		# Each bounce loses energy, so the next arc is smaller.
+		s.vel = off * Tuning.BOUNCE_KEEP
+		if s.bounce_home > 0.0: s.homing = maxf(s.homing, s.bounce_home)
+		s.hit.clear()
+		_ev("bounce", s.pos, {"by": s.owner, "face": face, "damage": s.damage})
+		return
+	s.dead = true
+	_ev("shot_wall", s.pos, {"by": s.owner, "face": face, "damage": s.damage})
+	if s.explode > 0.0: _explode(s, -1)
+	Powers.land(self, s)
 
 func _shot_hit(s: SimShot, f: SimFighter) -> void:
 	s.hit.append(f.id)
@@ -1066,7 +1218,9 @@ func _blast(at: Vector2, radius: float, damage: float, by: int, skip: int, burn:
 	for c in crates:
 		var near: float = at.distance_to(at.clamp(c.rect().position, c.rect().end))
 		if c.hung and c.gone == 0 and at.distance_to(c.pos + c.peg) < radius + SimCrate.PEG.x * 0.5: _unhang(c)
-		if near < radius: _strike(c, damage * 1.5, (c.pos - at).normalized())
+		if near < radius: _strike(c, damage * 1.5, (c.pos - at).normalized(), by)
+	for b in _blocks:
+		if b.has("mover") and at.distance_to(at.clamp(b.rect.position, b.rect.end)) < radius: _wear(b.mover, damage * 1.5)
 	var caught: Array = rivals(fighters[by].team)
 	if self_too and fighters[by].alive: caught.append(fighters[by])
 	for f in caught:
@@ -1106,7 +1260,7 @@ func _hurt(f: SimFighter, amount: float, src: int, kind: String, push := Vector2
 	if not f.alive or phase != Phase.FIGHT or f.back_t > 0: return
 	if f.safe_t > 0 and kind in ["shot", "explode", "chain", "pulse", "zone"]: return
 	f.vel += push * (1.0 - f.stats.knock_resist)
-	if push != Vector2.ZERO and f.grounded and f.stats.knock_resist < 0.5:
+	if push != Vector2.ZERO and f.grounded and f.stats.knock_resist < 0.5 and not top_down():
 		f.vel.y = minf(f.vel.y, -Tuning.HIT_POP)
 	if push != Vector2.ZERO: f.vel = f.vel.limit_length(2000.0)
 	if src >= 0 and kind in ["shot", "explode", "chain"]:
@@ -1124,7 +1278,7 @@ func _hurt(f: SimFighter, amount: float, src: int, kind: String, push := Vector2
 		return
 	var soaked := 0.0
 	var through: bool = kind == "shot" and src >= 0 and fighters[src].stats.ignore_shield > 0.0
-	if f.shield > 0.0 and kind != "fray" and kind != "fall" and not through:
+	if f.shield > 0.0 and not kind in ["fray", "drown", "shark"] and kind != "fall" and not through:
 		var soak := minf(f.shield, amount)
 		f.shield -= soak
 		soaked = soak
@@ -1132,14 +1286,15 @@ func _hurt(f: SimFighter, amount: float, src: int, kind: String, push := Vector2
 	var dealt := minf(amount, f.hp)
 	_ev("damage", f.pos, {"id": f.id, "by": src, "amount": amount + soaked, "kind": kind})
 	f.hp -= amount
-	if not kind in ["burn", "poison", "fray", "zone", "decay"]: f.hurt_t = 12
+	if not kind in ["burn", "poison", "fray", "zone", "decay", "drown"]: f.hurt_t = 12
 	if src >= 0 and src != f.id:
 		f.last_hit_by = src
 		f.hit_t = Tuning.CREDIT
 		var by := fighters[src]
 		if by.stats.lifesteal > 0.0 and by.alive: _heal(by, dealt * by.stats.lifesteal, true)
 	if f.hp > 0.0: return
-	if Powers.reboot(self, f, kind == "fall"): return
+	# Nothing comes back out of the shark.
+	if kind != "shark" and Powers.reboot(self, f, kind == "fall"): return
 	f.hp = 0.0
 	f.alive = false
 	f.block_t = 0
@@ -1155,12 +1310,19 @@ func _hurt(f: SimFighter, amount: float, src: int, kind: String, push := Vector2
 func _step_status(f: SimFighter) -> void:
 	if f.hurt_t > 0: f.hurt_t -= 1
 	if f.safe_t > 0: f.safe_t -= 1
+	if f.hazard_t > 0: f.hazard_t -= 1
+	if f.snag_t > 0: f.snag_t -= 1
 	if f.hit_t > 0: f.hit_t -= 1
 	if f.slow_t > 0: f.slow_t -= 1
 	for k in f.buffs:
 		if f.buffs[k] > 0: f.buffs[k] -= 1
 	Powers.step_fighter(self, f)
 	if phase != Phase.FIGHT or not f.alive: return
+	if arena().get("underwater", false):
+		if in_air(f.pos): f.breath = minf(Tuning.BREATH, f.breath + Tuning.BREATH / Tuning.BREATH_FILL * DT)
+		else: f.breath = maxf(0.0, f.breath - DT)
+		if f.breath <= 0.0: _hurt(f, f.stats.max_hp * Tuning.DROWN_RATE * DT, -1, "drown")
+		if not f.alive: return
 	if f.stats.regen > 0.0: _heal(f, f.stats.regen * DT, true)
 	if f.stats.ally_regen > 0.0:
 		for o in teammates(f).slice(1):
@@ -1181,6 +1343,308 @@ func _step_fray() -> void:
 	for f in fighters:
 		_hurt(f, f.stats.max_hp * Tuning.FRAY_RATE * (1.0 + over * 0.1) * DT, -1, "fray")
 
+# --- Moving ground -----------------------------------------------------------
+
+## Moves the map on by one tick, taking along whoever stands on it.
+func _step_ground() -> void:
+	var a := arena()
+	if phase == Phase.FIGHT: for n in guns.size(): _step_cannon(n)
+	for b in balls: _step_ball(b)
+	balls = balls.filter(func(b): return b[0].y < a.bounds.end.y + 300.0)
+	ground_t += 1
+	var carried := {}
+	var moved := []      # what goes along with loose blocks on it: [where it was, how far it went]
+	var curved: Array = a.get("rounds", [])
+	for n in curved.size():
+		if not curved[n].has("bob"): continue
+		var by: Vector2 = Ground.round_at(curved[n], ground_t).pos - Ground.round_at(curved[n], ground_t - 1).pos
+		for f in fighters:
+			if f.back_t > 0 and f.back_on == -2 - n: f.back_to += by
+			elif f.alive and f.back_t == 0 and f.grounded and f.round_ == n:
+				f.pos += by
+				carried[f.id] = true
+	for i in a.blocks.size():
+		var b: Dictionary = a.blocks[i]
+		if not b.has("move"): continue
+		var was := Ground.block_at(b, ground_t - 1, cuts[i])
+		var now := Ground.block_at(b, ground_t, cuts[i])
+		var by := now.position - was.position
+		# Gone round to the far side: nobody goes with it.
+		if by.length() > 500.0: continue
+		var closes: bool = b.move.kind == "close"
+		if not closes: moved.append([was, by])
+		for f in fighters:
+			if not f.alive: continue
+			if f.back_t > 0:
+				if f.back_on == i: f.back_to += by
+				continue
+			if carried.has(f.id): continue
+			var r := f.rect()
+			if not top_down() and not closes and f.grounded and absf(r.end.y - was.position.y) < 2.0 and r.end.x > was.position.x and r.position.x < was.end.x:
+				f.pos += by
+				carried[f.id] = true
+			elif not now.intersects(r.grow(-1.0 if closes else -0.01)): pass
+			elif cuts[i] > 0: _hazard(f, Tuning.DROP_HIT)
+			elif closes: _snag(f, now, i)
+			elif b.one_way: pass      # jumped up through
+			else: _push_out(f, now)
+		if b.get("spikes", 0.0) > 0.0:
+			var teeth := Rect2(now.position.x + 10.0, now.end.y, now.size.x - 20.0, b.spikes)
+			var off := Vector2(1, -0.25)      # under a platform there is no room to go up
+			if b.spike_side == "top":
+				teeth.position.y = now.position.y - b.spikes
+				off = Vector2(1, -1)
+			elif b.spike_side == "left":
+				teeth = Rect2(now.position.x - b.spikes, now.position.y + 10.0, b.spikes, now.size.y - 20.0)
+				off = Vector2(-1, -1)
+			for f in fighters:
+				if not f.alive or not teeth.intersects(_ducked(f)): continue
+				if f.hazard_t > 0: continue
+				var way := off
+				if b.spike_side != "left" and f.pos.x < now.get_center().x: way.x = -1.0
+				var hp := f.hp + f.shield
+				_hazard(f, _base_hp(f))
+				if not f.alive or f.hp + f.shield >= hp: continue
+				# Lived through it: thrown clear, off whichever end is nearer.
+				f.vel = way * Tuning.SPIKE_KNOCK * (1.0 - 0.5 * f.stats.knock_resist)
+				f.hurt_t = 30
+				f.jump_cut = false
+				f.grounded = false
+	_ride(moved, carried)
+	for p in a.get("pendulums", []):
+		var ball := Ground.ball_at(p, ground_t)
+		var way := signf(ball.x - Ground.ball_at(p, ground_t - 1).x)
+		for f in fighters:
+			var r := f.rect()
+			if f.alive and ball.distance_to(ball.clamp(r.position, r.end)) < p.radius:
+				_hazard(f, Tuning.BALL_HIT, Vector2(way * Tuning.BALL_KNOCK.x, -Tuning.BALL_KNOCK.y))
+
+	for w in a.get("razors", []):
+		for f in fighters:
+			var r := _ducked(f)
+			# The gaps between the blades forgive a brush with the very tips.
+			if f.alive and w.pos.distance_to(w.pos.clamp(r.position, r.end)) < w.radius * 0.95:
+				_hazard(f, Tuning.RAZOR_HIT, (f.pos - w.pos).normalized() * Tuning.RAZOR_KNOCK)
+
+## Loose blocks go along with what they stand on, and so does whatever is on top of them.
+func _ride(moved: Array, carried: Dictionary) -> void:
+	if moved.is_empty() or crates.is_empty(): return
+	var stack := crates.filter(func(c): return not c.hung and c.gone == 0)
+	stack.sort_custom(func(p, q): return p.pos.y + p.half.y > q.pos.y + q.half.y if p.pos.y + p.half.y != q.pos.y + q.half.y else p.id < q.id)
+	for c in stack:
+		var was: Rect2 = c.rect()
+		for m in moved:
+			if absf(was.end.y + c.lift - m[0].position.y) > 1.5 or was.end.x <= m[0].position.x or was.position.x >= m[0].end.x: continue
+			c.pos += m[1]
+			moved.append([was, m[1], c])
+			break
+	for f in fighters:
+		if not f.alive or f.back_t > 0 or not f.grounded or carried.has(f.id): continue
+		for m in moved:
+			if m.size() < 3 or absf(f.pos.y + f.half.y - m[0].position.y) > 2.0 or f.pos.x + f.half.x <= m[0].position.x or f.pos.x - f.half.x >= m[0].end.x: continue
+			f.pos += m[1]
+			carried[f.id] = true
+			break
+
+# --- Under the sea -----------------------------------------------------------
+
+func _load_bubbles() -> void:
+	bubbles = []
+	var a := arena()
+	if not a.get("underwater", false): return
+	# They are there from the first moment, so everyone can see where to go.
+	for n in mini(a.bubble_count, a.bubbles.size() - 1):
+		bubbles.append([-1, 0, 0])
+		_raise(bubbles[-1])
+
+func _between(range_: Array) -> int: return _ticks(lerpf(range_[0], range_[1], rand()))
+
+## Brings a bubble up at a random spot that no other has, and not where it was last.
+func _raise(b: Array) -> void:
+	var taken := bubbles.map(func(o): return o[0])
+	var free: Array = range(arena().bubbles.size()).filter(func(i): return not i in taken)
+	b[0] = free[randi_to(free.size())]
+	b[1] = _between(Tuning.BUBBLE_STAY)
+	b[2] = 0
+
+func _step_bubbles() -> void:
+	for b in bubbles:
+		b[2] += 1
+		if b[1] > 0:
+			b[1] -= 1
+			if b[1] == 0:
+				b[1] = -_between(Tuning.BUBBLE_GAP)
+				_ev("bubble_pop", arena().bubbles[b[0]].pos, {"radius": arena().bubbles[b[0]].radius})
+		else:
+			b[1] += 1
+			if b[1] >= 0: _raise(b)
+
+## The bubbles that are there now.
+func air() -> Array:
+	return bubbles.filter(func(b): return b[1] > 0).map(func(b): return arena().bubbles[b[0]])
+
+func in_air(at: Vector2) -> bool:
+	return air().any(func(b): return b.pos.distance_to(at) < b.radius)
+
+func _load_shark() -> void:
+	shark = {}
+	var line: float = arena().get("shark_depth", 0.0)
+	if line == 0.0: return
+	var way := 1.0 if rand() < 0.5 else -1.0
+	shark = {"pos": Vector2(arena().bounds.get_center().x, line + Tuning.SHARK_HOME), "vel": Vector2(way * Tuning.SHARK_PACE, 0), "way": way, "prey": -1, "turn": 0, "bite": 0, "heard": false}
+
+## Someone it can go for: in its water, and not being thrown back out of it.
+func _in_deep(f: SimFighter) -> bool:
+	return f.alive and f.back_t == 0 and f.pos.y > arena().shark_depth and phase == Phase.FIGHT
+
+## It swims about down there, keeps underneath whoever comes close to its line, and charges at whoever crosses it.
+func _step_shark() -> void:
+	if shark.is_empty(): return
+	var line: float = arena().shark_depth
+	var box: Rect2 = arena().bounds
+	shark.bite = maxi(0, shark.bite - 1)
+	if shark.prey >= 0 and not _in_deep(fighters[shark.prey]): shark.prey = -1
+	if shark.prey < 0:
+		var next := _nearest(shark.pos, fighters.filter(_in_deep), INF, [])
+		if next != null:
+			shark.prey = next.id
+			shark.turn = Tuning.SHARK_TURN
+			_ev("shark_charge", shark.pos)
+	if shark.prey >= 0:
+		var to: Vector2 = (fighters[shark.prey].pos - shark.pos).normalized()
+		if shark.turn > 0:
+			shark.turn -= 1
+			shark.vel = shark.vel.move_toward(to * 120.0, 4000.0 * DT)
+		else: shark.vel = to * minf(Tuning.SHARK_SPEED, shark.vel.length() + Tuning.SHARK_ACCEL * DT)
+	else:
+		var low: SimFighter = null
+		for f in fighters:
+			if f.alive and f.back_t == 0 and phase == Phase.FIGHT and f.pos.y > line - Tuning.SHARK_WATCH and (low == null or f.pos.y > low.pos.y): low = f
+		if shark.pos.x < box.position.x + 350.0: shark.way = 1.0
+		elif shark.pos.x > box.end.x - 350.0: shark.way = -1.0
+		var want := Vector2(shark.way * Tuning.SHARK_PACE, 0)
+		# Tight turns below them, rather than hanging still.
+		if low != null:
+			if absf(low.pos.x - shark.pos.x) > 220.0: shark.way = signf(low.pos.x - shark.pos.x)
+			want.x = shark.way * Tuning.SHARK_STALK
+		want.y = clampf((line + Tuning.SHARK_HOME + 50.0 * sin(tick * 0.02) - shark.pos.y) * 1.5, -400.0, 400.0)
+		shark.vel = shark.vel.move_toward(want, (6000.0 if shark.vel.length() > 900.0 else 1600.0) * DT)
+		var near := low != null and low.pos.y > line - Tuning.SHARK_NEAR
+		if near and not shark.heard: _ev("shark_near", low.pos)
+		shark.heard = near
+	shark.pos += shark.vel * DT
+	# It never comes up out of the deep.
+	if shark.pos.y < line + 60.0:
+		shark.pos.y = line + 60.0
+		shark.vel.y = maxf(0.0, shark.vel.y)
+	if shark.prey < 0 or shark.turn > 0: return
+	for f in fighters:
+		if not _in_deep(f): continue
+		var r := f.rect()
+		if shark.pos.distance_to(shark.pos.clamp(r.position, r.end)) > Tuning.SHARK_REACH: continue
+		if f.hit_t == 0: f.last_hit_by = -1
+		_ev("chomp", f.pos)
+		shark.bite = 24
+		shark.prey = -1
+		_hurt(f, f.hp + 1.0, -1, "shark")
+
+## Squatting takes the top of you out of harm's way.
+func _ducked(f: SimFighter) -> Rect2:
+	return f.rect().grow_side(SIDE_TOP, -f.half.y * 2.0 * Tuning.CROUCH_DUCK) if f.crouch else f.rect()
+
+## The map itself hurts someone. A raised block saves them.
+func _hazard(f: SimFighter, damage: float, push := Vector2.ZERO) -> void:
+	if f.hazard_t > 0 or f.safe_t > 0 or f.back_t > 0 or _cover(f) != null or phase != Phase.FIGHT: return
+	f.hazard_t = Tuning.HAZARD_GAP
+	_ev("map_hit", f.pos, {"id": f.id, "damage": damage})
+	_hurt(f, damage, -1, "crush", push)
+
+## What a fighter of this kind starts out with, before any patches. Spikes take all of it at once.
+func _base_hp(f: SimFighter) -> float:
+	return Tuning.BASE.max_hp * config.classes[f.class_id].get("mul", {}).get("max_hp", 1.0)
+
+## A moving block nudges whoever is in its way out by the shortest route.
+func _push_out(f: SimFighter, b: Rect2) -> void:
+	var r := f.rect()
+	var ways := [r.end.x - b.position.x, b.end.x - r.position.x, r.end.y - b.position.y, b.end.y - r.position.y]
+	match ways.find(ways.min()):
+		0: f.pos.x -= ways[0]
+		1: f.pos.x += ways[1]
+		2:
+			f.pos.y -= ways[2]
+			f.vel.y = minf(f.vel.y, 0.0)
+		3:
+			f.pos.y += ways[3]
+			f.vel.y = maxf(f.vel.y, 0.0)
+
+## A closing hedge pushes you along while there is room. With none left it takes hold: slow, and it scratches, but you can wade out.
+func _snag(f: SimFighter, hedge: Rect2, i: int) -> void:
+	if f.snag_t == 0:
+		var from := f.pos
+		_push_out(f, hedge)
+		var r := f.rect().grow(-1.0)
+		if not _fixed.any(func(b): return b.get("mover", -1) != i and not b.one_way and b.rect.intersects(r)): return
+		f.pos = from
+	f.snag_t = 4
+	_hazard(f, Tuning.HEDGE_HIT)
+
+## Shots wear through a hanging platform's ropes, and then it falls for good.
+func _wear(i: int, damage: float) -> void:
+	if arena().blocks[i].move.kind != "swing" or cuts[i] > 0: return
+	worn[i] += damage
+	if worn[i] < Tuning.ROPE_HP: return
+	cuts[i] = maxi(1, ground_t)
+	_ev("crate_drop", Ground.block_at(arena().blocks[i], ground_t).get_center())
+
+func cannon_at(n: int, t := -1.0) -> Vector2:
+	return _aboard(arena().cannons[n], t)
+
+func gift_at(n: int, t := -1.0) -> Vector2: return _aboard(arena().gifts[n], t) - Vector2(0, 46)
+
+## Where something fixed to a moving part of the map is, now or at another moment: the view asks for those in between.
+func _aboard(c: Dictionary, t: float) -> Vector2:
+	if t < 0.0: t = ground_t
+	if c.slope >= 0: return c.pos + Ground.round_at(arena().rounds[c.slope], t).pos - arena().rounds[c.slope].pos
+	if c.on < 0: return c.pos
+	return c.pos + Ground.block_at(arena().blocks[c.on], t).position - arena().blocks[c.on].rect.position
+
+## Ticks until it fires next.
+func cannon_wait(n: int) -> int:
+	var every := _ticks(arena().cannons[n].every)
+	return every - (phase_t + roundi(arena().cannons[n].delay * 60.0)) % every
+
+## It picks the nearest person not right beside it, sparks for a moment, then fires where they were.
+func _step_cannon(n: int) -> void:
+	var at := cannon_at(n) + Vector2(0, -46)
+	var wait := cannon_wait(n)
+	if wait == Tuning.CANNON_FUSE:
+		var best := INF
+		for f in fighters:
+			var d := f.pos.distance_to(at)
+			if f.alive and d > 320.0 and d < best:
+				best = d
+				guns[n] = Ground.lob(at, f.pos)
+	elif wait == 1:
+		balls.append([at + guns[n] * 95.0, guns[n] * Tuning.CANNON_SPEED])
+		_ev("cannon", at + guns[n] * 95.0, {"dir": guns[n]})
+
+func _step_ball(b: Array) -> void:
+	b[1].y += Tuning.CANNON_FALL * DT
+	var steps := ceili(b[1].length() * DT / 20.0)
+	for k in steps:
+		b[0] += b[1] * DT / steps
+		var at: Vector2 = b[0]
+		if not _blocks.any(func(o): return not o.one_way and o.rect.grow(12.0).has_point(at)) \
+				and not fighters.any(func(f): return f.alive and f.rect().grow(24.0).has_point(at)): continue
+		_ev("explode", at, {"radius": Tuning.CANNON_BLAST})
+		for f in fighters:
+			var r := f.rect()
+			var d := at.distance_to(at.clamp(r.position, r.end))
+			if f.alive and d < Tuning.CANNON_BLAST: _hazard(f, Tuning.CANNON_HIT * lerpf(1.0, 0.5, d / Tuning.CANNON_BLAST), (f.pos - at).normalized() * 700.0)
+		for c in crates: if c.gone == 0 and at.distance_to(at.clamp(c.rect().position, c.rect().end)) < Tuning.CANNON_BLAST: _strike(c, Tuning.CANNON_HIT, (c.pos - at).normalized())
+		b[0].y = INF      # spent
+		return
+
 # --- Loose blocks ------------------------------------------------------------
 
 func _load_crates() -> void:
@@ -1188,6 +1652,14 @@ func _load_crates() -> void:
 	fades = []
 	fades.resize(arena().blocks.size())
 	fades.fill(0)
+	ground_t = 0
+	cuts = fades.duplicate()
+	worn = fades.map(func(_n): return 0.0)
+	guns = arena().get("cannons", []).map(func(_n): return Vector2(0.7, -0.7))
+	balls = []
+	gifts = [] if config.powerups == "off" else arena().get("gifts", []).map(func(_n): return 0)
+	_load_bubbles()
+	_load_shark()
 	for d in arena().get("crates", []):
 		var c := SimCrate.new()
 		c.id = next_id
@@ -1195,6 +1667,9 @@ func _load_crates() -> void:
 		c.half = d.rect.size * 0.5
 		c.pos = d.rect.position + c.half
 		c.hung = d.hung
+		c.stuff = d.get("stuff", "")
+		c.kind = d.get("kind", "")
+		c.hp = d.get("hp", 0.0)
 		c.home = c.pos
 		c.home_half = c.half
 		c.home_hung = c.hung
@@ -1218,7 +1693,18 @@ func _index() -> void:
 	var fixed: Array = arena().blocks
 	for i in fixed.size():
 		# A vanished platform is simply not there.
-		if i >= fades.size() or fades[i] <= Tuning.FADE_WARN: _fixed.append(fixed[i])
+		if i < fades.size() and fades[i] > Tuning.FADE_WARN: continue
+		if not fixed[i].has("move"):
+			_fixed.append(fixed[i])
+			continue
+		# A platform that was shot down still holds whoever rides it, but nothing else touches it.
+		var r := Ground.block_at(fixed[i], ground_t, cuts[i])
+		if r.position.y < arena().bounds.end.y + 300.0:
+			_fixed.append({"rect": r, "one_way": fixed[i].one_way or cuts[i] > 0, "mover": i, "closes": fixed[i].move.kind == "close", "hull": fixed[i].get("hull", false),
+				"rise": maxf(0.0, Ground.block_at(fixed[i], ground_t - 1, cuts[i]).position.y - r.position.y)})
+	_curves = []
+	_rounds = arena().get("rounds", []).map(func(o): return Ground.round_at(o, ground_t))
+	for o in _rounds: _curves.append_array(Ground.columns(o))
 	_blocks.append_array(_fixed)
 	for c in crates:
 		# One in mid-fall is no longer the upright box it was, so nothing bumps into it.
@@ -1253,13 +1739,25 @@ func _unhang(c: SimCrate) -> void:
 	_ev("crate_drop", c.pos)
 
 ## A shot or blast shoves a loose block. A hung one only minds its small block.
-func _strike(c: SimCrate, damage: float, dir: Vector2) -> void:
+func _strike(c: SimCrate, damage: float, dir: Vector2, by := -1) -> void:
+	if c.hp > 0.0:
+		c.hp -= damage
+		if c.hp <= 0.0:
+			_smash(c)
+			return
 	if c.hung: return
+	if c.stuff == "powder": Powder.light(self, c, damage, by)
 	c.vel += dir * damage * Tuning.CRATE_PUSH / c.mass()
 	if c.tall() and c.tip == 0:
 		c.lean += damage
 		if dir.x != 0.0: c.tip_dir = signf(dir.x)
 		if c.lean >= Tuning.TOPPLE_DAMAGE: _topple(c, signf(dir.x), Tuning.TOPPLE_SHOT * damage / Tuning.BASE.damage)
+
+## Furniture that has had enough goes to pieces, for the rest of the fight.
+func _smash(c: SimCrate) -> void:
+	if c.broken: return
+	c.broken = true
+	_ev("smash", c.pos, {"kind": c.kind, "half": c.half})
 
 func _topple(c: SimCrate, dir: float, push: float) -> void:
 	c.tip = 1
@@ -1280,6 +1778,7 @@ func _step_crate(c: SimCrate) -> void:
 		_restock(c)
 		return
 	if c.hung: return
+	if c.fuse > 0 and Powder.burn(self, c): return
 	if c.tip > 0:
 		_step_topple(c)
 		return
@@ -1288,7 +1787,7 @@ func _step_crate(c: SimCrate) -> void:
 		if o != c and o.tip == 0 and o.gone == 0: others.append({"rect": o.rect(), "one_way": false, "crate": o})
 	_work_free(c, others)
 	c.vel.y = minf(c.vel.y + Tuning.GRAVITY * _pull() * DT, Tuning.MAX_FALL)
-	c.vel.x = move_toward(c.vel.x, 0.0, (Tuning.CRATE_FRICTION if c.grounded else 60.0) * DT)
+	c.vel.x = move_toward(c.vel.x, 0.0, ((Tuning.CHAIR_FRICTION if c.kind == "chair" else Tuning.CRATE_FRICTION) if c.grounded else 60.0) * DT)
 	if absf(c.vel.x) > 50.0: c.stuck = 0.0
 	var moving := c.vel    # before walls and floors stop it
 	var dx := (c.vel.x + c.carry) * DT
@@ -1309,7 +1808,7 @@ func _step_crate(c: SimCrate) -> void:
 	for b in others:
 		if not b.rect.intersects(c.rect().grow_individual(-0.5, 0, -0.5, 0)): continue
 		if c.vel.y >= 0.0:
-			if bottom > b.rect.position.y + (0.5 if b.one_way else 2.0): continue
+			if bottom > b.rect.position.y + (0.5 if b.one_way else 2.0) + b.get("rise", 0.0): continue
 			c.pos.y = b.rect.position.y - c.half.y
 			c.grounded = true
 			c.carry = b.get("belt", 0.0)
@@ -1317,6 +1816,7 @@ func _step_crate(c: SimCrate) -> void:
 		else: continue
 		c.vel.y = 0.0
 	if c.grounded and fall > 500.0: _ev("crate_land", c.pos + Vector2(0, c.half.y))
+	if c.grounded and c.kind == "lamp" and fall > Tuning.BREAK_FALL: _smash(c)
 	_slip(c, others)
 	# A moving block hurts whoever it runs into, harder the faster it goes. Then they are pushed clear.
 	for f in fighters:
@@ -1325,7 +1825,7 @@ func _step_crate(c: SimCrate) -> void:
 		var speed := 0.0
 		if moving.y > 0.0 and into.y > 0.0: speed = moving.y
 		if signf(moving.x) == signf(into.x): speed = maxf(speed, absf(moving.x))
-		if speed > Tuning.CRATE_HURT_SPEED: _hurt(f, minf(Tuning.CRATE_HURT_MAX, speed * Tuning.CRATE_HURT), -1, "crush")
+		if speed > Tuning.CRATE_HURT_SPEED: _hurt(f, minf(Tuning.CRATE_HURT_MAX, speed * Tuning.CRATE_HURT) * c.heft(), -1, "crush")
 		_push_clear(f, c)
 
 ## Moves a fighter out of a block: to the nearer side, the other side or on top, wherever there is room.
@@ -1373,7 +1873,7 @@ func _restock(c: SimCrate) -> void:
 	c.stuck = 0.0
 
 ## How strong this map's gravity is, for fighters and loose blocks.
-func _pull() -> float: return arena().get("gravity", 1.0)
+func _pull() -> float: return arena().get("gravity", 1.0) * (Tuning.WATER_GRAVITY if arena().get("underwater", false) else 1.0)
 
 ## Sideways drift for anything in the air. It turns round every few seconds, so neither side is favoured.
 func _wind() -> float:
@@ -1541,8 +2041,10 @@ func _step_pickups() -> void:
 				p.kind = Tuning.PICKUP_KINDS[randi_to(Tuning.PICKUP_KINDS.size())]
 				pickups.append(p)
 				_ev("pickup_spawn", p.pos, {"kind": p.kind})
+	_step_gifts()
 	for p in pickups:
 		p.life -= 1
+		if arena().get("loose_items", false): _drop_item(p)
 		for f in fighters:
 			if p.life <= 0 or not f.alive or not f.rect().grow(22.0).has_point(p.pos): continue
 			p.life = 0
@@ -1555,6 +2057,43 @@ func _step_pickups() -> void:
 				_: f.buffs[p.kind] = Tuning.BUFF_TIME
 			_ev("pickup", p.pos, {"id": f.id, "kind": p.kind})
 	pickups = pickups.filter(func(p): return p.life > 0)
+
+## A patch lying on the map. Whoever takes it has it until the round is over, and it comes back after a while.
+func _step_gifts() -> void:
+	for n in gifts.size():
+		var g: Dictionary = arena().gifts[n]
+		var at := gift_at(n)
+		if gifts[n] > 0:
+			gifts[n] -= 1
+			if gifts[n] == 0: _ev("pickup_spawn", at, {"kind": "gift"})
+			continue
+		for f in fighters:
+			if not f.alive or not f.rect().grow(22.0).has_point(at): continue
+			gifts[n] = _ticks(g.every)
+			if g.patch == f.borrowed or f.cards.count(g.patch) >= int(config.patches[g.patch].get("max", 3)):
+				# They can have no more of it: harder shots for a while instead.
+				f.buffs.damage = Tuning.BUFF_TIME
+				_ev("pickup", at, {"id": f.id, "kind": "damage"})
+			else:
+				f.borrowed = g.patch
+				var most: float = f.stats.max_hp
+				_recompute(f)
+				f.hp = minf(f.hp + maxf(0.0, f.stats.max_hp - most), f.stats.max_hp)
+				_ev("pickup", at, {"id": f.id, "kind": "gift", "title": g.title})
+			break
+
+## Falls until something holds it up, then goes where that goes.
+func _drop_item(p: SimPickup) -> void:
+	const LOW := 30.0      # its middle above the ground
+	p.fall = minf(p.fall + Tuning.GRAVITY * 0.35 * DT, 900.0)
+	p.pos.y += p.fall * DT
+	for b in _fixed:
+		var r: Rect2 = b.rect
+		if p.pos.x < r.position.x or p.pos.x > r.end.x or p.pos.y + LOW < r.position.y - (6.0 if b.has("mover") else 0.0) or p.pos.y > r.position.y + 20.0: continue
+		p.pos.y = r.position.y - LOW
+		p.fall = 0.0
+		p.pos.x += (arena().blocks[b.mover].move.get("speed", 0.0) if b.has("mover") else b.get("belt", 0.0)) * DT
+	if p.pos.y > arena().bounds.end.y + 100.0: p.life = 0
 
 # --- Results -----------------------------------------------------------------
 

@@ -11,6 +11,7 @@ extends SceneTree
 ##         ["h", from cutoff, to cutoff, start, length, volume] is a band of air that swells and fades.
 ##         ["q", from Hz, to Hz, start, length, volume] is a stepped square wave, like an old console,
 ##         ["l", cutoff, cutoff, start, length, volume] is a steady band of air made to loop.
+##         ["r", cutoff, cutoff, start, length, volume] is falling water made to loop: soft rain with drops in it.
 const RATE := 44100
 var _synth := false             # tones with a detuned shimmer
 
@@ -58,7 +59,11 @@ const SOUNDS := {
 	"hurt_mitten": [0.4, 1.0, [["o", 700, 560, 0.0, 0.12, 0.9, 1.6], ["o", 620, 400, 0.13, 0.26, 1.0, 1.6], ["w", 2300, 1300, 0.02, 0.26, 0.16]]],
 	# Kitsune: a wounded little yelp that wilts.
 	"hurt_cosy": [0.42, 1.1, [["o", 380, 520, 0.0, 0.10, 0.85, 1.25], ["o", 520, 300, 0.08, 0.32, 1.0, 1.25]]],
+	# Furniture going to pieces: a splintering crack and bits coming down.
+	"smash": [0.6, 1.8, [["n", 8000, 900, 0.0, 0.16, 0.9], ["t", 240, 70, 0.0, 0.12, 0.6], ["n", 3000, 600, 0.06, 0.20, 0.5], ["t", 1500, 700, 0.02, 0.07, 0.25]]],
 	# Every gun has the same bark under its owner's own sound, and a small dry echo of it where the bullet lands.
+	"whoosh": [0.6, 1.0, [["l", 1700, 1700, 0.0, 1.6, 1.0]]],
+	"waterfall": [0.5, 1.0, [["r", 2200, 2200, 0.0, 6.1, 1.0]]],
 	"gun": [0.5, 2.0, [["t", 310, 52, 0.0, 0.13, 1.0], ["q", 900, 160, 0.0, 0.05, 0.28], ["n", 8500, 700, 0.0, 0.09, 0.85], ["m", 1100, 180, 0.03, 0.20, 0.5]]],
 	"gun_hit": [0.2, 1.3, [["t", 420, 120, 0.0, 0.05, 0.7], ["n", 5200, 900, 0.0, 0.05, 0.7], ["m", 700, 200, 0.02, 0.09, 0.4]]],
 	# The shield is back: the same two glassy notes for everyone.
@@ -93,6 +98,10 @@ const SOUNDS := {
 	"heal": [0.4, 1.0, [["t", 523, 523, 0.0, 0.16, 0.6], ["t", 659, 659, 0.07, 0.16, 0.6], ["t", 784, 784, 0.14, 0.22, 0.6]]],
 	"pickup": [0.5, 1.1, [["t", 660, 660, 0.0, 0.10, 0.7], ["t", 990, 990, 0.06, 0.12, 0.7], ["t", 1320, 1320, 0.12, 0.20, 0.6]]],
 	"pickup_spawn": [0.25, 1.0, [["t", 440, 660, 0.0, 0.22, 0.6], ["t", 880, 1320, 0.05, 0.18, 0.3]]],
+	# The shark. Close to its water: two low notes, twice over. Then a rush of water as it charges, and jaws.
+	"shark_near": [0.6, 1.6, [["t", 82, 80, 0.0, 0.22, 1.0], ["t", 87, 85, 0.24, 0.26, 1.0], ["t", 82, 80, 0.55, 0.22, 1.0], ["t", 87, 85, 0.79, 0.34, 1.0], ["t", 164, 160, 0.0, 0.18, 0.4], ["t", 174, 170, 0.24, 0.22, 0.4], ["t", 164, 160, 0.55, 0.18, 0.4], ["t", 174, 170, 0.79, 0.28, 0.4]]],
+	"shark_charge": [0.7, 1.6, [["h", 300, 2200, 0.0, 0.65, 1.0], ["t", 58, 130, 0.0, 0.55, 0.8], ["m", 700, 200, 0.0, 0.5, 0.6]]],
+	"chomp": [0.95, 2.6, [["n", 9000, 1500, 0.0, 0.05, 1.0], ["t", 210, 48, 0.0, 0.22, 1.0], ["n", 5000, 500, 0.09, 0.10, 0.8], ["m", 900, 120, 0.05, 0.45, 0.8], ["h", 1800, 400, 0.12, 0.4, 0.5]]],
 	# Menus and announcements.
 	"class_change": [0.42, 1.0, [["t", 1047, 1047, 0.0, 0.35, 0.6], ["t", 1319, 1319, 0.07, 0.35, 0.55], ["t", 1568, 1568, 0.14, 0.40, 0.5], ["t", 2093, 2093, 0.21, 0.55, 0.45], ["t", 523, 523, 0.0, 0.45, 0.3]]],
 	"pick_move": [0.22, 1.0, [["t", 760, 700, 0.0, 0.04, 0.8], ["n", 5000, 3000, 0.0, 0.015, 0.4]]],
@@ -156,6 +165,15 @@ func _save(path: String, spec: Array, rng: RandomNumberGenerator) -> void:
 				lower += (low - lower) * k * 0.35
 				# Two slow ripples, a whole number of them to the loop.
 				v = (low - lower) * 2.2 * (0.8 + 0.2 * sin(i / float(RATE) * TAU * 2.0 / 1.5))
+			elif l[0] == "r":
+				var k := 1.0 - exp(-TAU * hz / RATE)
+				low += (rng.randf_range(-1, 1) - low) * k
+				lower += (low - lower) * k * 0.08
+				if rng.randf() < 90.0 / RATE: held = rng.randf_range(0.1, 0.5)
+				held *= 0.9965
+				phase += (1500.0 + 2500.0 * held) / RATE
+				# One slow swell to the loop.
+				v = (low - lower) * 1.8 * (0.9 + 0.1 * sin(i / float(RATE) * TAU / 6.0)) + sin(phase * TAU) * held * 0.16
 			elif l[0] == "h":
 				# Low-passed, with the rumble taken back out: what is left is the whoosh.
 				var k := 1.0 - exp(-TAU * hz / RATE)
@@ -176,11 +194,11 @@ func _save(path: String, spec: Array, rng: RandomNumberGenerator) -> void:
 			var env := minf(1.0, i / 60.0) * pow(1.0 - t, 2.2)
 			if l[0] in ["w", "s"]: env = pow(sin(PI * t), 0.8)
 			if l[0] == "h": env = pow(sin(PI * t), 1.6)
-			if l[0] == "l": env = 1.0
+			if l[0] in ["l", "r"]: env = 1.0
 			if l[0] in ["v", "o"]: env = minf(1.0, t / 0.1) * minf(1.0, (1.0 - t) / 0.4)
 			mix[first + i] += v * l[5] * env
 	# A loop: fold the last tenth of a second over the first, so there is no seam.
-	if spec[2][0][0] == "l":
+	if spec[2][0][0] in ["l", "r"]:
 		var fold := int(0.1 * RATE)
 		for i in fold: mix[i] = lerpf(mix[mix.size() - fold + i], mix[i], i / float(fold))
 		mix.resize(mix.size() - fold)

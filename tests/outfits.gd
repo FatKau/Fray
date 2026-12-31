@@ -75,7 +75,7 @@ func run() -> void:
 		for i in 4:
 			ps.append({"name": ["Ada", "Bo", "Cy", "Di"][i], "class_id": ids[i], "team": i, "handicap": 100, "skin": Achievements.outfits(ids[i])[[11, 8, 5][n]]})
 			src.append(Bot.new(i, 0.6, n))
-		m.start_match(ps, {"seed": 5 + n, "rounds_to_win": 1, "opening_pick": false, "arena": [0, 5, 20][n]}, src, Content.COLOURS)
+		m.start_match(ps, {"seed": 5 + n, "rounds_to_win": 1, "opening_pick": false, "arena": [0, 5, 9][n]}, src, Content.COLOURS)
 		var v: MatchView = m.match_view
 		v.replays = false
 		await create_timer(0.8).timeout

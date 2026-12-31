@@ -50,7 +50,8 @@ func run() -> void:
 		for i in 6: await process_frame
 		v._pick.visible = false
 		v.set_process(false)
-		for c in v._world.get_children(): if c != v._cam and not c in v._backdrops: c.visible = false
+		for c in v._world.get_children(): if c != v._cam and c != v._arena and not c in v._backdrops: c.visible = false
+		for c in v._arena.get_children(): c.visible = c is ArenaScenery
 		await process_frame
 		await RenderingServer.frame_post_draw
 		var img := root.get_texture().get_image()

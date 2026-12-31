@@ -1,0 +1,85 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://content/arenas/arena.gd" id="1_mbjq7"]
+[ext_resource type="Script" path="res://content/arenas/arena_scenery.gd" id="2_87bm4"]
+[ext_resource type="Script" path="res://content/arenas/arena_slope.gd" id="3_vqbg3"]
+[ext_resource type="Script" path="res://content/arenas/arena_razor.gd" id="4_j6jml"]
+[ext_resource type="Script" path="res://content/arenas/arena_spawn.gd" id="5_2r1h7"]
+[ext_resource type="Script" path="res://content/arenas/arena_powerup.gd" id="6_lcw1a"]
+
+[node name="Arena" type="Node2D" unique_id=201084092]
+script = ExtResource("1_mbjq7")
+title = "Razor Dune"
+bounds = Rect2(-1400, -950, 2800, 1530)
+
+[node name="Scenery1" type="Node2D" parent="." unique_id=1468448188]
+script = ExtResource("2_87bm4")
+kind = "desert"
+
+[node name="Dune2" type="Node2D" parent="." unique_id=224901923]
+position = Vector2(-1400, 480)
+script = ExtResource("3_vqbg3")
+reach = Vector2(1400, -900)
+depth = 200.0
+look = "sand"
+
+[node name="Dune3" type="Node2D" parent="." unique_id=1937925930]
+position = Vector2(0, -420)
+script = ExtResource("3_vqbg3")
+reach = Vector2(1400, 900)
+depth = 1100.0
+look = "sand"
+
+[node name="Razor4" type="Node2D" parent="." unique_id=442242037]
+position = Vector2(0, -1050)
+script = ExtResource("4_j6jml")
+radius = 480.0
+turns = -0.6
+
+[node name="Razor5" type="Node2D" parent="." unique_id=1324878512]
+position = Vector2(-980, -370)
+script = ExtResource("4_j6jml")
+radius = 250.0
+turns = -1.5
+
+[node name="Razor6" type="Node2D" parent="." unique_id=1071704838]
+position = Vector2(800, -430)
+script = ExtResource("4_j6jml")
+radius = 200.0
+turns = -2.0
+
+[node name="Spawn7" type="Node2D" parent="." unique_id=1467494444]
+position = Vector2(-1120, 300)
+script = ExtResource("5_2r1h7")
+
+[node name="Spawn8" type="Node2D" parent="." unique_id=472095011]
+position = Vector2(-420, -150)
+script = ExtResource("5_2r1h7")
+
+[node name="Spawn9" type="Node2D" parent="." unique_id=1141474353]
+position = Vector2(420, -150)
+script = ExtResource("5_2r1h7")
+
+[node name="Spawn10" type="Node2D" parent="." unique_id=90855421]
+position = Vector2(1120, 300)
+script = ExtResource("5_2r1h7")
+
+[node name="Powerup11" type="Node2D" parent="." unique_id=1645665949]
+position = Vector2(0, -500)
+script = ExtResource("6_lcw1a")
+
+[node name="Powerup12" type="Node2D" parent="." unique_id=2090800471]
+position = Vector2(-700, -60)
+script = ExtResource("6_lcw1a")
+
+[node name="Powerup13" type="Node2D" parent="." unique_id=1961470552]
+position = Vector2(700, -60)
+script = ExtResource("6_lcw1a")
+
+[node name="Powerup14" type="Node2D" parent="." unique_id=1673836551]
+position = Vector2(-1250, 250)
+script = ExtResource("6_lcw1a")
+
+[node name="Powerup15" type="Node2D" parent="." unique_id=1326604144]
+position = Vector2(1250, 250)
+script = ExtResource("6_lcw1a")

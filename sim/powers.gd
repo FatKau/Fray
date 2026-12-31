@@ -18,6 +18,7 @@ const PLATING := 180           # ticks: Adrenal Plating and Blood Rush
 const STILL := 300             # ticks of standing still for the Event Horizon
 const HORIZON := 240           # and how long it lasts
 const VENT_EVERY := 36
+const SIPHON_HEAL := 0.375      # share of what the Siphon Field drains that you get
 const MAX_ZONES := 5           # of one kind for one player
 
 # --- Blocking ----------------------------------------------------------------
@@ -63,7 +64,7 @@ static func _spare(m: Sim, f: SimFighter, at: Vector2) -> SimShot:
 	b.radius = f.stats.shot_size
 	b.knock = f.stats.knock
 	b.tame = true
-	b.drop = m.feel().shot_pull / f.stats.range
+	b.drop = 0.0 if m.top_down() else m.feel().shot_pull / f.stats.range
 	b.life = Tuning.SHOT_LIFE
 	m.shots.append(b)
 	return b
@@ -92,7 +93,7 @@ static func blink(m: Sim, f: SimFighter) -> void:
 static func shove(m: Sim, o: SimFighter, push: Vector2, by: int) -> void:
 	if o.back_t > 0: return
 	o.vel = (o.vel + push * (1.0 - o.stats.knock_resist)).limit_length(2000.0)
-	if o.grounded and o.stats.knock_resist < 0.5: o.vel.y = minf(o.vel.y, -Tuning.HIT_POP)
+	if o.grounded and o.stats.knock_resist < 0.5 and not m.top_down(): o.vel.y = minf(o.vel.y, -Tuning.HIT_POP)
 	o.hurt_t = 12
 	credit(o, by)
 
@@ -150,6 +151,7 @@ static func reboot(m: Sim, f: SimFighter, fell: bool) -> bool:
 	f.rebooted = true
 	f.hp = f.stats.max_hp * f.stats.reboot
 	f.safe_t = 60
+	f.breath = Tuning.BREATH
 	for k in ["burn_t", "poison_t", "slow_t", "daze_t", "mute_t", "debt_t"]: f.set(k, 0)
 	f.burn_dps = 0.0
 	f.poison_dps = 0.0
@@ -192,7 +194,7 @@ static func step_fighter(m: Sim, f: SimFighter) -> void:
 			if s.chill > 0.0: m._afflict(o, 0.0, 0.1, f.id)
 			if s.siphon > 0.0:
 				m._hurt(o, s.siphon * DT, f.id, "zone")
-				m._heal(f, s.siphon * DT, true)
+				m._heal(f, s.siphon * SIPHON_HEAL * DT, true)
 	if s.vent > 0.0 and f.reload_t > 0:
 		f.vent_t += 1
 		if f.vent_t >= VENT_EVERY:

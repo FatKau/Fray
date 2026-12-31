@@ -38,11 +38,16 @@ var _crates := {}
 var _city := ""
 var _city_for := -1            # the map it was drawn for
 var _faders: Array = []
+var _parts: Array = []         # rolls, pendulums and cannons, which the simulation moves
+var _shot_iron := Node2D.new()  # cannonballs
+var _ground_was := 0
+var _shark := SharkView.new()
 var _trails := Trails.new()
 var _sky: ShaderMaterial
 var _decor: Decor
 var _cam := Camera2D.new()
 var _fx := FxHub.new()
+var _whoosh := Whoosh.new()
 var _world := Node2D.new()
 var _hud := Hud.new()
 var _pick := PickView.new()
@@ -128,7 +133,14 @@ func _ready() -> void:
 		edge.sim = sim
 		edge.colours = colours
 		_world.add_child(edge)
+	_shark.sim = sim
+	_shark.z_index = 2
+	_world.add_child(_shark)
+	_shot_iron.z_index = 3
+	_shot_iron.draw.connect(_draw_balls)
+	_world.add_child(_shot_iron)
 	_world.add_child(_fx)
+	_world.add_child(_whoosh)
 	_fx.z_index = 5
 	_world.add_child(_cam)
 	_fx.cam = _cam
@@ -189,6 +201,8 @@ func slide(dx: float) -> void:
 
 func _remember() -> void:
 	_prev.clear()
+	_ground_was = sim.ground_t
+	_prev["shark"] = sim.shark.get("pos")
 	for f in sim.fighters: _prev[-1 - f.id] = f.pos
 	for s in sim.shots: _prev[s.id] = s.pos
 	for c in sim.crates: _prev["c%d" % c.id] = [c.pos, c.half]
@@ -236,18 +250,20 @@ func _start_replay() -> void:
 	_real = sim
 	_swap(_tape.rewind(sim.config))
 	replaying = true
-	_hud.replay = "%s takes out %s" % [names[_tape.winner], names[_tape.loser]] if _tape.winner >= 0 else "%s goes down" % names[_tape.loser]
+	_hud.replay = "%s feeds %s to the shark" % [names[_tape.winner], names[_tape.loser]] if _tape.eaten and _tape.winner >= 0 else "%s is eaten by the shark" % names[_tape.loser] if _tape.eaten \
+		else "%s takes out %s" % [names[_tape.winner], names[_tape.loser]] if _tape.winner >= 0 else "%s goes down" % names[_tape.loser]
 	_camera(10.0)                 # a straight cut, no drifting over
 
 ## Everything on screen follows another copy of the game.
 func _swap(to: Sim) -> void:
 	sim = to
 	_hud.sim = to
-	for n in _world.get_children(): if n is Breeze or n is ZoneView: n.sim = to
+	for n in _world.get_children(): if n is Breeze or n is ZoneView or n is SharkView: n.sim = to
 	for nodes in [_shots, _pickups, _crates]:
 		for n in nodes.values(): n.queue_free()
 		nodes.clear()
 	_trails.clear()
+	_whoosh.hush()
 	_prev.clear()
 	_walked.clear()
 	_taunting.clear()
@@ -362,6 +378,9 @@ func _on_event(e: Dictionary) -> void:
 		return
 	var v := _fighters[e.id]
 	match e.type:
+		"damage":
+			var who: Variant = sources[e.id] if e.id < sources.size() else null
+			if not replaying and who is LocalInput: who.buzz(LocalInput.buzz_for(e.kind, e.amount))
 		"spring":
 			v.skin.squash(-0.6)
 			for n in _arena.find_children("*", "ArenaSpring", true, false):
@@ -400,7 +419,7 @@ func _mood(id: String) -> Dictionary:
 	var mood: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path)).get(id, {})
 	var sky: Array = mood.get("sky", [])
 	var values := {"sun_size": null, "clouds": null, "smog": null, "rain": null, "stars": null, "moon": null,
-		"sun_top": null, "sun_low": null, "sea_near": null, "sea_far": null, "cloud_colour": null, "smog_colour": null}
+		"sun_top": null, "sun_low": null, "sea_near": null, "sea_far": null, "cloud_colour": null, "dream": null, "smog_colour": null}
 	for key in values:
 		var v: Variant = mood.get(key)
 		_sky.set_shader_parameter(key, Color(v) if v is String else v)
@@ -439,7 +458,8 @@ func _sync_arena() -> void:
 		if _ground == null:
 			_ground = ShaderMaterial.new()
 			_ground.shader = load("res://shaders/terrain.gdshader")
-		for n in _arena.find_children("*", "Node2D", true, false): if n is ArenaBlock: n.material = _ground
+		for n in _arena.find_children("*", "Node2D", true, false): if n is ArenaBlock and n.look == "rock": n.material = _ground
+	_parts = _arena.find_children("*", "Node2D", true, false).filter(func(n): return n is ArenaRound or n is ArenaPendulum or n is ArenaCannon or n is ArenaRazor or n is ArenaBubble or n is ArenaSlope or n is ArenaGift)
 	_world.move_child(_arena, 0)
 	var mood := _mood(sim.arena().path.get_file().get_basename())
 	# The same map again keeps the city behind it.
@@ -493,12 +513,15 @@ func _process(dt: float) -> void:
 	Triggers.follow(sim, sources, frozen, not running or replaying)
 	if not running:
 		for p in _glides.values(): p.volume_db = -80.0
+		_whoosh.hush()
+	else: _whoosh.follow(sim, range(sources.size()).filter(func(i): return sources[i] is LocalInput), dt)
 	var k := Engine.get_physics_interpolation_fraction() if running else 1.0
 	for f in sim.fighters:
 		var v := _fighters[f.id]
 		var from: Vector2 = _prev.get(-1 - f.id, f.pos)
 		# Don't slide across the map when teleporting.
 		v.position = f.pos if from.distance_to(f.pos) > 200.0 else from.lerp(f.pos, k)
+		v.sea = sim.arena_idx >= 0 and sim.arena().get("underwater", false)
 		v.sync(f, dt if running else 0.0, sim.phase == Sim.Phase.ROUND_END and f.team == sim.round_winner)
 		if sim.round_no == 0: v.visible = false
 	_sync_sprites(sim.shots, _shots, _new_shot)
@@ -513,6 +536,7 @@ func _process(dt: float) -> void:
 			n.queue_redraw()
 		# About to go: it flickers. Then nothing is left.
 		n.modulate.a = 0.0 if t > Tuning.FADE_WARN else 0.45 if t > Tuning.FADE_WARN * 2 / 3 and t / 4 % 2 == 0 else 1.0
+	_move_ground(k)
 	for c in sim.crates:
 		var n: CrateView = _crates[c.id]
 		n.crate = c
@@ -541,11 +565,83 @@ func _process(dt: float) -> void:
 		n.modulate.a = 0.4 if p.life < 180 and p.life % 20 < 10 else 1.0
 	_pick.sync(sim, names)
 	_light_ground(dt)
+	_shark.follow(_prev.get("shark"), k, dt if running else 0.0)
 	_camera(dt)
+
+func _draw_balls() -> void:
+	for b in sim.balls:
+		_shot_iron.draw_circle(b[0], 25.0, Style.GOLD)
+		_shot_iron.draw_circle(b[0], 20.0, Style.INK)
+		_shot_iron.draw_circle(b[0] + Vector2(-6, -7), 5.0, Style.LIGHT)
+
+## Puts the map's moving parts where the simulation has them.
+func _move_ground(k: float) -> void:
+	if sim.arena_idx < 0: return
+	_shot_iron.queue_redraw()
+	var a := sim.arena()
+	var t := lerpf(mini(_ground_was, sim.ground_t), sim.ground_t, k)
+	for i in mini(_faders.size(), sim.cuts.size()):
+		if not a.blocks[i].has("move"): continue
+		var n: ArenaMover = _faders[i]
+		n.position = Ground.block_at(a.blocks[i], t, sim.cuts[i]).position
+		n.cut = sim.cuts[i] > 0
+		n.hold = clampf(1.0 - sim.worn[i] / Tuning.ROPE_HP, 0.0, 1.0)
+		n.anchor = a.blocks[i].rect.position - Vector2(0, n.rope) - n.position
+		var stir := Ground.stirring(a.blocks[i].move, t)
+		if n.motion == ArenaMover.Motion.SWING or stir or stir != n.stir: n.queue_redraw()
+		n.stir = stir
+		n.z_index = 1 if stir else 0      # it warns from in front of the hedge it hides in
+	var rolls: Array = a.get("rounds", []).filter(func(r): return not r.has("slope"))
+	var slopes: Array = a.get("rounds", []).filter(func(r): return r.has("slope"))
+	var seen := {}
+	for n in _parts:
+		if n is ArenaSlope:
+			var s: int = seen.get("slope", 0)
+			seen["slope"] = s + 1
+			n.position = Ground.round_at(slopes[s], t).pos - n.reach * 0.5
+			continue
+		if n is ArenaGift:
+			var g: int = seen.get("gift", 0)
+			seen["gift"] = g + 1
+			n.visible = not sim.gifts.is_empty()
+			if not n.visible: continue
+			n.position = sim.gift_at(g, t)
+			n.wait = sim.gifts[g] / (60.0 * n.every)
+			continue
+		if n is ArenaRazor:
+			n.turn = n.turns * TAU * t * Ground.DT
+			n.queue_redraw()
+			continue
+		if n is ArenaBubble:
+			var spot: int = seen.get("air", 0)
+			seen["air"] = spot + 1
+			n.air = 0.0
+			for b in sim.bubbles:
+				if b[0] != spot or b[1] <= 0: continue
+				n.air = 1.0 - pow(1.0 - minf(1.0, (b[2] + k) / 24.0), 3.0)
+				n.leaving = b[1] < Tuning.BUBBLE_WARN
+			n.z_index = 2
+			n.queue_redraw()
+			continue
+		var kind: String = "round" if n is ArenaRound else "ball" if n is ArenaPendulum else "gun"
+		var i: int = seen.get(kind, 0)
+		seen[kind] = i + 1
+		if n is ArenaRound:
+			n.turn = Ground.roll_angle(rolls[i], t)
+			if n.roll != 0.0 or n.roll_max != 0.0: n.queue_redraw()
+		elif n is ArenaPendulum:
+			n.ball = Ground.ball_at(a.pendulums[i], t) - a.pendulums[i].pos
+			n.queue_redraw()
+		else:
+			n.position = sim.cannon_at(i, t)
+			n.aim = sim.guns[i]
+			if a.cannons[i].slope >= 0: n.tilt = atan(a.rounds[a.cannons[i].slope].slope)
+			n.hot = clampf(1.0 - sim.cannon_wait(i) / float(Tuning.CANNON_FUSE), 0.0, 1.0) if sim.phase == Sim.Phase.FIGHT else 0.0
 
 func _new_crate(c: SimCrate) -> CrateView:
 	var n := CrateView.new()
 	n.crate = c
+	n.roof = sim.arena().bounds.position.y
 	return n
 
 ## Ninja stars, rocks, coins and bubbles, each rimmed in its owner's colour.
@@ -590,13 +686,16 @@ func _camera(dt: float) -> void:
 		if not replaying and gone or f.id in unframed: continue
 		var r := Rect2(f.pos if f.alive or replaying else _graves[f.id][0], Vector2.ZERO).grow_individual(420, 360, 420, 300)
 		if hub: r = Rect2(f.pos, Vector2.ZERO).grow_individual(420, 560, 420, 290)      # more sky than soil
+		# Close to the shark's water, look further down: it should be seen coming.
+		var deep: float = sim.arena().get("shark_depth", 0.0)
+		if deep != 0.0 and f.alive: r.size.y += 420.0 * clampf((f.pos.y - deep + 500.0) / 300.0, 0.0, 1.0)
 		if replaying: r = r.grow_individual(0, 60, 0, 140)        # clear of the black bars
 		box = r if first else box.merge(r)
 		first = false
 	var b := _arena.bounds.grow(120)
 	if first: box = b
 	if not replaying: box = box.intersection(b) if box.intersects(b) else b
-	var z := clampf(minf(view.x / box.size.x, view.y / box.size.y), 0.38 if hub else 0.5, 1.4 if replaying else 1.05)
+	var z := clampf(minf(view.x / box.size.x, view.y / box.size.y), 0.38 if hub else clampf(minf(view.x / b.size.x, view.y / b.size.y), 0.38, 0.5), 1.4 if replaying else 1.05)
 	var ease_ := 1.0 - exp(-4.0 * dt)
 	var mid := box.get_center()
 	if hub: mid.y = minf(mid.y, box.end.y - view.y * 0.5 / z)      # zoomed out, the extra goes to the sky

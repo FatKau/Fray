@@ -96,6 +96,8 @@ func _build() -> void:
 	g.pool_at = POOL_AT
 	g.sim = view.sim
 	g.cam = view._cam
+	g.people = func() -> Array:
+		return range(view.sources.size()).filter(func(i): return view.sources[i] is LocalInput and i < view.sim.fighters.size()).map(func(i): return view.sim.fighters[i].pos)
 	view._world.add_child(g)
 	view._world.move_child(g, 0)
 	for n in _folk:
@@ -308,10 +310,13 @@ func _next_outfit(s: Dictionary) -> void:
 # The Settings island only changes settings. Games start at the gates.
 
 ## The rows, as the options they stand for. The gate picks the mode, so it is not listed.
-const SETTINGS := [NAME_ROW, CONTROLS_ROW, TWEAKS_ROW, 1, 10, 2, 3, 4, 5, 6, 7, 8, 9]
+const SETTINGS := [NAME_ROW, CONTROLS_ROW, TWEAKS_ROW, LOBBY_MUSIC_ROW, MATCH_MUSIC_ROW, 1, 10, 2, 3, 4, 5, 6, 7, 8, 9]
 const NAME_ROW := -1
 const CONTROLS_ROW := -2
 const TWEAKS_ROW := -3
+const LOBBY_MUSIC_ROW := -4
+const MATCH_MUSIC_ROW := -5
+const MUSIC := {LOBBY_MUSIC_ROW: "lobby", MATCH_MUSIC_ROW: "match"}
 var _tweaks: TweakPanel        # open over the settings
 
 func _open_tweaks(s: Dictionary) -> void:
@@ -383,6 +388,9 @@ func _settings_input(s: Dictionary, f: SimInput, p: SimInput) -> void:
 	if row == TWEAKS_ROW:
 		if ok: _open_tweaks(s)
 		return
+	if MUSIC.has(row):
+		if dx != 0: Music.put(MUSIC[row], Music.volume(MUSIC[row]) + dx * Music.STEP)
+		return
 	if row == NAME_ROW:
 		if dx != 0: _cycle_name(s, dx)
 		if ok: s.edit = "A" if s.device.kind == "pad" else ""
@@ -406,9 +414,10 @@ func _refresh_sheet() -> void:
 	var lines := ["[font_size=40]Settings[/font_size]", ""]
 	for i in SETTINGS.size():
 		var row: int = SETTINGS[i]
-		var label := "Controls" if row == CONTROLS_ROW else "Movement and bullets" if row == TWEAKS_ROW else "Your name" if row == NAME_ROW else "Your health and damage" if row == 9 else "Round format" if row == 10 else str(all[row][0])
+		var label := "Controls" if row == CONTROLS_ROW else "Movement and bullets" if row == TWEAKS_ROW else "Lobby music" if row == LOBBY_MUSIC_ROW else "Music in matches" if row == MATCH_MUSIC_ROW else "Your name" if row == NAME_ROW else "Your health and damage" if row == 9 else "Round format" if row == 10 else str(all[row][0])
 		var value := ""
 		if row in [CONTROLS_ROW, TWEAKS_ROW]: value = "Change"
+		elif MUSIC.has(row): value = Music.shown(MUSIC[row])
 		elif row == NAME_ROW: value = shown_name(s, slots.find(s)) if s.edit == null else s.edit + "_"
 		elif row == 9: value = "%d%%" % s.handicap
 		elif row == 10: value = "BO2" if opts.get("bo2", false) else "BO1"
@@ -492,8 +501,6 @@ func _open_gate(s: Dictionary, id: String) -> void:
 	opts.mode = 1 if id == "teams" else 0
 	for o in humans():
 		if o != s and o.get("gate", "") == id: s.opt = o.opt
-	# Alone, at least one bot has to play.
-	if humans().size() < 2: opts.bots = maxi(opts.bots, 1)
 
 func _gate_rows(id: String) -> Array:
 	return (["bots"] if id == "ffa" else []) + ["rounds", "start"]
@@ -518,8 +525,7 @@ func _gate_input(s: Dictionary, dx: int, dy: int, ok: bool) -> void:
 	match rows_[s.opt]:
 		"bots":
 			if dx != 0 or ok:
-				var least := 1 if humans().size() < 2 else 0
-				opts.bots = least + posmod(mini(opts.bots, 4 - humans().size()) - least + step, 5 - humans().size() - least)
+				opts.bots = posmod(mini(opts.bots, 4 - humans().size()) + step, 5 - humans().size())
 		"rounds":
 			if dx != 0 or ok:
 				var lengths := [3, 5, 7, 10]
@@ -544,7 +550,8 @@ func _gate_sheet(s: Dictionary) -> void:
 		else: lines.append("[color=#e8ddff]%s[/color]" % text.replace("◀ ", "").replace(" ▶", ""))
 	var help := "Up and down to choose, left and right to change, %s on START to play, %s to close" % [Prompts.btn("jump", s.device), Prompts.btn("block", s.device)]
 	if not _all_in(s.gate): help = "Waiting for everyone to step into the gate. %s to close" % Prompts.btn("block", s.device)
-	lines.append("\n[font_size=22][color=%s]%s[/color][/font_size]" % ["#7df9ff" if is_ranked() else "#cdbad6", "Ranked: this match changes your Elo" if is_ranked() else "Unranked: " + why_unranked()])
+	if total() < 2: lines.append("\n[font_size=22][color=#ffd36b]Needs another player or a bot[/color][/font_size]")
+	else: lines.append("\n[font_size=22][color=%s]%s[/color][/font_size]" % ["#7df9ff" if is_ranked() else "#cdbad6", "Ranked: this match changes your Elo" if is_ranked() else "Unranked: " + why_unranked()])
 	lines.append_array(["", "[font_size=20][color=#cdbad6]%s[/color][/font_size]" % help])
 	_sheet_text.text = "[center]%s[/center]" % "\n".join(lines)
 

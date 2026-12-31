@@ -1,0 +1,102 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://content/arenas/arena.gd" id="1_nu6sa"]
+[ext_resource type="Script" path="res://content/arenas/arena_scenery.gd" id="2_so0fv"]
+[ext_resource type="Script" path="res://content/arenas/arena_block.gd" id="3_abmfp"]
+[ext_resource type="Script" path="res://content/arenas/arena_round.gd" id="4_lpjci"]
+[ext_resource type="Script" path="res://content/arenas/arena_spawn.gd" id="5_owkb4"]
+[ext_resource type="Script" path="res://content/arenas/arena_powerup.gd" id="6_vq802"]
+
+[node name="Arena" type="Node2D" unique_id=1895635468]
+script = ExtResource("1_nu6sa")
+title = "Storm Clouds"
+bounds = Rect2(-1600, -800, 3200, 1500)
+slippery = true
+
+[node name="Scenery1" type="Node2D" parent="." unique_id=351990039]
+script = ExtResource("2_so0fv")
+kind = "storm"
+
+[node name="Block2" type="Node2D" parent="." unique_id=2021747226]
+position = Vector2(-800, 480)
+script = ExtResource("3_abmfp")
+size = Vector2(1600, 260)
+look = "cloud"
+
+[node name="Block3" type="Node2D" parent="." unique_id=5077999]
+position = Vector2(-1180, 370)
+script = ExtResource("3_abmfp")
+size = Vector2(380, 370)
+look = "cloud"
+
+[node name="Block4" type="Node2D" parent="." unique_id=696881003]
+position = Vector2(-1600, 240)
+script = ExtResource("3_abmfp")
+size = Vector2(420, 500)
+look = "cloud"
+
+[node name="Block5" type="Node2D" parent="." unique_id=802467470]
+position = Vector2(-1150, 40)
+script = ExtResource("3_abmfp")
+size = Vector2(565, 28)
+one_way = true
+look = "cloud"
+
+[node name="Block6" type="Node2D" parent="." unique_id=1824793542]
+position = Vector2(800, 370)
+script = ExtResource("3_abmfp")
+size = Vector2(380, 370)
+look = "cloud"
+
+[node name="Block7" type="Node2D" parent="." unique_id=1924101103]
+position = Vector2(1180, 240)
+script = ExtResource("3_abmfp")
+size = Vector2(420, 500)
+look = "cloud"
+
+[node name="Block8" type="Node2D" parent="." unique_id=1247958814]
+position = Vector2(585, 40)
+script = ExtResource("3_abmfp")
+size = Vector2(565, 28)
+one_way = true
+look = "cloud"
+
+[node name="Rainbow9" type="Node2D" parent="." unique_id=1110382789]
+position = Vector2(0, 420)
+script = ExtResource("4_lpjci")
+radius = 710.0
+span = 600.0
+one_way = true
+look = "rainbow"
+
+[node name="Spawn10" type="Node2D" parent="." unique_id=806538694]
+position = Vector2(-1420, 240)
+script = ExtResource("5_owkb4")
+
+[node name="Spawn11" type="Node2D" parent="." unique_id=217270931]
+position = Vector2(-880, 40)
+script = ExtResource("5_owkb4")
+
+[node name="Spawn12" type="Node2D" parent="." unique_id=2109584468]
+position = Vector2(880, 40)
+script = ExtResource("5_owkb4")
+
+[node name="Spawn13" type="Node2D" parent="." unique_id=1481732864]
+position = Vector2(1420, 240)
+script = ExtResource("5_owkb4")
+
+[node name="Powerup14" type="Node2D" parent="." unique_id=131569023]
+position = Vector2(0, -350)
+script = ExtResource("6_vq802")
+
+[node name="Powerup15" type="Node2D" parent="." unique_id=644646931]
+position = Vector2(0, 420)
+script = ExtResource("6_vq802")
+
+[node name="Powerup16" type="Node2D" parent="." unique_id=834094233]
+position = Vector2(-1000, 310)
+script = ExtResource("6_vq802")
+
+[node name="Powerup17" type="Node2D" parent="." unique_id=1294643429]
+position = Vector2(1000, 310)
+script = ExtResource("6_vq802")

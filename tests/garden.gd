@@ -53,6 +53,24 @@ func run() -> void:
 	await create_timer(1.0).timeout
 	ok(garden._heat.ffa < 0.03 and garden._heat.teams < 0.03, "both gates start unlit")
 	await shot("garden_off")
+	# The angel's waterfall: silent from afar, louder as you come, and on the side it is on.
+	var falls: AudioStreamPlayer2D = garden._cascade._p
+	var stood := range(4).map(func(n): return f[n].pos)
+	for n in 4: f[n].pos = Vector2(1500 + n * 60, 550)
+	await create_timer(1.5).timeout
+	ok(not falls.playing, "no waterfall to be heard from the far side")
+	var heard := []
+	var sides := []
+	for x in [-900.0, -250.0, 250.0, 900.0]:
+		var at: float = Garden.nearest(garden._cascade.position.x, hub.view._cam.position.x) + x
+		for n in 4: f[n].pos = Vector2(at + n, 400)
+		await create_timer(1.5).timeout
+		heard.append(falls.volume_db)
+		sides.append(signf(falls.get_global_transform_with_canvas().origin.x - root.get_visible_rect().size.x * 0.5))
+	ok(falls.playing and heard[1] > heard[0] + 6.0 and heard[2] > heard[3] + 6.0 and heard.max() <= Cascade.LOUD, "it swells as you come near: %s dB" % [heard.map(func(v): return roundi(v))])
+	ok(sides == [1.0, 1.0, -1.0, -1.0], "from the side it is on: %s" % [sides])
+	for n in 4: f[n].pos = stood[n]
+	await create_timer(1.0).timeout
 	var last := 0.0
 	for n in 4:
 		f[n].pos = Vector2(2140 + n * 90, 550)
@@ -139,5 +157,19 @@ func run() -> void:
 		hands[0].at = Vector2.ZERO
 		for i in 25: await physics_frame
 		ok(f[0].pos.y + f[0].half.y < hop[1] + 3.0, "a plain jump reaches the stone at %d: feet at %.0f" % [hop[1], f[0].pos.y + f[0].half.y])
+	# Free-for-All starts without bots, and alone you have to add one.
+	for n in range(1, 4): hub.slots[n] = null
+	hub._build()
+	await process_frame
+	hub.view.sim.fighters[0].pos = Vector2(2300, 550)
+	await create_timer(0.8).timeout
+	await press(hands[0], Vector2.DOWN)
+	ok(s.get("gate", "") == "ffa" and hub.opts.bots == 0, "Free-for-All opens with %d bots" % hub.opts.bots)
+	ok(not hub.can_start() and "Needs another player or a bot" in hub._sheet_text.text, "alone, it says what is missing")
+	await shot("garden_ffa_panel")
+	await press(hands[0], Vector2.RIGHT)
+	ok(hub.opts.bots == 1 and hub.can_start(), "one step right adds a bot, and the match can start")
+	await press(hands[0], Vector2.LEFT)
+	ok(hub.opts.bots == 0, "and one step left takes it away")
 	print("garden: %d failed" % bad)
 	quit(1 if bad else 0)

@@ -71,6 +71,7 @@ func go() -> void:
 	Lobby.prefs_path = "user://test_characters.json"
 	Achievements.path_ = "user://test_achievements.json"
 	if FileAccess.file_exists(Tweaks.file()): DirAccess.remove_absolute(Tweaks.file())
+	if FileAccess.file_exists(Music.file()): DirAccess.remove_absolute(Music.file())
 	ok(Tweaks.file() == "user://test_tweaks.json" and Tweaks.ROWS.all(func(r): return Tweaks.values()[r[0]] == 1.0) and Tweaks.values().feel == "default", "normal to begin with")
 	var plain := measure({})
 	ok(measure(Tweaks.values()) == plain, "all at 100% changes nothing")
@@ -107,6 +108,27 @@ func go() -> void:
 	seat.in_opts = false
 	Tweaks._file = ""
 	ok(near(Tweaks.values().speed, 1.2), "kept for next time")
+	# Music: its own volume here and in matches, remembered.
+	ok(main.music.stream != null and main.music.playing and main.music.stream.loop_mode == AudioStreamWAV.LOOP_FORWARD and main.music.stream.loop_end == 6702545, "the lobby has looping music")
+	ok(Music.volume("lobby") == 0.5 and Music.volume("match") == 0.0, "half volume here and none in matches to begin with")
+	seat.in_opts = true
+	seat.opt = hub.SETTINGS.find(hub.LOBBY_MUSIC_ROW)
+	for n in 5:
+		h.press = SimInput.make(Vector2.LEFT, Vector2.RIGHT, 0)
+		await process_frame
+		await process_frame
+		h.press = SimInput.make(Vector2.ZERO, Vector2.RIGHT, 0)
+		await process_frame
+		await process_frame
+	ok(Music.shown("lobby") == "Off" and "Lobby music     ◀ Off ▶" in hub._sheet_text.text, "the settings turn it down to off")
+	await create_timer(1.6).timeout
+	ok(main.music.stream_paused, "and it goes quiet")
+	Music.put("lobby", 0.3)
+	await create_timer(1.6).timeout
+	ok(main.music.playing and absf(main.music.volume_db - Music.level(0.3)) < 0.1, "and comes back")
+	Music._file = ""
+	ok(near(Music.volume("lobby"), 0.3), "kept for next time too")
+	seat.in_opts = false
 	# In a match, from the pause screen.
 	main.start_match([{"name": "a", "class_id": "cosy", "team": 0, "handicap": 100}, {"name": "b", "class_id": "duffel", "team": 1, "handicap": 100}], {"opening_pick": false}, [h, Bot.new(1, 0.3, 1)], Content.COLOURS)
 	await process_frame
@@ -117,11 +139,25 @@ func go() -> void:
 	var panel: Array = main._ui.find_children("*", "TweakPanel", true, false)
 	if panel.is_empty(): panel = main._pause.get_parent().find_children("*", "PanelContainer", true, false)
 	ok(not main.match_view.running and panel.size() == 1, "the pause screen has them")
+	var held := InputEventKey.new()      # still running left as the game stops
+	held.keycode = KEY_A
+	held.physical_keycode = KEY_A
+	held.pressed = true
+	held.echo = true
+	for i in 5: Input.parse_input_event(held)
+	Input.flush_buffered_events()
+	await key(KEY_LEFT)
+	ok(near(Tweaks.values().speed, 1.2), "nothing moves until one is picked")
+	await key(KEY_DOWN)
 	await key(KEY_DOWN)
 	await key(KEY_DOWN)
 	for i in 3: await key(KEY_RIGHT)
 	ok(near(sim.fighters[1].stats.shot_speed / plain[2], 1.15), "and they change the match behind, for everyone")
 	await key(KEY_DOWN)
+	await key(KEY_DOWN)
+	for i in 4: await key(KEY_RIGHT)
+	ok(near(Music.volume("match"), 0.4) and main.music.place == "match", "with a slider for the music in matches")
+	Music.put("match", 0.0)
 	await key(KEY_DOWN)
 	await key(KEY_RIGHT)
 	ok(near(sim.fighters[0].stats.speed / plain[0], 1.2 * Tuning.BASE.speed / 490.0) and Tweaks.values().feel == "classic", "the classic feel switches in mid-match")

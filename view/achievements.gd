@@ -62,7 +62,7 @@ func step(sim: Sim, events: Array) -> Array:
 				_hurt.clear()
 				_fell.clear()
 			"damage":
-				if e.kind != "fray": _hurt[e.id] = true
+				if not e.kind in ["fray", "drown"]: _hurt[e.id] = true
 				if _rival(sim, e.by, e.id):
 					_add("damage", e.amount)
 					if e.kind != "burn": _add("best_hit", e.amount)
