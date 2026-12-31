@@ -73,12 +73,12 @@ func _build() -> void:
 		elif at_desk: view.sim.fighters[i].pos = Vector2(LairArt.DESK.x - 60 + i * 40, 298.0 - view.sim.fighters[i].half.y)
 	view._cam.position = view.sim.fighters[0].pos + Vector2(0, -150)
 
-## Shots and blasts reach the two who are down here, as they do everyone in the garden.
+## Shots and blasts reach the lovers down here, as they do everyone in the garden.
 func _hit_lovers() -> void:
 	var sim := view.sim
 	var blasts := sim.events.filter(func(e): return e.type == "explode")
 	for s in sim.shots:
-		for i in 2:
+		for i in _lovers.hp.size():
 			if s.dead or not _lovers.alive(i) or 100 + i in s.hit: continue
 			var box: Rect2 = _lovers.body(i).grow(s.radius)
 			if not Hub._crosses(s.pos - s.vel * Sim.DT, s.pos, box) and not box.has_point(s.pos): continue
@@ -95,7 +95,7 @@ func _hit_lovers() -> void:
 			if s.pierce > 0: s.pierce -= 1
 			else: s.dead = true
 	for e in blasts:
-		for i in 2:
+		for i in _lovers.hp.size():
 			var box: Rect2 = _lovers.body(i)
 			var d: float = e.pos.distance_to(e.pos.clamp(box.position, box.end))
 			if _lovers.alive(i) and d < e.radius: _lovers.hurt(i, Tuning.BASE.damage * lerpf(0.7, 0.3, d / e.radius), (box.get_center() - e.pos).normalized())
