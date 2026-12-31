@@ -1,7 +1,8 @@
 class_name Music extends AudioStreamPlayer
 ## The music, which carries on from room to room. The lobby and the matches each have their own volume in the settings, down to off.
 const TRACK := "res://content/music/lobby.res"
-const NORMAL := {"lobby": 0.5, "match": 0.0}
+const NORMAL := {"lobby": 0.5, "match": 0.3}      # quieter in a match, so shots and hits stay clear
+const EDITION := 2              # matches were silent unless asked for in the first one: an "off" kept from then was not a choice
 const STEP := 0.1
 const LOUD := -14.0             # dB at 100%: under the voices, the waterfall and the shots
 const HUSH := -60.0
@@ -18,6 +19,7 @@ static func volume(where: String) -> float:
 		_file = file()
 		_values = {}
 		var kept = JSON.parse_string(FileAccess.get_file_as_string(_file)) if FileAccess.file_exists(_file) else null
+		if kept is Dictionary and kept.get("edition", 1) < EDITION and kept.get("match", 0.0) == 0.0: kept.erase("match")
 		for k in NORMAL:
 			var v = kept.get(k, NORMAL[k]) if kept is Dictionary else NORMAL[k]
 			_values[k] = clampf(v, 0.0, 1.0) if v is float or v is int else NORMAL[k]
@@ -27,7 +29,7 @@ static func put(where: String, v: float) -> void:
 	volume(where)
 	_values[where] = clampf(snappedf(v, STEP), 0.0, 1.0)
 	var f := FileAccess.open(file(), FileAccess.WRITE)
-	if f != null: f.store_string(JSON.stringify(_values))
+	if f != null: f.store_string(JSON.stringify(_values.merged({"edition": EDITION})))
 
 static func shown(where: String) -> String: return "Off" if volume(where) <= 0.0 else "%d%%" % roundi(volume(where) * 100.0)
 
