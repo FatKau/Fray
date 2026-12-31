@@ -30,6 +30,7 @@ func clear() -> void: _paths.clear()
 
 func _process(dt: float) -> void:
 	_t += dt
+	self_modulate = Hdr.glow(0.35)
 	for id in _paths.keys():
 		if _paths[id].gone > 0.0:
 			_paths[id].gone += dt

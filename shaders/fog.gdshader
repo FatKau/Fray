@@ -1,4 +1,5 @@
 shader_type canvas_item;
+#include "res://shaders/hdr.gdshaderinc"
 // A faint, soft haze drifting between the islands. No hard edges: it fades out at every side.
 uniform vec4 colour : source_color = vec4(0.82, 0.76, 1.0, 1.0);
 uniform float strength : hint_range(0.0, 1.0) = 0.2;
@@ -13,5 +14,5 @@ void fragment() {
 	float n = 0.6 * noise(p + vec2(TIME * 0.05, 0.0)) + 0.3 * noise(p * 2.3 - vec2(TIME * 0.08, TIME * 0.01))
 		+ 0.1 * noise(p * 5.0 + vec2(TIME * 0.12, 0.0));
 	float edge = smoothstep(0.0, 0.45, UV.y) * smoothstep(1.0, 0.55, UV.y) * smoothstep(0.0, 0.1, UV.x) * smoothstep(1.0, 0.9, UV.x);
-	COLOR = vec4(colour.rgb, smoothstep(0.25, 0.85, n) * edge * strength);
+	COLOR = vec4(shown(seen4(colour).rgb, 0.0), washed(smoothstep(0.25, 0.85, n) * edge * strength));
 }

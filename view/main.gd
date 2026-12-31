@@ -14,6 +14,7 @@ var quit := func(): get_tree().quit()
 static var use_garden := true
 var _classic := false
 var _post: CanvasLayer
+var _hdr_note: CanvasLayer
 var editor: LevelEditor
 var _below := false           # the editor was opened from the lair
 var _draft := {}               # the map being edited, while it is test played
@@ -23,6 +24,8 @@ func _ready() -> void:
 	add_child(_ui)
 	add_child(music)
 	_screen_effects()
+	Hdr.follow(get_window())
+	Hdr.fit(load(Content.asset("res://content/ui/theme.tres")))
 	open_lobby()
 
 ## back_from: the venue to come out of, or "" for the usual start.
@@ -221,6 +224,10 @@ func _unhandled_input(ev: InputEvent) -> void:
 	if ev is InputEventKey and ev.keycode == KEY_F11:
 		var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
+	if ev is InputEventKey and ev.keycode == KEY_F10:
+		var want := not get_window().hdr_output_requested
+		get_window().hdr_output_requested = want
+		_say_hdr(want)
 	if ev is InputEventKey and ev.keycode == KEY_F3: Hud.dev = not Hud.dev
 	if _classic and lobby != null and _pause == null and ((ev is InputEventKey and ev.keycode == KEY_TAB) or (ev is InputEventJoypadButton and ev.button_index == JOY_BUTTON_Y)):
 		_classic = false
@@ -283,9 +290,27 @@ func _pause_sliders() -> void:
 		if match_view._tape != null: match_view._tape.forget())
 	low.add_child(panel)
 
+## A line at the top for a few seconds. The screen takes a moment to change over, so it waits before it looks.
+func _say_hdr(wanted: bool) -> void:
+	if _hdr_note != null: _hdr_note.queue_free()
+	_hdr_note = CanvasLayer.new()
+	_hdr_note.layer = 60
+	add_child(_hdr_note)
+	var l := Label.new()
+	l.theme = load(Content.asset("res://content/ui/theme.tres"))
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	l.offset_top = 90.0
+	_hdr_note.add_child(l)
+	var t := _hdr_note.create_tween()
+	t.tween_interval(0.4)
+	t.tween_callback(func(): l.text = Hdr.status(get_window(), wanted))
+	t.tween_interval(4.0)
+	t.tween_callback(_hdr_note.queue_free)
+
 func _notice(text: String) -> void:
 	var dim := ColorRect.new()
-	dim.color = Color("1d1226d8")
+	dim.color = Hdr.veil(Color("1d1226d8"))
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ui.add_child(dim)
 	_pause = Label.new()

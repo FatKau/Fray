@@ -1,4 +1,5 @@
 shader_type canvas_item;
+#include "res://shaders/hdr.gdshaderinc"
 // Toxic Cloud: fumes that churn and curl in big pixels, lit from the upper left, with bubbles rising and skulls surfacing in them.
 // The quad covers REACH times the radius that hurts; the ring of dots sits on that radius.
 uniform float reach = 1.2;
@@ -95,5 +96,5 @@ void fragment() {
 		} else if (bit.y > 1.0 && bit.y < 7.0 && bit.x > 0.0 && bit.x < 8.0) { c = mix(c, DEEP, there); a = mix(a, 0.8, there); }
 	}
 
-	COLOR = vec4(c, a * (1.0 - gone * 0.6));
+	COLOR = vec4(shown(c, kick * 0.6 + 0.3 * smoothstep(0.85, 1.0, c.g)), a * (1.0 - gone * 0.6));
 }

@@ -40,7 +40,7 @@ func _ready() -> void:
 	bg.material.shader = load(Content.asset("res://shaders/backdrop.gdshader"))
 	add_child(bg)
 	var dim := ColorRect.new()
-	dim.color = Color(0.04, 0.02, 0.14, 0.55)
+	dim.color = Hdr.veil(Color(0.04, 0.02, 0.14, 0.55))
 	dim.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	dim.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(dim)
@@ -69,7 +69,7 @@ func _ready() -> void:
 		# Each seat glows in its player's colour.
 		var box: StyleBoxFlat = p.get_theme_stylebox("panel", "PanelContainer").duplicate() if p.has_theme_stylebox("panel", "PanelContainer") else load(Content.asset("res://content/ui/theme.tres")).get_stylebox("panel", "PanelContainer").duplicate()
 		box.border_color = Content.COLOURS[i]
-		box.shadow_color = Color(Content.COLOURS[i], 0.35)
+		box.shadow_color = Hdr.wash(Color(Content.COLOURS[i], 0.35))
 		box.shadow_size = 16
 		p.add_theme_stylebox_override("panel", box)
 		var stage := Control.new()

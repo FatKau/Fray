@@ -63,7 +63,7 @@ func show_card(id: String, selected: bool, owned := 0) -> void:
 	if box is StyleBoxFlat:
 		box.border_color = tint if selected else tint.lerp(box.bg_color, 0.25)
 		box.set_border_width_all([3, 3, 4, 5, 6][rank - 1] + (3 if selected else 0))
-		box.shadow_color = Color(tint, 0.55)
+		box.shadow_color = Hdr.wash(Color(tint, 0.55))
 		box.shadow_size = [0, 4, 8, 16, 26][rank - 1] + (6 if selected else 0)
 	add_theme_stylebox_override("panel", box)
 	self_modulate = Color.WHITE

@@ -1,4 +1,5 @@
 shader_type canvas_item;
+#include "res://shaders/hdr.gdshaderinc"
 // Each character guards in their own way. style: 0 hard-light dome, 1 bubble (dolphin),
 // 2 veil (ninja), 3 marble shards (bust), 4 fox fire (kitsune).
 uniform vec4 colour : source_color = vec4(0.25, 0.9, 1.0, 1.0);
@@ -17,7 +18,7 @@ vec4 dome(vec2 p) {
 	float lat = hex(p / (0.45 + 0.55 * z) * 5.0);
 	float scan = smoothstep(0.25, 0.0, abs(p.y - (fract(TIME * 0.9) * 2.6 - 1.3)));
 	float rim = smoothstep(0.75, 0.98, r);
-	vec3 c = mix(colour.rgb, vec3(1.0, 0.35, 0.85), smoothstep(-0.6, 0.8, p.y));
+	vec3 c = mix(seen4(colour).rgb, vec3(1.0, 0.35, 0.85), smoothstep(-0.6, 0.8, p.y));
 	return vec4(c + scan * 0.4, (0.10 + lat * 0.45 + rim * 0.7 + scan * 0.2) * smoothstep(1.0, 0.96, r));
 }
 // A soap bubble: clear middle, wobbling skin, shifting colours and two highlights.
@@ -50,7 +51,7 @@ vec4 veil(vec2 p) {
 	float fold = 0.5 + 0.5 * sin(x * 11.0 + sin(p.y * 4.0 - TIME * 2.0) * 1.3);
 	float edge = max(smoothstep(0.82, 1.0, abs(x)), smoothstep(hem - 0.07, hem, p.y));
 	vec3 c = mix(vec3(0.20, 0.12, 0.48), vec3(0.66, 0.50, 1.0), fold);
-	c = mix(c, colour.rgb, edge);
+	c = mix(c, seen4(colour).rgb, edge);
 	return vec4(c, (0.28 + fold * 0.26 + edge * 0.45) * inside);
 }
 // Slabs of marble circling, gold-veined.
@@ -85,5 +86,5 @@ vec4 foxfire(vec2 p) {
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
 	vec4 c = style == 1 ? bubble(p) : style == 2 ? veil(p) : style == 3 ? shards(p) : style == 4 ? foxfire(p) : dome(p);
-	COLOR = vec4(c.rgb, c.a * amount);
+	COLOR = vec4(shown(c.rgb, c.a * 0.5), washed(c.a * amount));
 }
