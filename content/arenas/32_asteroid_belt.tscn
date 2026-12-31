@@ -1,0 +1,113 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://content/arenas/arena.gd" id="1_hhrxs"]
+[ext_resource type="Script" path="res://content/arenas/arena_scenery.gd" id="2_b7dt8"]
+[ext_resource type="Script" path="res://content/arenas/arena_mover.gd" id="3_hb2ps"]
+[ext_resource type="Script" path="res://content/arenas/arena_spawn.gd" id="4_26pqk"]
+[ext_resource type="Script" path="res://content/arenas/arena_powerup.gd" id="5_xuecx"]
+
+[node name="Arena" type="Node2D" unique_id=2008655986]
+script = ExtResource("1_hhrxs")
+title = "Asteroid Belt"
+bounds = Rect2(-1600, -800, 3200, 1600)
+gravity = 0.4
+safe_start = 1.5
+
+[node name="Scenery1" type="Node2D" parent="." unique_id=481174036]
+script = ExtResource("2_b7dt8")
+kind = "belt"
+
+[node name="Mover2" type="Node2D" parent="." unique_id=1685745522]
+position = Vector2(-1145, -450)
+script = ExtResource("3_hb2ps")
+motion = 2
+size = Vector2(480, 70)
+look = "asteroid"
+
+[node name="Mover3" type="Node2D" parent="." unique_id=1516949334]
+position = Vector2(-325, -180)
+script = ExtResource("3_hb2ps")
+motion = 2
+size = Vector2(560, 70)
+look = "asteroid"
+
+[node name="Mover4" type="Node2D" parent="." unique_id=738769083]
+position = Vector2(-1080, 15)
+script = ExtResource("3_hb2ps")
+motion = 2
+size = Vector2(440, 70)
+look = "asteroid"
+
+[node name="Mover5" type="Node2D" parent="." unique_id=1453220449]
+position = Vector2(-670, 380)
+script = ExtResource("3_hb2ps")
+motion = 2
+size = Vector2(560, 70)
+look = "asteroid"
+
+[node name="Mover6" type="Node2D" parent="." unique_id=1178888136]
+position = Vector2(295, 380)
+script = ExtResource("3_hb2ps")
+motion = 2
+size = Vector2(560, 70)
+look = "asteroid"
+
+[node name="Mover7" type="Node2D" parent="." unique_id=504199781]
+position = Vector2(725, -480)
+script = ExtResource("3_hb2ps")
+motion = 2
+size = Vector2(400, 70)
+look = "asteroid"
+
+[node name="Mover8" type="Node2D" parent="." unique_id=1383934623]
+position = Vector2(1390, -10)
+script = ExtResource("3_hb2ps")
+motion = 2
+size = Vector2(400, 70)
+look = "asteroid"
+
+[node name="Mover9" type="Node2D" parent="." unique_id=1652929891]
+position = Vector2(-1780, 105)
+script = ExtResource("3_hb2ps")
+motion = 2
+size = Vector2(400, 70)
+look = "asteroid"
+
+[node name="Mover10" type="Node2D" parent="." unique_id=729817823]
+position = Vector2(1880, 330)
+script = ExtResource("3_hb2ps")
+motion = 2
+size = Vector2(420, 70)
+look = "asteroid"
+
+[node name="Spawn11" type="Node2D" parent="." unique_id=1655457551]
+position = Vector2(-905, -450)
+script = ExtResource("4_26pqk")
+
+[node name="Spawn12" type="Node2D" parent="." unique_id=1092944303]
+position = Vector2(-520, 380)
+script = ExtResource("4_26pqk")
+
+[node name="Spawn13" type="Node2D" parent="." unique_id=781303727]
+position = Vector2(520, 380)
+script = ExtResource("4_26pqk")
+
+[node name="Spawn14" type="Node2D" parent="." unique_id=835332253]
+position = Vector2(925, -480)
+script = ExtResource("4_26pqk")
+
+[node name="Powerup15" type="Node2D" parent="." unique_id=682453734]
+position = Vector2(0, -330)
+script = ExtResource("5_xuecx")
+
+[node name="Powerup16" type="Node2D" parent="." unique_id=1156370769]
+position = Vector2(-500, -150)
+script = ExtResource("5_xuecx")
+
+[node name="Powerup17" type="Node2D" parent="." unique_id=452653004]
+position = Vector2(500, 50)
+script = ExtResource("5_xuecx")
+
+[node name="Powerup18" type="Node2D" parent="." unique_id=239372972]
+position = Vector2(0, 200)
+script = ExtResource("5_xuecx")

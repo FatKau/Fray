@@ -1,0 +1,420 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://content/arenas/arena.gd" id="1_pjekh"]
+[ext_resource type="Script" path="res://content/arenas/arena_scenery.gd" id="2_3nawn"]
+[ext_resource type="Script" path="res://content/arenas/arena_mover.gd" id="3_38efk"]
+[ext_resource type="Script" path="res://content/arenas/arena_block.gd" id="4_6vue1"]
+[ext_resource type="Script" path="res://content/arenas/arena_spawn.gd" id="5_nddio"]
+[ext_resource type="Script" path="res://content/arenas/arena_powerup.gd" id="6_i57ed"]
+
+[node name="Arena" type="Node2D" unique_id=1001759239]
+script = ExtResource("1_pjekh")
+title = "Hedge Maze"
+bounds = Rect2(-1710, -952, 3420, 1904)
+
+[node name="Scenery1" type="Node2D" parent="." unique_id=1411279617]
+script = ExtResource("2_3nawn")
+kind = "garden"
+
+[node name="Mover2" type="Node2D" parent="." unique_id=1886345455]
+position = Vector2(-1323, 336)
+script = ExtResource("3_38efk")
+motion = 3
+period = 16.0
+travel = Vector2(162, 0)
+size = Vector2(162, 252)
+look = "hedge"
+
+[node name="Mover3" type="Node2D" parent="." unique_id=1704506277]
+position = Vector2(-837, 336)
+script = ExtResource("3_38efk")
+motion = 3
+period = 16.0
+travel = Vector2(-162, 0)
+size = Vector2(162, 252)
+look = "hedge"
+
+[node name="Mover4" type="Node2D" parent="." unique_id=41538655]
+position = Vector2(-36, -784)
+script = ExtResource("3_38efk")
+motion = 3
+period = 16.0
+delay = 2.0
+travel = Vector2(0, 81.2)
+size = Vector2(450, 84)
+look = "hedge"
+
+[node name="Mover5" type="Node2D" parent="." unique_id=855694519]
+position = Vector2(-36, -525)
+script = ExtResource("3_38efk")
+motion = 3
+period = 16.0
+delay = 2.0
+travel = Vector2(0, -86.799995)
+size = Vector2(450, 84)
+look = "hedge"
+
+[node name="Mover6" type="Node2D" parent="." unique_id=1066142832]
+position = Vector2(414, -462)
+script = ExtResource("3_38efk")
+motion = 3
+period = 16.0
+delay = 4.0
+travel = Vector2(95.399994, 0)
+size = Vector2(95, 224)
+look = "hedge"
+
+[node name="Mover7" type="Node2D" parent="." unique_id=2004642786]
+position = Vector2(706, -462)
+script = ExtResource("3_38efk")
+motion = 3
+period = 16.0
+delay = 4.0
+travel = Vector2(-95.399994, 0)
+size = Vector2(95, 224)
+look = "hedge"
+
+[node name="Mover8" type="Node2D" parent="." unique_id=959985895]
+position = Vector2(414, 546)
+script = ExtResource("3_38efk")
+motion = 3
+period = 16.0
+delay = 6.0
+travel = Vector2(0, 63)
+size = Vector2(450, 67)
+look = "hedge"
+
+[node name="Mover9" type="Node2D" parent="." unique_id=884248649]
+position = Vector2(414, 745)
+script = ExtResource("3_38efk")
+motion = 3
+period = 16.0
+delay = 6.0
+travel = Vector2(0, -65.799995)
+size = Vector2(450, 67)
+look = "hedge"
+
+[node name="Mover10" type="Node2D" parent="." unique_id=2100731995]
+position = Vector2(-621, -28)
+script = ExtResource("3_38efk")
+motion = 3
+period = 16.0
+delay = 8.0
+travel = Vector2(122.399994, 0)
+size = Vector2(122, 126)
+look = "hedge"
+
+[node name="Mover11" type="Node2D" parent="." unique_id=1385573928]
+position = Vector2(-248, -28)
+script = ExtResource("3_38efk")
+motion = 3
+period = 16.0
+delay = 8.0
+travel = Vector2(-122.399994, 0)
+size = Vector2(122, 126)
+look = "hedge"
+
+[node name="Block12" type="Node2D" parent="." unique_id=1266567451]
+position = Vector2(-1602, -868)
+script = ExtResource("4_6vue1")
+size = Vector2(1026, 161)
+look = "hedge"
+
+[node name="Block13" type="Node2D" parent="." unique_id=1625725254]
+position = Vector2(-1602, -707)
+script = ExtResource("4_6vue1")
+size = Vector2(513, 483)
+look = "hedge"
+
+[node name="Block14" type="Node2D" parent="." unique_id=119012746]
+position = Vector2(-63, -868)
+script = ExtResource("4_6vue1")
+size = Vector2(1170, 175)
+look = "hedge"
+
+[node name="Block15" type="Node2D" parent="." unique_id=148993482]
+position = Vector2(702, -693)
+script = ExtResource("4_6vue1")
+size = Vector2(423, 833)
+look = "hedge"
+
+[node name="Block16" type="Node2D" parent="." unique_id=1284353827]
+position = Vector2(-756, -511)
+script = ExtResource("4_6vue1")
+size = Vector2(450, 154)
+look = "hedge"
+
+[node name="Block17" type="Node2D" parent="." unique_id=463668965]
+position = Vector2(-819, -357)
+script = ExtResource("4_6vue1")
+size = Vector2(324, 665)
+look = "hedge"
+
+[node name="Block18" type="Node2D" parent="." unique_id=493905888]
+position = Vector2(-846, 308)
+script = ExtResource("4_6vue1")
+size = Vector2(729, 301)
+look = "hedge"
+
+[node name="Block19" type="Node2D" parent="." unique_id=773070436]
+position = Vector2(-72, -532)
+script = ExtResource("4_6vue1")
+size = Vector2(594, 168)
+look = "hedge"
+
+[node name="Block20" type="Node2D" parent="." unique_id=1607892436]
+position = Vector2(297, -364)
+script = ExtResource("4_6vue1")
+size = Vector2(216, 154)
+look = "hedge"
+
+[node name="Block21" type="Node2D" parent="." unique_id=782589476]
+position = Vector2(-252, -42)
+script = ExtResource("4_6vue1")
+size = Vector2(765, 147)
+look = "hedge"
+
+[node name="Block22" type="Node2D" parent="." unique_id=1467636509]
+position = Vector2(288, -105)
+script = ExtResource("4_6vue1")
+size = Vector2(225, 63)
+look = "hedge"
+
+[node name="Block23" type="Node2D" parent="." unique_id=1647811795]
+position = Vector2(153, 329)
+script = ExtResource("4_6vue1")
+size = Vector2(909, 287)
+look = "hedge"
+
+[node name="Block24" type="Node2D" parent="." unique_id=943768314]
+position = Vector2(-1440, 238)
+script = ExtResource("4_6vue1")
+size = Vector2(288, 630)
+look = "hedge"
+
+[node name="Block25" type="Node2D" parent="." unique_id=1329924916]
+position = Vector2(-1152, 742)
+script = ExtResource("4_6vue1")
+size = Vector2(2754, 133)
+look = "hedge"
+
+[node name="Block26" type="Node2D" parent="." unique_id=232782222]
+position = Vector2(1503, 336)
+script = ExtResource("4_6vue1")
+size = Vector2(108, 406)
+look = "hedge"
+
+[node name="Block27" type="Node2D" parent="." unique_id=1251757611]
+position = Vector2(1125, -868)
+script = ExtResource("4_6vue1")
+size = Vector2(477, 714)
+look = "hedge"
+
+[node name="Block28" type="Node2D" parent="." unique_id=1610127963]
+position = Vector2(-1710, -868)
+script = ExtResource("4_6vue1")
+size = Vector2(108, 1736)
+look = "hedge"
+
+[node name="Block29" type="Node2D" parent="." unique_id=497112714]
+position = Vector2(1602, -868)
+script = ExtResource("4_6vue1")
+size = Vector2(108, 1736)
+look = "hedge"
+
+[node name="Block30" type="Node2D" parent="." unique_id=1021937590]
+position = Vector2(-1710, -952)
+script = ExtResource("4_6vue1")
+size = Vector2(3420, 84)
+look = "hedge"
+
+[node name="Block31" type="Node2D" parent="." unique_id=1849457263]
+position = Vector2(-1710, 868)
+script = ExtResource("4_6vue1")
+size = Vector2(3420, 84)
+look = "hedge"
+
+[node name="Block32" type="Node2D" parent="." unique_id=1681290077]
+position = Vector2(-135, -168)
+script = ExtResource("4_6vue1")
+size = Vector2(216, 126)
+look = "fountain"
+
+[node name="Block33" type="Node2D" parent="." unique_id=1158894923]
+position = Vector2(-1152, 532)
+script = ExtResource("4_6vue1")
+size = Vector2(144, 28)
+one_way = true
+look = "hedge"
+
+[node name="Block34" type="Node2D" parent="." unique_id=2015442119]
+position = Vector2(-990, 336)
+script = ExtResource("4_6vue1")
+size = Vector2(144, 28)
+one_way = true
+look = "hedge"
+
+[node name="Block35" type="Node2D" parent="." unique_id=1168147407]
+position = Vector2(-1089, 140)
+script = ExtResource("4_6vue1")
+size = Vector2(135, 28)
+one_way = true
+look = "hedge"
+
+[node name="Block36" type="Node2D" parent="." unique_id=1582139546]
+position = Vector2(-954, -56)
+script = ExtResource("4_6vue1")
+size = Vector2(135, 28)
+one_way = true
+look = "hedge"
+
+[node name="Block37" type="Node2D" parent="." unique_id=58913256]
+position = Vector2(-1089, -252)
+script = ExtResource("4_6vue1")
+size = Vector2(135, 28)
+one_way = true
+look = "hedge"
+
+[node name="Block38" type="Node2D" parent="." unique_id=1735428641]
+position = Vector2(-954, -448)
+script = ExtResource("4_6vue1")
+size = Vector2(135, 28)
+one_way = true
+look = "hedge"
+
+[node name="Block39" type="Node2D" parent="." unique_id=1554678732]
+position = Vector2(522, 140)
+script = ExtResource("4_6vue1")
+size = Vector2(180, 28)
+one_way = true
+look = "hedge"
+
+[node name="Block40" type="Node2D" parent="." unique_id=441635229]
+position = Vector2(522, -56)
+script = ExtResource("4_6vue1")
+size = Vector2(180, 28)
+one_way = true
+look = "hedge"
+
+[node name="Block41" type="Node2D" parent="." unique_id=716031930]
+position = Vector2(522, -252)
+script = ExtResource("4_6vue1")
+size = Vector2(180, 28)
+one_way = true
+look = "hedge"
+
+[node name="Block42" type="Node2D" parent="." unique_id=1031072014]
+position = Vector2(522, -448)
+script = ExtResource("4_6vue1")
+size = Vector2(180, 28)
+one_way = true
+look = "hedge"
+
+[node name="Block43" type="Node2D" parent="." unique_id=1155181211]
+position = Vector2(-495, 126)
+script = ExtResource("4_6vue1")
+size = Vector2(243, 28)
+one_way = true
+look = "hedge"
+
+[node name="Block44" type="Node2D" parent="." unique_id=239509992]
+position = Vector2(-495, -238)
+script = ExtResource("4_6vue1")
+size = Vector2(162, 28)
+one_way = true
+look = "hedge"
+
+[node name="Block45" type="Node2D" parent="." unique_id=704700833]
+position = Vector2(-306, -406)
+script = ExtResource("4_6vue1")
+size = Vector2(162, 28)
+one_way = true
+look = "hedge"
+
+[node name="Block46" type="Node2D" parent="." unique_id=1742015082]
+position = Vector2(-117, 546)
+script = ExtResource("4_6vue1")
+size = Vector2(270, 28)
+one_way = true
+look = "hedge"
+
+[node name="Block47" type="Node2D" parent="." unique_id=938333228]
+position = Vector2(1062, 546)
+script = ExtResource("4_6vue1")
+size = Vector2(198, 28)
+one_way = true
+look = "hedge"
+
+[node name="Block48" type="Node2D" parent="." unique_id=1944009140]
+position = Vector2(1287, 350)
+script = ExtResource("4_6vue1")
+size = Vector2(216, 28)
+one_way = true
+look = "hedge"
+
+[node name="Block49" type="Node2D" parent="." unique_id=1047009719]
+position = Vector2(1125, 154)
+script = ExtResource("4_6vue1")
+size = Vector2(180, 28)
+one_way = true
+look = "hedge"
+
+[node name="Block50" type="Node2D" parent="." unique_id=438838878]
+position = Vector2(1323, -42)
+script = ExtResource("4_6vue1")
+size = Vector2(180, 28)
+one_way = true
+look = "hedge"
+
+[node name="Block51" type="Node2D" parent="." unique_id=1427257948]
+position = Vector2(-1602, 686)
+script = ExtResource("4_6vue1")
+size = Vector2(162, 28)
+one_way = true
+look = "hedge"
+
+[node name="Block52" type="Node2D" parent="." unique_id=454776476]
+position = Vector2(-1602, 504)
+script = ExtResource("4_6vue1")
+size = Vector2(162, 28)
+one_way = true
+look = "hedge"
+
+[node name="Block53" type="Node2D" parent="." unique_id=995682670]
+position = Vector2(-1602, 322)
+script = ExtResource("4_6vue1")
+size = Vector2(162, 28)
+one_way = true
+look = "hedge"
+
+[node name="Spawn54" type="Node2D" parent="." unique_id=935840078]
+position = Vector2(-972, 742)
+script = ExtResource("5_nddio")
+
+[node name="Spawn55" type="Node2D" parent="." unique_id=1363642479]
+position = Vector2(-576, -511)
+script = ExtResource("5_nddio")
+
+[node name="Spawn56" type="Node2D" parent="." unique_id=1671325612]
+position = Vector2(864, 329)
+script = ExtResource("5_nddio")
+
+[node name="Spawn57" type="Node2D" parent="." unique_id=525877433]
+position = Vector2(972, 742)
+script = ExtResource("5_nddio")
+
+[node name="Powerup58" type="Node2D" parent="." unique_id=965743268]
+position = Vector2(-27, -294)
+script = ExtResource("6_i57ed")
+
+[node name="Powerup59" type="Node2D" parent="." unique_id=1391801580]
+position = Vector2(-981, 70)
+script = ExtResource("6_i57ed")
+
+[node name="Powerup60" type="Node2D" parent="." unique_id=317916766]
+position = Vector2(612, -602)
+script = ExtResource("6_i57ed")
+
+[node name="Powerup61" type="Node2D" parent="." unique_id=1758144804]
+position = Vector2(18, 686)
+script = ExtResource("6_i57ed")

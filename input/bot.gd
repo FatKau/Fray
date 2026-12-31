@@ -32,6 +32,7 @@ func frame(sim: Sim) -> SimInput:
 		if _rng.randf() < 0.15: _strafe = -_strafe
 
 	var target := sim._nearest(f.pos, sim.rivals(f.team), INF, [])
+	if sim.top_down(): return _roam(sim, f, target)
 	var move := Vector2.ZERO
 	var aim := f.aim
 	var btn := 0
@@ -53,7 +54,11 @@ func frame(sim: Sim) -> SimInput:
 				goal = p.pos
 				move.x = signf(p.pos.x - f.pos.x) if absf(p.pos.x - f.pos.x) > 12.0 else 0.0
 		# Find a way round walls when the goal is out of sight or far off.
-		if (sim.tick + id * 5) % 20 == 0 or _next == Vector2.INF: _next = Nav.of(sim.arena(), jumps).step(f.pos, goal)
+		if sim.arena().get("shifting", false):
+			# Where the ground itself moves there is no fixed route: just head there.
+			goal = _keep_up(sim, f, goal)
+			_next = goal
+		elif (sim.tick + id * 5) % 20 == 0 or _next == Vector2.INF: _next = Nav.of(sim.arena(), jumps).step(f.pos, goal)
 		var way_to := _next - f.pos
 		if hunt or not see or dist > 560.0 or goal != target.pos:
 			if absf(way_to.x) > 20.0: move.x = signf(way_to.x)
@@ -89,7 +94,7 @@ func frame(sim: Sim) -> SimInput:
 	if f.grounded and move.x != 0.0 and _calm > 90:
 		var ahead := f.pos + Vector2(signf(move.x) * 60.0, 0)
 		if sim.crates.any(func(c): return c.rect().has_point(ahead)) \
-				or sim.arena().blocks.any(func(b): return not b.one_way and b.rect.has_point(ahead)):
+				or (sim._fixed + sim._curves).any(func(b): return not b.one_way and b.rect.has_point(ahead)):
 			jump = true
 	# Stay on the map.
 	if f.grounded:
@@ -102,6 +107,12 @@ func frame(sim: Sim) -> SimInput:
 		var safe := _nearest_floor(sim, f.pos)
 		move = Vector2(signf(safe.x - f.pos.x), 0)
 		if f.vel.y > 150.0 and safe.y < f.pos.y + 260.0: jump = true
+	if f.grounded and f.round_ >= 0 and f.carry != 0.0:
+		# Run against a rolling log to stay put.
+		move.x = clampf(move.x - f.carry / f.stats.speed, -1.0, 1.0)
+	if _spikes_low(sim, f):
+		move.y = 1.0
+		jump = false
 	if f.wall != 0 and move.x * f.wall > 0.0 and f.vel.y > -100.0: jump = true
 
 	for s in sim.shots:
@@ -120,6 +131,57 @@ func frame(sim: Sim) -> SimInput:
 		_jump_held = _rng.randi_range(18, 26)
 		btn |= SimInput.JUMP
 	return SimInput.make(move, aim, btn)
+
+## Seen from above: follow the route in all directions, and shoot straight.
+func _roam(sim: Sim, f: SimFighter, target: SimFighter) -> SimInput:
+	if target == null: return SimInput.make(Vector2.ZERO, f.aim, 0)
+	var to := target.pos - f.pos
+	var dist := to.length()
+	var see := _clear(sim, f.pos, target.pos)
+	var goal := target.pos
+	for p in sim.pickups:
+		if p.pos.distance_to(f.pos) < 500.0: goal = p.pos
+	if (sim.tick + id * 5) % 12 == 0 or _next == Vector2.INF: _next = Nav.of(sim.arena()).step(f.pos, goal)
+	var move := (_next - f.pos).normalized()
+	if see and dist < 520.0 and goal == target.pos:
+		move = to.normalized().rotated(PI * 0.5 * _strafe) * 0.8 - to.normalized() * (0.7 if dist < 260.0 else 0.0)
+	var btn := 0
+	var danger := sim.shots.any(func(s): return s.team != f.team and s.pos.distance_to(f.pos) < 190.0 and s.vel.dot(f.pos - s.pos) > 0.0)
+	if danger and _rng.randf() < 0.05 + 0.25 * skill: btn |= SimInput.BLOCK if _rng.randf() < 0.5 else SimInput.JUMP
+	if see and not _shy and dist < 1300.0 and sim.phase == Sim.Phase.FIGHT: btn |= SimInput.SHOOT
+	var at: Vector2 = target.pos + target.vel * dist / f.stats.shot_speed * skill * 0.8
+	return SimInput.make(move, (at - f.pos).normalized().rotated(_err), btn)
+
+## On ground that drifts off the map, move on to the next piece in good time.
+func _keep_up(sim: Sim, f: SimFighter, goal: Vector2) -> Vector2:
+	var drift := 0.0
+	if not sim.arena().blocks.all(func(b): return b.has("move")): return goal
+	for b in sim.arena().blocks:
+		if b.has("move") and b.move.kind == "drift": drift = b.move.speed
+	var box: Rect2 = sim.arena().bounds
+	if drift == 0.0: return goal
+	var way := -signf(drift)
+	var edge := box.position.x if drift < 0.0 else box.end.x
+	if (f.pos.x - edge) * way > 900.0: return Vector2(edge + way * maxf((goal.x - edge) * way, 700.0), goal.y)
+	var best := goal
+	var d := INF
+	for b in sim._fixed:
+		var p := Vector2(b.rect.get_center().x, b.rect.position.y - 40.0)
+		if (p.x - f.pos.x) * way < 200.0 or p.y < f.pos.y - 450.0: continue
+		if f.pos.distance_to(p) < d:
+			d = f.pos.distance_to(p)
+			best = p
+	return best
+
+func _spikes_low(sim: Sim, f: SimFighter) -> bool:
+	if not f.grounded: return false
+	for b in sim._fixed:
+		if not b.has("mover") or absf(f.pos.x - b.rect.get_center().x) > b.rect.size.x * 0.5: continue
+		if sim.arena().blocks[b.mover].spike_side != "bottom": continue
+		var teeth: float = sim.arena().blocks[b.mover].spikes
+		var gap: float = f.pos.y - f.half.y - b.rect.end.y - teeth
+		if teeth > 0.0 and gap > -90.0 and gap < 40.0: return true
+	return false
 
 ## The Shinobi dashes to get out of a fall, to slip past a shot, to close a long gap or to break away.
 func _dash(sim: Sim, f: SimFighter, target: SimFighter, move: Vector2) -> Vector2:
@@ -165,7 +227,7 @@ func _spring(sim: Sim, f: SimFighter, goal: Vector2) -> Vector2:
 	return Vector2.INF
 
 func _floor(sim: Sim, at: Vector2) -> bool:
-	for b in sim._blocks:
+	for b in sim._blocks + sim._curves:
 		var r: Rect2 = b.rect
 		if at.x > r.position.x and at.x < r.end.x and r.end.y > at.y: return true
 	return false
@@ -173,7 +235,7 @@ func _floor(sim: Sim, at: Vector2) -> bool:
 func _nearest_floor(sim: Sim, at: Vector2) -> Vector2:
 	var best := Vector2.ZERO
 	var d := INF
-	for b in sim._blocks:
+	for b in sim._blocks + sim._curves:
 		var r: Rect2 = b.rect
 		if r.size.x < 90.0: continue
 		var p := Vector2(clampf(at.x, r.position.x + 40.0, r.end.x - 40.0), r.position.y)
@@ -188,7 +250,7 @@ func _clear(sim: Sim, a: Vector2, b: Vector2) -> bool:
 	var n := ceili(a.distance_to(b) / 40.0)
 	for k in range(1, n):
 		var p := a.lerp(b, k / float(n))
-		for w in sim.arena().blocks:
+		for w in sim._fixed + sim._curves:
 			if not w.one_way and w.rect.has_point(p): return false
 		for c in sim.crates:
 			if c.rect().has_point(p): return false

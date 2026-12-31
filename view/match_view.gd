@@ -38,6 +38,9 @@ var _crates := {}
 var _city := ""
 var _city_for := -1            # the map it was drawn for
 var _faders: Array = []
+var _parts: Array = []         # rolls, pendulums and cannons, which the simulation moves
+var _shot_iron := Node2D.new()  # cannonballs
+var _ground_was := 0
 var _trails := Trails.new()
 var _sky: ShaderMaterial
 var _decor: Decor
@@ -129,6 +132,9 @@ func _ready() -> void:
 		edge.colours = colours
 		edge.sources = sources
 		_world.add_child(edge)
+	_shot_iron.z_index = 3
+	_shot_iron.draw.connect(_draw_balls)
+	_world.add_child(_shot_iron)
 	_world.add_child(_fx)
 	_fx.z_index = 5
 	_world.add_child(_cam)
@@ -190,6 +196,7 @@ func slide(dx: float) -> void:
 
 func _remember() -> void:
 	_prev.clear()
+	_ground_was = sim.ground_t
 	for f in sim.fighters: _prev[-1 - f.id] = f.pos
 	for s in sim.shots: _prev[s.id] = s.pos
 	for c in sim.crates: _prev["c%d" % c.id] = [c.pos, c.half]
@@ -401,7 +408,7 @@ func _mood(id: String) -> Dictionary:
 	var mood: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path)).get(id, {})
 	var sky: Array = mood.get("sky", [])
 	var values := {"sun_size": null, "clouds": null, "smog": null, "rain": null, "stars": null, "moon": null,
-		"sun_top": null, "sun_low": null, "sea_near": null, "sea_far": null, "cloud_colour": null, "smog_colour": null}
+		"sun_top": null, "sun_low": null, "sea_near": null, "sea_far": null, "cloud_colour": null, "dream": null, "smog_colour": null}
 	for key in values:
 		var v: Variant = mood.get(key)
 		_sky.set_shader_parameter(key, Color(v) if v is String else v)
@@ -440,7 +447,8 @@ func _sync_arena() -> void:
 		if _ground == null:
 			_ground = ShaderMaterial.new()
 			_ground.shader = load("res://shaders/terrain.gdshader")
-		for n in _arena.find_children("*", "Node2D", true, false): if n is ArenaBlock: n.material = _ground
+		for n in _arena.find_children("*", "Node2D", true, false): if n is ArenaBlock and n.look == "rock": n.material = _ground
+	_parts = _arena.find_children("*", "Node2D", true, false).filter(func(n): return n is ArenaRound or n is ArenaPendulum or n is ArenaCannon)
 	_world.move_child(_arena, 0)
 	var mood := _mood(sim.arena().path.get_file().get_basename())
 	# The same map again keeps the city behind it.
@@ -514,6 +522,7 @@ func _process(dt: float) -> void:
 			n.queue_redraw()
 		# About to go: it flickers. Then nothing is left.
 		n.modulate.a = 0.0 if t > Tuning.FADE_WARN else 0.45 if t > Tuning.FADE_WARN * 2 / 3 and t / 4 % 2 == 0 else 1.0
+	_move_ground(k)
 	for c in sim.crates:
 		var n: CrateView = _crates[c.id]
 		n.crate = c
@@ -543,6 +552,46 @@ func _process(dt: float) -> void:
 	_pick.sync(sim, names)
 	_light_ground(dt)
 	_camera(dt)
+
+func _draw_balls() -> void:
+	for b in sim.balls:
+		_shot_iron.draw_circle(b[0], 25.0, Style.GOLD)
+		_shot_iron.draw_circle(b[0], 20.0, Style.INK)
+		_shot_iron.draw_circle(b[0] + Vector2(-6, -7), 5.0, Style.LIGHT)
+
+## Puts the map's moving parts where the simulation has them.
+func _move_ground(k: float) -> void:
+	if sim.arena_idx < 0: return
+	_shot_iron.queue_redraw()
+	var a := sim.arena()
+	var t := lerpf(mini(_ground_was, sim.ground_t), sim.ground_t, k)
+	for i in mini(_faders.size(), sim.cuts.size()):
+		if not a.blocks[i].has("move"): continue
+		var n: ArenaMover = _faders[i]
+		n.position = Ground.block_at(a.blocks[i], t, sim.cuts[i]).position
+		n.cut = sim.cuts[i] > 0
+		n.hold = clampf(1.0 - sim.worn[i] / Tuning.ROPE_HP, 0.0, 1.0)
+		n.anchor = a.blocks[i].rect.position - Vector2(0, n.rope) - n.position
+		var stir := Ground.stirring(a.blocks[i].move, t)
+		if n.motion == ArenaMover.Motion.SWING or stir or stir != n.stir: n.queue_redraw()
+		n.stir = stir
+		n.z_index = 1 if stir else 0      # it warns from in front of the hedge it hides in
+	var rolls: Array = a.get("rounds", []).filter(func(r): return not r.has("slope"))
+	var seen := {}
+	for n in _parts:
+		var kind: String = "round" if n is ArenaRound else "ball" if n is ArenaPendulum else "gun"
+		var i: int = seen.get(kind, 0)
+		seen[kind] = i + 1
+		if n is ArenaRound:
+			n.turn = Ground.roll_angle(rolls[i], t)
+			if n.roll != 0.0 or n.roll_max != 0.0: n.queue_redraw()
+		elif n is ArenaPendulum:
+			n.ball = Ground.ball_at(a.pendulums[i], t) - a.pendulums[i].pos
+			n.queue_redraw()
+		else:
+			n.position = sim.cannon_at(i)
+			n.aim = sim.guns[i]
+			n.hot = clampf(1.0 - sim.cannon_wait(i) / float(Tuning.CANNON_FUSE), 0.0, 1.0) if sim.phase == Sim.Phase.FIGHT else 0.0
 
 func _new_crate(c: SimCrate) -> CrateView:
 	var n := CrateView.new()

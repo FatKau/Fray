@@ -1,0 +1,141 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://content/arenas/arena.gd" id="1_ioef4"]
+[ext_resource type="Script" path="res://content/arenas/arena_scenery.gd" id="2_t3pi6"]
+[ext_resource type="Script" path="res://content/arenas/arena_block.gd" id="3_4cdfy"]
+[ext_resource type="Script" path="res://content/arenas/arena_mover.gd" id="4_yp5iv"]
+[ext_resource type="Script" path="res://content/arenas/arena_crate.gd" id="5_bwri3"]
+[ext_resource type="Script" path="res://content/arenas/arena_spawn.gd" id="6_5a4yp"]
+[ext_resource type="Script" path="res://content/arenas/arena_powerup.gd" id="7_sadc2"]
+
+[node name="Arena" type="Node2D" unique_id=460124668]
+script = ExtResource("1_ioef4")
+title = "Spike Line"
+bounds = Rect2(-1600, -850, 3200, 1500)
+restock = 4.0
+loose_items = true
+safe_start = 1.5
+
+[node name="Scenery1" type="Node2D" parent="." unique_id=981365271]
+script = ExtResource("2_t3pi6")
+kind = "factory"
+
+[node name="Belt2" type="Node2D" parent="." unique_id=1330781291]
+position = Vector2(-1800, 480)
+script = ExtResource("3_4cdfy")
+size = Vector2(3600, 130)
+belt = -150.0
+
+[node name="Belt3" type="Node2D" parent="." unique_id=231084021]
+position = Vector2(-1100, 60)
+script = ExtResource("3_4cdfy")
+size = Vector2(600, 60)
+belt = 120.0
+
+[node name="Belt4" type="Node2D" parent="." unique_id=877668856]
+position = Vector2(-280, -140)
+script = ExtResource("3_4cdfy")
+size = Vector2(560, 60)
+belt = -120.0
+
+[node name="Belt5" type="Node2D" parent="." unique_id=185453818]
+position = Vector2(500, 60)
+script = ExtResource("3_4cdfy")
+size = Vector2(600, 60)
+belt = -120.0
+
+[node name="Belt6" type="Node2D" parent="." unique_id=13408389]
+position = Vector2(-320, 225)
+script = ExtResource("3_4cdfy")
+size = Vector2(640, 60)
+belt = 120.0
+
+[node name="Mover7" type="Node2D" parent="." unique_id=898992949]
+position = Vector2(-715, 340)
+script = ExtResource("4_yp5iv")
+motion = 2
+speed = -150.0
+drift_from = -2200.0
+drift_to = 2200.0
+spikes = 30.0
+spike_side = "top"
+size = Vector2(380, 140)
+look = "box"
+
+[node name="Mover8" type="Node2D" parent="." unique_id=64818882]
+position = Vector2(1067, 330)
+script = ExtResource("4_yp5iv")
+motion = 2
+speed = -150.0
+drift_from = -2200.0
+drift_to = 2200.0
+spikes = 34.0
+spike_side = "left"
+size = Vector2(220, 150)
+look = "box"
+
+[node name="Mover9" type="Node2D" parent="." unique_id=1928362632]
+position = Vector2(1485, 340)
+script = ExtResource("4_yp5iv")
+motion = 2
+speed = -150.0
+drift_from = -2200.0
+drift_to = 2200.0
+spikes = 30.0
+spike_side = "top"
+size = Vector2(380, 140)
+look = "box"
+
+[node name="Mover10" type="Node2D" parent="." unique_id=700902996]
+position = Vector2(-1133, 330)
+script = ExtResource("4_yp5iv")
+motion = 2
+speed = -150.0
+drift_from = -2200.0
+drift_to = 2200.0
+spikes = 34.0
+spike_side = "left"
+size = Vector2(220, 150)
+look = "box"
+
+[node name="Crate11" type="Node2D" parent="." unique_id=733902764]
+position = Vector2(300, -1100)
+script = ExtResource("5_bwri3")
+size = Vector2(90, 90)
+
+[node name="Crate12" type="Node2D" parent="." unique_id=213359789]
+position = Vector2(-420, -2000)
+script = ExtResource("5_bwri3")
+size = Vector2(90, 90)
+
+[node name="Spawn13" type="Node2D" parent="." unique_id=421317482]
+position = Vector2(-800, 60)
+script = ExtResource("6_5a4yp")
+
+[node name="Spawn14" type="Node2D" parent="." unique_id=1910534354]
+position = Vector2(0, 225)
+script = ExtResource("6_5a4yp")
+
+[node name="Spawn15" type="Node2D" parent="." unique_id=2008244274]
+position = Vector2(0, -140)
+script = ExtResource("6_5a4yp")
+
+[node name="Spawn16" type="Node2D" parent="." unique_id=1919597190]
+position = Vector2(800, 60)
+script = ExtResource("6_5a4yp")
+
+[node name="Powerup17" type="Node2D" parent="." unique_id=429187937]
+position = Vector2(-1250, -800)
+script = ExtResource("7_sadc2")
+
+[node name="Powerup18" type="Node2D" parent="." unique_id=1839916069]
+position = Vector2(-400, -800)
+script = ExtResource("7_sadc2")
+
+[node name="Powerup19" type="Node2D" parent="." unique_id=533958997]
+position = Vector2(400, -800)
+script = ExtResource("7_sadc2")
+
+[node name="Powerup20" type="Node2D" parent="." unique_id=769933647]
+position = Vector2(1250, -800)
+script = ExtResource("7_sadc2")

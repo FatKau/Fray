@@ -63,7 +63,7 @@ static func _spare(m: Sim, f: SimFighter, at: Vector2) -> SimShot:
 	b.radius = f.stats.shot_size
 	b.knock = f.stats.knock
 	b.tame = true
-	b.drop = m.feel().shot_pull / f.stats.range
+	b.drop = 0.0 if m.top_down() else m.feel().shot_pull / f.stats.range
 	b.life = Tuning.SHOT_LIFE
 	m.shots.append(b)
 	return b
@@ -92,7 +92,7 @@ static func blink(m: Sim, f: SimFighter) -> void:
 static func shove(m: Sim, o: SimFighter, push: Vector2, by: int) -> void:
 	if o.back_t > 0: return
 	o.vel = (o.vel + push * (1.0 - o.stats.knock_resist)).limit_length(2000.0)
-	if o.grounded and o.stats.knock_resist < 0.5: o.vel.y = minf(o.vel.y, -Tuning.HIT_POP)
+	if o.grounded and o.stats.knock_resist < 0.5 and not m.top_down(): o.vel.y = minf(o.vel.y, -Tuning.HIT_POP)
 	o.hurt_t = 12
 	credit(o, by)
 

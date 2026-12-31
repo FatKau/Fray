@@ -4,3 +4,4 @@ var kind := "heal"
 var pos := Vector2.ZERO
 var spot := 0
 var life := 900
+var fall := 0.0      # px per second, on maps where they drop from above

@@ -10,14 +10,14 @@ func ok(c: bool, what: String) -> void:
 
 func _init() -> void:
 	var a := OS.get_cmdline_user_args()
-	var maps := Content.arena_data()
+	var maps := Content.arena_data() + Content.graveyard()
 	for i in maps.size():
 		if a.is_empty() or str(i) in a: check(maps[i])
 	print("maps: %d failed" % fails)
 	quit(1 if fails else 0)
 
 func on_block(m: Dictionary, at: Vector2) -> bool:
-	return m.blocks.any(func(b): return is_equal_approx(b.rect.position.y, at.y) and at.x > b.rect.position.x and at.x < b.rect.end.x)
+	return Ground.holds(m, at)
 
 func clear(m: Dictionary, r: Rect2) -> bool:
 	return not m.blocks.any(func(b): return not b.one_way and b.rect.intersects(r))
@@ -32,6 +32,9 @@ func check(m: Dictionary) -> void:
 		ok(p.to >= 0 and m.portals.filter(func(o): return o.link == p.link).size() == 2, "%s portal %s has one partner" % [m.title, p.link])
 		ok(clear(m, Rect2(p.pos - Vector2(40, 55), Vector2(80, 110))), "%s portal at %s has room" % [m.title, p.pos])
 	for p in m.powerups: ok(clear(m, Rect2(p - Vector2(20, 20), Vector2(40, 40))), "%s power-up %s is not in a wall" % [m.title, p])
+	if m.safe_start > 0.0:
+		print(m.title, ": open map, nobody can be shot for the first %.1f s" % m.safe_start)
+		return
 	# Fire from every start at every angle, with the normal gun and the fastest class's gun.
 	var best := [0, INF]
 	for i in m.spawns.size():
@@ -50,7 +53,7 @@ func trace(m: Dictionary, from: int, vel: Vector2) -> int:
 	var dt := 1.0 / 120.0
 	var ported := false
 	for t in 600:
-		vel.y += Tuning.FEELS.default.shot_pull * dt
+		if not m.top_down: vel.y += Tuning.FEELS.default.shot_pull * dt
 		at += vel * dt
 		if at.y > m.bounds.end.y: return -1
 		for r in solid: if r.has_point(at): return -1

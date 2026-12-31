@@ -466,7 +466,7 @@ func test_content() -> void:
 	for a in Content.arena_data():
 		ok(a.spawns.size() >= 4, a.title + " has 4 spawns")
 		for sp in a.spawns:
-			ok(a.blocks.any(func(b): return b.rect.position.y == sp.y and sp.x > b.rect.position.x and sp.x < b.rect.end.x), "%s spawn %s on a block" % [a.title, sp])
+			ok(Ground.holds(a, sp), "%s spawn %s on a block" % [a.title, sp])
 	print("%d patches, %d arenas" % [Content.patches().size(), Content.arena_data().size()])
 
 func play(cfg: Dictionary, log_frames := []) -> Sim:

@@ -123,6 +123,30 @@ const SKILL_GAIN := 2.0
 ## Share of its speed a shot keeps at each bounce. Arc height and length go with the square of this.
 const BOUNCE_KEEP := 0.75
 
+# Moving ground
+const ROPE_HP := 100.0             # shot damage a hanging platform takes before its ropes go
+const ROPE_FALL := 1900.0          # how fast it drops after that
+const ROLL_BUILD := 40.0           # seconds for a rolling log to reach full speed
+const ROUND_STICK := 28.0          # walking downhill on curved ground, feet follow it this far
+const HAZARD_GAP := 45             # ticks before spikes, balls and falling platforms can hurt the same fighter again
+const SPIKE_HIT := 30.0
+const DROP_HIT := 25.0             # a shot-down platform landing on someone
+const BALL_HIT := 35.0
+const BALL_KNOCK := Vector2(1300, 420)
+const HEDGE_HIT := 7.0             # each scratch while a closed hedge has hold of you
+const HEDGE_SLOW := 0.4            # share of your speed left while wading out of it
+const CANNON_SPEED := 1900.0
+const CANNON_FALL := 2200.0
+const CANNON_HIT := 35.0
+const CANNON_BLAST := 170.0
+const CANNON_FUSE := 60            # ticks it aims and sparks before it fires
+const WET_ACCEL := 0.35            # share of the usual ground acceleration on a slippery map
+const WET_FRICTION := 450.0        # and how fast you slide to a stop (dry: a feel's friction)
+# Seen from above
+const LUNGE_SPEED := 1150.0        # jump is a short lunge
+const LUNGE_TICKS := 8
+const LUNGE_REST := 45
+
 # Loose blocks are heavy: they barely move, and hurt when they do.
 const CRATE_PUSH := 3.5            # shove from each point of shot damage, divided by the crate's mass
 const CRATE_WALK := 0.3            # share of your speed a crate takes when you walk into it

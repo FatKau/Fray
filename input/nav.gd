@@ -19,6 +19,10 @@ static func of(arena: Dictionary, jumps := 1) -> Nav:
 	return _made[key]
 
 func _init(a: Dictionary, climb := 240.0) -> void:
+	if not a.get("rounds", []).is_empty() or a.blocks.any(func(b): return b.has("move")):
+		a = a.duplicate()
+		a.blocks = a.blocks.filter(func(b): return not b.has("move"))
+		for o in a.get("rounds", []): a.blocks.append_array(Ground.columns(o))
 	_climb = climb
 	_from = a.bounds.position
 	_w = ceili(a.bounds.size.x / CELL)
@@ -33,7 +37,7 @@ func _init(a: Dictionary, climb := 240.0) -> void:
 			var r: Rect2 = b.rect
 			return p.x > r.position.x - 40 and p.x < r.end.x + 40 and r.position.y - p.y >= 30.0 and r.position.y - p.y < _climb)
 		var spring: bool = a.get("springs", []).any(func(s): return absf(p.x - s.pos.x) < 80 and p.y < s.pos.y and s.pos.y - p.y < 520)
-		_up[i] = 1 if below or spring else 0
+		_up[i] = 1 if below or spring or a.get("top_down", false) else 0
 	for g in a.get("portals", []):
 		if g.to >= 0: _gates[cell(g.pos)] = cell(a.portals[g.to].pos)
 

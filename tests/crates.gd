@@ -16,7 +16,7 @@ func ok(c: bool, what: String) -> void:
 func _init() -> void:
 	var a := OS.get_cmdline_user_args()
 	if a.size() == 2:
-		var maps := Content.arena_data()
+		var maps := Content.arena_data() + Content.graveyard()
 		for i in range(int(a[0]), mini(int(a[1]), maps.size())): shake(maps[i], i)
 	else: cases()
 	print("crates %s: %d failed" % [" ".join(a), fails])
