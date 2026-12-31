@@ -310,13 +310,14 @@ func _next_outfit(s: Dictionary) -> void:
 # The Settings island only changes settings. Games start at the gates.
 
 ## The rows, as the options they stand for. The gate picks the mode, so it is not listed.
-const SETTINGS := [NAME_ROW, CONTROLS_ROW, TWEAKS_ROW, LOBBY_MUSIC_ROW, MATCH_MUSIC_ROW, HDR_ROW, 1, 10, 2, 3, 4, 5, 6, 7, 8, 9]
+const SETTINGS := [NAME_ROW, CONTROLS_ROW, TWEAKS_ROW, LOBBY_MUSIC_ROW, MATCH_MUSIC_ROW, HDR_ROW, 1, 10, 2, 3, 4, 5, LEGACY_ROW, 6, 7, 8, 9]
 const NAME_ROW := -1
 const CONTROLS_ROW := -2
 const TWEAKS_ROW := -3
 const LOBBY_MUSIC_ROW := -4
 const MATCH_MUSIC_ROW := -5
 const HDR_ROW := -6
+const LEGACY_ROW := -7
 const MUSIC := {LOBBY_MUSIC_ROW: "lobby", MATCH_MUSIC_ROW: "match"}
 var _tweaks: TweakPanel        # open over the settings
 
@@ -398,6 +399,11 @@ func _settings_input(s: Dictionary, f: SimInput, p: SimInput) -> void:
 			remember()
 			Hdr.restart(get_window())
 		return
+	if row == LEGACY_ROW:
+		if dx != 0 or ok:
+			Content.set_legacy(not Content.legacy())
+			_list_maps()
+		return
 	if row == NAME_ROW:
 		if dx != 0: _cycle_name(s, dx)
 		if ok: s.edit = "A" if s.device.kind == "pad" else ""
@@ -421,11 +427,12 @@ func _refresh_sheet() -> void:
 	var lines := ["[font_size=40]Settings[/font_size]", ""]
 	for i in SETTINGS.size():
 		var row: int = SETTINGS[i]
-		var label := "Controls" if row == CONTROLS_ROW else "Movement and bullets" if row == TWEAKS_ROW else "Lobby music" if row == LOBBY_MUSIC_ROW else "Music in matches" if row == MATCH_MUSIC_ROW else "HDR" if row == HDR_ROW else "Your name" if row == NAME_ROW else "Your health and damage" if row == 9 else "Round format" if row == 10 else str(all[row][0])
+		var label := "Controls" if row == CONTROLS_ROW else "Movement and bullets" if row == TWEAKS_ROW else "Lobby music" if row == LOBBY_MUSIC_ROW else "Music in matches" if row == MATCH_MUSIC_ROW else "HDR" if row == HDR_ROW else "Legacy maps" if row == LEGACY_ROW else "Your name" if row == NAME_ROW else "Your health and damage" if row == 9 else "Round format" if row == 10 else str(all[row][0])
 		var value := ""
 		if row in [CONTROLS_ROW, TWEAKS_ROW]: value = "Change"
 		elif MUSIC.has(row): value = Music.shown(MUSIC[row])
 		elif row == HDR_ROW: value = Hdr.shown()
+		elif row == LEGACY_ROW: value = "On" if Content.legacy() else "Off"
 		elif row == NAME_ROW: value = shown_name(s, slots.find(s)) if s.edit == null else s.edit + "_"
 		elif row == 9: value = "%d%%" % s.handicap
 		elif row == 10: value = "BO2" if opts.get("bo2", false) else "BO1"
@@ -438,6 +445,7 @@ func _refresh_sheet() -> void:
 		lines.append("")
 		for l in Records.summary(records[s.name]): lines.append("[font_size=20][color=#7df9ff]%s[/color][/font_size]" % l)
 	if SETTINGS[s.opt] == HDR_ROW: help = Hdr.help(Prompts.btn("jump", s.device))
+	if SETTINGS[s.opt] == LEGACY_ROW: help = "Adds the %d older maps to the random maps, and to the Map setting above" % Content.graveyard_size()
 	if s.edit != null: help = "Type a name, then Enter" if s.device.kind != "pad" else "Up/down letter, right adds, left removes, %s saves" % Prompts.btn("jump", s.device)
 	lines.append_array(["", "[font_size=20][color=#cdbad6]%s[/color][/font_size]" % help])
 	_sheet_text.text = "[center]%s[/center]" % "\n".join(lines)

@@ -84,7 +84,7 @@ static func find(base: String, exts: Array) -> Resource:
 
 const LEVELS := "user://levels/"      # levels made in the game: they stay when the game is closed, moved or updated
 
-const GRAVEYARD := "res://content/graveyard/"      # retired maps: never played, kept to bring back
+const GRAVEYARD := "res://content/graveyard/"      # retired maps: played when Legacy maps is on in the settings
 
 static func my_levels() -> Array:
 	if not DirAccess.dir_exists_absolute(LEVELS): return []
@@ -112,14 +112,27 @@ static func arena_data() -> Array:
 			var d := _read_arena(p)
 			# A level still being built is not played until everyone has somewhere to start.
 			if d.spawns.size() >= 4: out.append(d)
+		if legacy(): out.append_array(graveyard())
 		_cache["arenas"] = out
 	return _cache["arenas"]
 
-## The retired maps. Move a file back into content/arenas to play it again.
+## Whether the retired maps are played too. Kept beside the players' other choices.
+static func legacy() -> bool: return FileAccess.file_exists(_legacy_file())
+
+static func _legacy_file() -> String: return Lobby.prefs_path.replace("characters.json", "legacy_maps.on")
+
+static func set_legacy(on: bool) -> void:
+	if on: FileAccess.open(_legacy_file(), FileAccess.WRITE)
+	else: DirAccess.remove_absolute(_legacy_file())
+	forget_arenas()
+
+## The retired maps.
 static func graveyard() -> Array:
 	var out := []
 	for f in ResourceLoader.list_directory(GRAVEYARD): if f.ends_with(".tscn"): out.append(_read_arena(GRAVEYARD + f))
 	return out
+
+static func graveyard_size() -> int: return Array(ResourceLoader.list_directory(GRAVEYARD)).filter(func(f): return f.ends_with(".tscn")).size()
 
 static func _read_arena(path: String) -> Dictionary:
 	var a: Arena = load(path).instantiate()
