@@ -43,5 +43,6 @@
 	"35_hedge_maze_top": {"note":"Gravel paths","sky":["#232a45","#232a45","#232a45","#232a45"],"sea_near":"#232a45","sea_far":"#232a45","sun_size":0.0,"decor":false,"glint":"#000000","stars":0},
 	"36_spike_line": {"note":"Furnace hall","sky":["#150f26","#150f26","#2a1830","#3a2030"],"sea_near":"#150f26","sea_far":"#150f26","sun_size":0.0,"decor":false,"glint":"#000000","stars":0},
 	"37_razor_dune": {"note":"Red desert","sky":["#1a0a2a","#4a1f45","#8a3f50","#c87a58"],"sea_near":"#7a4560","sea_far":"#7a4560","sun_size":0.0,"decor":false,"glint":"#000000","stars":0,"smog":0.3,"smog_colour":"#b0705a"},
-	"38_coral_reef": {"note":"Under the sea","sky":["#0d3a66","#0d3a66","#0d3a66","#0d3a66"],"sea_near":"#0d3a66","sea_far":"#0d3a66","sun_size":0.0,"decor":false,"glint":"#000000","stars":0}
+	"38_coral_reef": {"note":"Under the sea","sky":["#0d3a66","#0d3a66","#0d3a66","#0d3a66"],"sea_near":"#0d3a66","sea_far":"#0d3a66","sun_size":0.0,"decor":false,"glint":"#000000","stars":0},
+	"39_office_hours": {"note":"Working late","sky":["#1a1450","#1a1450","#1a1450","#1a1450"],"sea_near":"#1a1450","sea_far":"#1a1450","sun_size":0.0,"decor":false,"glint":"#000000","stars":0}
 }

@@ -15,6 +15,7 @@ func _init() -> void:
 	spike_line()
 	razor_dune()
 	coral_reef()
+	office_hours()
 	quit()
 
 func start(title: String, scenery: String, bounds: Rect2, safe := 1.5) -> void:
@@ -254,3 +255,42 @@ func coral_reef() -> void:
 	starts([Vector2(-900, -316), Vector2(900, -316), Vector2(-700, 370), Vector2(700, 370)])
 	powerups([Vector2(0, -60), Vector2(0, -420), Vector2(-1200, 100), Vector2(1200, 100), Vector2(0, 560)])
 	save("38_coral_reef")
+
+func item(kind: String, x: float, floor_: float) -> void:
+	var i := ArenaItem.new()
+	i.kind = kind
+	i.hung = kind == "lamp"
+	add(i, kind.capitalize(), Vector2(x, floor_ - i.size.y))
+
+## An office high over the city. Everything in it that is not nailed down can be shot to pieces, and the lamps shot loose.
+func office_hours() -> void:
+	start("Office Hours", "office", Rect2(-1500, -700, 3000, 1300))
+	block(Vector2(-1700, 500), Vector2(3400, 160), "carpet")
+	block(Vector2(-1700, -820), Vector2(3400, 120), "wall")
+	for x in [-1700, 1500]: block(Vector2(x, -700), Vector2(200, 1200), "wall")
+	for p in [[-900, 260, 420], [480, 260, 420], [-260, 20, 520]]: block(Vector2(p[0], p[1]), Vector2(p[2], 28), "plank", true)
+	for side in [-1, 1]:
+		var at := func(kind: String, x: float, floor_: float) -> void: item(kind, x if side > 0 else -x - ArenaItem.KINDS[kind][0].x, floor_)
+		at.call("bin", 340, 500)
+		at.call("chair", 408, 500)
+		at.call("desk", 490, 500)
+		at.call("desk", 740, 500)
+		at.call("computer", 520, 416)
+		at.call("paper", 640, 416)
+		at.call("computer", 875, 416)
+		at.call("chair", 1000, 500)
+		at.call("cabinet", 1090, 500)
+		at.call("books", 500, 260)
+		at.call("plant", 830, 260)
+		at.call("plant", 190, 20)
+		at.call("lamp", 250, -230)
+		at.call("lamp", 940, -230)
+	item("sofa", -110, 500)
+	item("coffee", -30, 20)
+	item("vending", -1485, 500)
+	item("cooler", -1370, 500)
+	item("printer", 1310, 500)
+	item("plant", 1440, 500)
+	starts([Vector2(-1230, 500), Vector2(-690, 260), Vector2(690, 260), Vector2(1230, 500)])
+	powerups([Vector2(0, -120), Vector2(0, 340), Vector2(-1200, 160), Vector2(1200, 160), Vector2(-690, 80), Vector2(690, 80)])
+	save("39_office_hours")

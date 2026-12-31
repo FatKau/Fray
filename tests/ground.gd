@@ -49,6 +49,7 @@ func _init() -> void:
 	razors()
 	safe()
 	sea()
+	office()
 	same_again()
 	print("ground: %d failed" % fails)
 	quit(1 if fails else 0)
@@ -267,6 +268,33 @@ func sea() -> void:
 		var at: Array = s.bubbles.filter(func(b): return b[1] > 0).map(func(b): return b[0])
 		if at.size() == 2 and at[0] == at[1]: ok(false, "two bubbles in one place")
 	ok(spots.size() > 8, "they come up all over: %d places" % spots.size())
+
+## Office Hours: everything breaks, chairs roll, lamps come down.
+func office() -> void:
+	var s := world("Office Hours")
+	run(s, 60)
+	var many := s.crates.size()
+	ok(many > 30 and s.crates.all(func(c): return c.hp > 0.0 and (c.hung or c.grounded)), "plenty of furniture, all of it standing: %d" % many)
+	ok(s.crates.all(func(c): return c.hung or c.pos.distance_to(c.home) < 3.0), "and where it was put: %s" % [s.crates.filter(func(c): return not c.hung and c.pos.distance_to(c.home) >= 3.0).map(func(c): return c.kind)])
+	var chair: SimCrate = s.crates.filter(func(c): return c.kind == "chair" and c.pos.x > 1000.0)[0]
+	var desk: SimCrate = s.crates.filter(func(c): return c.kind == "desk" and c.pos.x > 800.0)[0]
+	var pc: SimCrate = s.crates.filter(func(c): return c.kind == "computer" and c.pos.x > 800.0)[0]
+	var x := chair.pos.x
+	s._strike(chair, 35.0, Vector2.RIGHT)
+	run(s, 60)
+	ok(chair.pos.x > x + 15.0, "a shot sends a chair rolling, %.0f px" % (chair.pos.x - x))
+	var y := pc.pos.y
+	for i in 3: s._strike(desk, 35.0, Vector2.RIGHT)
+	ok(s.events.any(func(e): return e.type == "smash" and e.kind == "desk"), "three shots break a desk")
+	run(s, 40)
+	ok(not desk in s.crates and pc.pos.y > y + 60.0, "it is gone, and what stood on it drops")
+	var lamp: SimCrate = s.crates.filter(func(c): return c.kind == "lamp")[0]
+	s._unhang(lamp)
+	run(s, 90)
+	ok(not lamp in s.crates, "a lamp shot down shatters")
+	for c in s.crates.duplicate(): for i in 6: s._strike(c, 35.0, Vector2.RIGHT)
+	run(s, 2)
+	ok(s.crates.is_empty(), "nothing is unbreakable")
 
 ## A match put back to an earlier moment plays out the same.
 func same_again() -> void:

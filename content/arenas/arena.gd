@@ -55,7 +55,7 @@ func to_data() -> Dictionary:
 		elif n is ArenaPowerup: d.powerups.append(at)
 		elif n is ArenaSpring: d.springs.append({"pos": at, "launch": n.launch})
 		elif n is ArenaPortal: d.portals.append({"pos": at, "link": n.link, "to": -1})
-		elif n is ArenaCrate: d.crates.append({"rect": Rect2(at, n.size), "hung": n.hung})
+		elif n is ArenaCrate: d.crates.append({"rect": Rect2(at, n.size), "hung": n.hung, "kind": n.kind if n is ArenaItem else "", "hp": ArenaItem.KINDS[n.kind][1] if n is ArenaItem else 0.0})
 	# Nothing underfoot stays put.
 	if not d.blocks.is_empty() and d.blocks.all(func(b): return b.has("move")): d.shifting = true
 	for c in d.cannons:

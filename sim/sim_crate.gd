@@ -20,6 +20,9 @@ var back := false              # no room to fall: rocking upright again
 var stuck := 0.0               # the way it last failed to fall
 var carry := 0.0               # drift from a belt or the wind
 var gone := 0                  # ticks until it returns, after dropping off the map
+var kind := ""                 # what it is, on maps with furniture
+var hp := 0.0                  # shot damage left before it breaks. 0 for blocks that never do
+var broken := false
 var home := Vector2.ZERO
 var home_half := Vector2.ZERO
 var home_hung := false
@@ -33,7 +36,7 @@ func peg_rect() -> Rect2: return Rect2(pos + peg - PEG * 0.5, PEG)
 static func peg_height(size: Vector2) -> float: return size.y * 0.5 + clampf(size.x * 0.45, 80.0, 130.0)
 
 ## Heavier blocks are harder to shove.
-func mass() -> float: return maxf(1.0, half.x * half.y / 900.0)
+func mass() -> float: return 0.7 if kind == "chair" else maxf(1.0, half.x * half.y / 900.0)      # on wheels
 
 ## Twice as tall as wide: it can be toppled.
 func tall() -> bool: return half.y >= half.x * 2.0
