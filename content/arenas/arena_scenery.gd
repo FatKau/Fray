@@ -1,7 +1,7 @@
 @tool
 class_name ArenaScenery extends Node2D
 ## Painted surroundings for one map, in place of the city skyline: something behind the fight and, on some maps, in front.
-@export_enum("stream", "sky", "factory", "storm", "belt", "sea", "garden", "lawn") var kind := "sky"
+@export_enum("stream", "sky", "factory", "storm", "belt", "sea", "garden", "lawn", "desert") var kind := "sky"
 ## Stream and sea: how high the water stands. Fighters sink behind it.
 @export var water := 615.0
 var _t := 0.0
@@ -15,6 +15,7 @@ func _ready() -> void:
 	add_child(_front)
 	_back.z_index = -5
 	_front.z_index = 4
+	_back.modulate = Color(0.55, 0.55, 0.62)      # dim enough for bullets to stand out
 	_back.draw.connect(_draw_back)
 	_front.draw.connect(_draw_front)
 	if kind == "stream":
@@ -34,7 +35,7 @@ func _process(dt: float) -> void:
 	_t += dt
 	var cam := get_viewport().get_camera_2d()
 	# Far things follow the view, so they seem to move less.
-	if cam != null: _back.position = cam.position * {"belt": 0.8, "sky": 0.6, "storm": 0.6, "factory": 0.35, "garden": 0.5, "lawn": 0.0}.get(kind, 0.25)
+	if cam != null: _back.position = cam.position * {"belt": 0.8, "sky": 0.6, "storm": 0.6, "factory": 0.35, "garden": 0.5, "lawn": 0.0, "desert": 0.55}.get(kind, 0.25)
 	_back.queue_redraw()
 	_front.queue_redraw()
 
@@ -56,8 +57,9 @@ func _draw_back() -> void:
 		"sea": _sea_back()
 		"garden": _garden()
 		"lawn": _lawn()
+		"desert": _desert()
 		"sky":
-			for i in 14: _puff(Vector2(_along(i, 14.0 + 10.0 * _r(i + 50)), lerpf(-900.0, 900.0, _r(i + 20))), lerpf(70.0, 170.0, _r(i + 30)), Color(0.96, 0.92, 1.0, 0.5))
+			for i in 14: _puff(Vector2(_along(i, 14.0 + 10.0 * _r(i + 50)), lerpf(-900.0, 900.0, _r(i + 20))), lerpf(70.0, 170.0, _r(i + 30)), Color("8f8fc6").lerp(Color("b9b2e0"), _r(i + 60)))
 		"storm":
 			for i in 18: _puff(Vector2(_along(i, -40.0 - 30.0 * _r(i + 50)), lerpf(-1000.0, -450.0, _r(i + 20))), lerpf(130.0, 260.0, _r(i + 30)), Color(0.16, 0.15, 0.32, 0.75))
 			_lightning()
@@ -96,6 +98,20 @@ func _garden() -> void:
 			x += w + 40.0
 			n += 1
 		_back.draw_rect(Rect2(-WIDE, 60.0 + row * 190.0, WIDE * 2.0, 1800), Color(0.35, 0.5, 0.6, 0.06))
+
+## More sand, far off and out of reach.
+func _desert() -> void:
+	for i in 4: _back.draw_circle(Vector2(-560, -330), 150.0 + 60.0 * i, Color(1.0, 0.7, 0.5, 0.07))
+	_back.draw_circle(Vector2(-560, -330), 140.0, Color("f0a878"))
+	for row in 3:
+		var c := [Color("7a4560"), Color("8f5060"), Color("a86058")][row] as Color
+		for i in 9:
+			var at := Vector2(-WIDE + (i + _r(i + row * 20)) * 760.0, -40.0 + row * 130.0 - 190.0 * _r(i + row * 31))
+			var wide := lerpf(620.0, 1000.0, _r(i + row * 17))
+			_back.draw_colored_polygon(PackedVector2Array([at, at + Vector2(wide * 0.5, 210), at + Vector2(wide, 420), at + Vector2(wide, 1900), at + Vector2(-wide, 1900), at + Vector2(-wide, 480)]), c)
+			_back.draw_colored_polygon(PackedVector2Array([at, at + Vector2(wide * 0.5, 210), at + Vector2(wide, 420), at + Vector2(wide * 0.2, 420), at + Vector2(-30, 200)]), c.darkened(0.25))
+	# Sand on the wind.
+	for i in 60: _back.draw_rect(Rect2(_along(i, 260.0 + 200.0 * _r(i + 11)), lerpf(-900.0, 900.0, _r(i + 21)), 26, 4), Color(1.0, 0.85, 0.65, 0.35))
 
 ## Gravel paths seen from above.
 func _lawn() -> void:

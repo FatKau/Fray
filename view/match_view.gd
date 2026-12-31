@@ -448,7 +448,7 @@ func _sync_arena() -> void:
 			_ground = ShaderMaterial.new()
 			_ground.shader = load("res://shaders/terrain.gdshader")
 		for n in _arena.find_children("*", "Node2D", true, false): if n is ArenaBlock and n.look == "rock": n.material = _ground
-	_parts = _arena.find_children("*", "Node2D", true, false).filter(func(n): return n is ArenaRound or n is ArenaPendulum or n is ArenaCannon)
+	_parts = _arena.find_children("*", "Node2D", true, false).filter(func(n): return n is ArenaRound or n is ArenaPendulum or n is ArenaCannon or n is ArenaRazor)
 	_world.move_child(_arena, 0)
 	var mood := _mood(sim.arena().path.get_file().get_basename())
 	# The same map again keeps the city behind it.
@@ -579,6 +579,10 @@ func _move_ground(k: float) -> void:
 	var rolls: Array = a.get("rounds", []).filter(func(r): return not r.has("slope"))
 	var seen := {}
 	for n in _parts:
+		if n is ArenaRazor:
+			n.turn = n.turns * TAU * t * Ground.DT
+			n.queue_redraw()
+			continue
 		var kind: String = "round" if n is ArenaRound else "ball" if n is ArenaPendulum else "gun"
 		var i: int = seen.get(kind, 0)
 		seen[kind] = i + 1

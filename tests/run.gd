@@ -145,9 +145,9 @@ func test_edge_save() -> void:
 	var maps := Content.arena_data()
 	for n in maps.size():
 		var a: Dictionary = maps[n]
-		var low := -INF
-		for b in a.blocks: low = maxf(low, b.rect.position.y)
+		if a.top_down: continue      # nowhere to fall
 		var box: Rect2 = a.bounds
+		var low := Sim.new(Content.match_config(players(2), {"opening_pick": false, "arena": n, "powerups": "off"})).edge_floor() - 60.0
 		var from := [Vector2(box.position.x - 60, 0), Vector2(box.end.x + 60, 0), Vector2(box.position.x - 200, low), Vector2(box.end.x + 200, low)]
 		for k in 9: from.append(Vector2(lerpf(box.position.x + 40, box.end.x - 40, k / 8.0), minf(low + 100, box.end.y + 20)))
 		for at in from:
@@ -156,7 +156,8 @@ func test_edge_save() -> void:
 			var f := s.fighters[0]
 			f.pos = at
 			f.vel = Vector2(0, 900)
-			if a.blocks.any(func(b): return b.rect.intersects(f.rect())): continue
+			if s._blocks.any(func(b): return b.rect.intersects(f.rect())): continue
+			if a.rounds.any(func(r): return f.pos.y + f.half.y > Ground.top_at(r, clampf(at.x, r.pos.x - r.span, r.pos.x + r.span)) and absf(at.x - r.pos.x) < r.radius): continue
 			tried += 1
 			s.step([block, SimInput.new()])
 			var saved := false

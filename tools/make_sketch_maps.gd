@@ -1,5 +1,5 @@
 extends SceneTree
-## Writes the maps drawn from sketches: log, sky, factory, storm, asteroid belt, broken ship and the hedge maze twice.
+## Writes the maps drawn from sketches: log, sky, factory, storm, asteroid belt, broken ship, the hedge maze twice, belts and dune.
 ## Existing maps are never overwritten, so edit them freely in Godot.
 var map: Arena
 
@@ -13,6 +13,7 @@ func _init() -> void:
 	hedge_maze()
 	hedge_maze_top()
 	spike_line()
+	razor_dune()
 	quit()
 
 func start(title: String, scenery: String, bounds: Rect2, safe := 1.5) -> void:
@@ -129,10 +130,10 @@ func storm_clouds() -> void:
 func asteroid_belt() -> void:
 	start("Asteroid Belt", "belt", Rect2(-1600, -800, 3200, 1600))
 	map.gravity = 0.4
-	for p in [[-1145, -450, 480], [-325, -180, 560], [-1080, 15, 440], [-670, 380, 560], [295, 380, 560], [725, -480, 400],
+	for p in [[-1145, -450, 480], [-325, -180, 560], [-1080, 15, 440], [-670, 380, 560], [295, 380, 560], [725, -390, 400],
 			[1390, -10, 400], [-1780, 105, 400], [1880, 330, 420]]:
 		mover(ArenaMover.Motion.DRIFT, Vector2(p[0], p[1]), Vector2(p[2], 70), "asteroid")
-	starts([Vector2(-905, -450), Vector2(-520, 380), Vector2(520, 380), Vector2(925, -480)])
+	starts([Vector2(-905, -450), Vector2(-520, 380), Vector2(520, 380), Vector2(925, -390)])
 	powerups([Vector2(0, -330), Vector2(-500, -150), Vector2(500, 50), Vector2(0, 200)])
 	save("32_asteroid_belt")
 
@@ -219,3 +220,21 @@ func spike_line() -> void:
 	starts([Vector2(-800, 60), Vector2(0, 225), Vector2(0, -140), Vector2(800, 60)])
 	powerups([Vector2(-1250, -800), Vector2(-400, -800), Vector2(400, -800), Vector2(1250, -800)])
 	save("36_spike_line")
+
+## One great dune under three turning wheels of blades. The biggest hangs just over the top.
+func razor_dune() -> void:
+	start("Razor Dune", "desert", Rect2(-1400, -950, 2800, 1530))
+	for side in [[Vector2(-1400, 480), Vector2(1400, -900), 200.0], [Vector2(0, -420), Vector2(1400, 900), 1100.0]]:
+		var s := ArenaSlope.new()
+		s.look = "sand"
+		s.reach = side[1]
+		s.depth = side[2]
+		add(s, "Dune", side[0])
+	for w in [[Vector2(0, -1050), 480.0, -0.12], [Vector2(-980, -370), 250.0, -0.3], [Vector2(800, -430), 200.0, -0.4]]:
+		var r := ArenaRazor.new()
+		r.radius = w[1]
+		r.turns = w[2]
+		add(r, "Razor", w[0])
+	starts([Vector2(-1120, 300), Vector2(-420, -150), Vector2(420, -150), Vector2(1120, 300)])
+	powerups([Vector2(0, -500), Vector2(-700, -60), Vector2(700, -60), Vector2(-1250, 250), Vector2(1250, 250)])
+	save("37_razor_dune")

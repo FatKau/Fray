@@ -7,16 +7,16 @@
 [ext_resource type="Script" path="res://content/arenas/arena_spawn.gd" id="5_nddio"]
 [ext_resource type="Script" path="res://content/arenas/arena_powerup.gd" id="6_i57ed"]
 
-[node name="Arena" type="Node2D" unique_id=1001759239]
+[node name="Arena" type="Node2D" unique_id=1301966509]
 script = ExtResource("1_pjekh")
 title = "Hedge Maze"
 bounds = Rect2(-1710, -952, 3420, 1904)
 
-[node name="Scenery1" type="Node2D" parent="." unique_id=1411279617]
+[node name="Scenery1" type="Node2D" parent="." unique_id=80268485]
 script = ExtResource("2_3nawn")
 kind = "garden"
 
-[node name="Mover2" type="Node2D" parent="." unique_id=1886345455]
+[node name="Mover2" type="Node2D" parent="." unique_id=1188321395]
 position = Vector2(-1323, 336)
 script = ExtResource("3_38efk")
 motion = 3
@@ -25,7 +25,7 @@ travel = Vector2(162, 0)
 size = Vector2(162, 252)
 look = "hedge"
 
-[node name="Mover3" type="Node2D" parent="." unique_id=1704506277]
+[node name="Mover3" type="Node2D" parent="." unique_id=1358755086]
 position = Vector2(-837, 336)
 script = ExtResource("3_38efk")
 motion = 3
@@ -34,7 +34,7 @@ travel = Vector2(-162, 0)
 size = Vector2(162, 252)
 look = "hedge"
 
-[node name="Mover4" type="Node2D" parent="." unique_id=41538655]
+[node name="Mover4" type="Node2D" parent="." unique_id=410581721]
 position = Vector2(-36, -784)
 script = ExtResource("3_38efk")
 motion = 3
@@ -44,7 +44,7 @@ travel = Vector2(0, 81.2)
 size = Vector2(450, 84)
 look = "hedge"
 
-[node name="Mover5" type="Node2D" parent="." unique_id=855694519]
+[node name="Mover5" type="Node2D" parent="." unique_id=1281284603]
 position = Vector2(-36, -525)
 script = ExtResource("3_38efk")
 motion = 3
@@ -54,7 +54,7 @@ travel = Vector2(0, -86.799995)
 size = Vector2(450, 84)
 look = "hedge"
 
-[node name="Mover6" type="Node2D" parent="." unique_id=1066142832]
+[node name="Mover6" type="Node2D" parent="." unique_id=651620217]
 position = Vector2(414, -462)
 script = ExtResource("3_38efk")
 motion = 3
@@ -64,7 +64,7 @@ travel = Vector2(95.399994, 0)
 size = Vector2(95, 224)
 look = "hedge"
 
-[node name="Mover7" type="Node2D" parent="." unique_id=2004642786]
+[node name="Mover7" type="Node2D" parent="." unique_id=473836262]
 position = Vector2(706, -462)
 script = ExtResource("3_38efk")
 motion = 3
@@ -74,7 +74,7 @@ travel = Vector2(-95.399994, 0)
 size = Vector2(95, 224)
 look = "hedge"
 
-[node name="Mover8" type="Node2D" parent="." unique_id=959985895]
+[node name="Mover8" type="Node2D" parent="." unique_id=1061871850]
 position = Vector2(414, 546)
 script = ExtResource("3_38efk")
 motion = 3
@@ -84,7 +84,7 @@ travel = Vector2(0, 63)
 size = Vector2(450, 67)
 look = "hedge"
 
-[node name="Mover9" type="Node2D" parent="." unique_id=884248649]
+[node name="Mover9" type="Node2D" parent="." unique_id=1219514995]
 position = Vector2(414, 745)
 script = ExtResource("3_38efk")
 motion = 3
@@ -94,7 +94,7 @@ travel = Vector2(0, -65.799995)
 size = Vector2(450, 67)
 look = "hedge"
 
-[node name="Mover10" type="Node2D" parent="." unique_id=2100731995]
+[node name="Mover10" type="Node2D" parent="." unique_id=41497295]
 position = Vector2(-621, -28)
 script = ExtResource("3_38efk")
 motion = 3
@@ -104,7 +104,7 @@ travel = Vector2(122.399994, 0)
 size = Vector2(122, 126)
 look = "hedge"
 
-[node name="Mover11" type="Node2D" parent="." unique_id=1385573928]
+[node name="Mover11" type="Node2D" parent="." unique_id=882826055]
 position = Vector2(-248, -28)
 script = ExtResource("3_38efk")
 motion = 3
@@ -114,307 +114,307 @@ travel = Vector2(-122.399994, 0)
 size = Vector2(122, 126)
 look = "hedge"
 
-[node name="Block12" type="Node2D" parent="." unique_id=1266567451]
+[node name="Block12" type="Node2D" parent="." unique_id=602315370]
 position = Vector2(-1602, -868)
 script = ExtResource("4_6vue1")
 size = Vector2(1026, 161)
 look = "hedge"
 
-[node name="Block13" type="Node2D" parent="." unique_id=1625725254]
+[node name="Block13" type="Node2D" parent="." unique_id=198120217]
 position = Vector2(-1602, -707)
 script = ExtResource("4_6vue1")
 size = Vector2(513, 483)
 look = "hedge"
 
-[node name="Block14" type="Node2D" parent="." unique_id=119012746]
+[node name="Block14" type="Node2D" parent="." unique_id=1822740760]
 position = Vector2(-63, -868)
 script = ExtResource("4_6vue1")
 size = Vector2(1170, 175)
 look = "hedge"
 
-[node name="Block15" type="Node2D" parent="." unique_id=148993482]
+[node name="Block15" type="Node2D" parent="." unique_id=507257318]
 position = Vector2(702, -693)
 script = ExtResource("4_6vue1")
 size = Vector2(423, 833)
 look = "hedge"
 
-[node name="Block16" type="Node2D" parent="." unique_id=1284353827]
+[node name="Block16" type="Node2D" parent="." unique_id=1418748756]
 position = Vector2(-756, -511)
 script = ExtResource("4_6vue1")
 size = Vector2(450, 154)
 look = "hedge"
 
-[node name="Block17" type="Node2D" parent="." unique_id=463668965]
+[node name="Block17" type="Node2D" parent="." unique_id=2052576887]
 position = Vector2(-819, -357)
 script = ExtResource("4_6vue1")
 size = Vector2(324, 665)
 look = "hedge"
 
-[node name="Block18" type="Node2D" parent="." unique_id=493905888]
+[node name="Block18" type="Node2D" parent="." unique_id=2028428518]
 position = Vector2(-846, 308)
 script = ExtResource("4_6vue1")
 size = Vector2(729, 301)
 look = "hedge"
 
-[node name="Block19" type="Node2D" parent="." unique_id=773070436]
+[node name="Block19" type="Node2D" parent="." unique_id=1817752607]
 position = Vector2(-72, -532)
 script = ExtResource("4_6vue1")
 size = Vector2(594, 168)
 look = "hedge"
 
-[node name="Block20" type="Node2D" parent="." unique_id=1607892436]
+[node name="Block20" type="Node2D" parent="." unique_id=1636985119]
 position = Vector2(297, -364)
 script = ExtResource("4_6vue1")
 size = Vector2(216, 154)
 look = "hedge"
 
-[node name="Block21" type="Node2D" parent="." unique_id=782589476]
+[node name="Block21" type="Node2D" parent="." unique_id=2011310544]
 position = Vector2(-252, -42)
 script = ExtResource("4_6vue1")
 size = Vector2(765, 147)
 look = "hedge"
 
-[node name="Block22" type="Node2D" parent="." unique_id=1467636509]
+[node name="Block22" type="Node2D" parent="." unique_id=642881947]
 position = Vector2(288, -105)
 script = ExtResource("4_6vue1")
 size = Vector2(225, 63)
 look = "hedge"
 
-[node name="Block23" type="Node2D" parent="." unique_id=1647811795]
+[node name="Block23" type="Node2D" parent="." unique_id=343003138]
 position = Vector2(153, 329)
 script = ExtResource("4_6vue1")
 size = Vector2(909, 287)
 look = "hedge"
 
-[node name="Block24" type="Node2D" parent="." unique_id=943768314]
+[node name="Block24" type="Node2D" parent="." unique_id=1211689417]
 position = Vector2(-1440, 238)
 script = ExtResource("4_6vue1")
 size = Vector2(288, 630)
 look = "hedge"
 
-[node name="Block25" type="Node2D" parent="." unique_id=1329924916]
+[node name="Block25" type="Node2D" parent="." unique_id=1846001213]
 position = Vector2(-1152, 742)
 script = ExtResource("4_6vue1")
 size = Vector2(2754, 133)
 look = "hedge"
 
-[node name="Block26" type="Node2D" parent="." unique_id=232782222]
+[node name="Block26" type="Node2D" parent="." unique_id=535806616]
 position = Vector2(1503, 336)
 script = ExtResource("4_6vue1")
 size = Vector2(108, 406)
 look = "hedge"
 
-[node name="Block27" type="Node2D" parent="." unique_id=1251757611]
+[node name="Block27" type="Node2D" parent="." unique_id=2130643051]
 position = Vector2(1125, -868)
 script = ExtResource("4_6vue1")
 size = Vector2(477, 714)
 look = "hedge"
 
-[node name="Block28" type="Node2D" parent="." unique_id=1610127963]
+[node name="Block28" type="Node2D" parent="." unique_id=925718645]
 position = Vector2(-1710, -868)
 script = ExtResource("4_6vue1")
 size = Vector2(108, 1736)
 look = "hedge"
 
-[node name="Block29" type="Node2D" parent="." unique_id=497112714]
+[node name="Block29" type="Node2D" parent="." unique_id=202909778]
 position = Vector2(1602, -868)
 script = ExtResource("4_6vue1")
 size = Vector2(108, 1736)
 look = "hedge"
 
-[node name="Block30" type="Node2D" parent="." unique_id=1021937590]
+[node name="Block30" type="Node2D" parent="." unique_id=1619880199]
 position = Vector2(-1710, -952)
 script = ExtResource("4_6vue1")
 size = Vector2(3420, 84)
 look = "hedge"
 
-[node name="Block31" type="Node2D" parent="." unique_id=1849457263]
+[node name="Block31" type="Node2D" parent="." unique_id=516062794]
 position = Vector2(-1710, 868)
 script = ExtResource("4_6vue1")
 size = Vector2(3420, 84)
 look = "hedge"
 
-[node name="Block32" type="Node2D" parent="." unique_id=1681290077]
+[node name="Block32" type="Node2D" parent="." unique_id=2113096721]
 position = Vector2(-135, -168)
 script = ExtResource("4_6vue1")
 size = Vector2(216, 126)
 look = "fountain"
 
-[node name="Block33" type="Node2D" parent="." unique_id=1158894923]
+[node name="Block33" type="Node2D" parent="." unique_id=685812421]
 position = Vector2(-1152, 532)
 script = ExtResource("4_6vue1")
 size = Vector2(144, 28)
 one_way = true
 look = "hedge"
 
-[node name="Block34" type="Node2D" parent="." unique_id=2015442119]
+[node name="Block34" type="Node2D" parent="." unique_id=271854112]
 position = Vector2(-990, 336)
 script = ExtResource("4_6vue1")
 size = Vector2(144, 28)
 one_way = true
 look = "hedge"
 
-[node name="Block35" type="Node2D" parent="." unique_id=1168147407]
+[node name="Block35" type="Node2D" parent="." unique_id=1802088170]
 position = Vector2(-1089, 140)
 script = ExtResource("4_6vue1")
 size = Vector2(135, 28)
 one_way = true
 look = "hedge"
 
-[node name="Block36" type="Node2D" parent="." unique_id=1582139546]
+[node name="Block36" type="Node2D" parent="." unique_id=1515879490]
 position = Vector2(-954, -56)
 script = ExtResource("4_6vue1")
 size = Vector2(135, 28)
 one_way = true
 look = "hedge"
 
-[node name="Block37" type="Node2D" parent="." unique_id=58913256]
+[node name="Block37" type="Node2D" parent="." unique_id=1325243049]
 position = Vector2(-1089, -252)
 script = ExtResource("4_6vue1")
 size = Vector2(135, 28)
 one_way = true
 look = "hedge"
 
-[node name="Block38" type="Node2D" parent="." unique_id=1735428641]
+[node name="Block38" type="Node2D" parent="." unique_id=1451418143]
 position = Vector2(-954, -448)
 script = ExtResource("4_6vue1")
 size = Vector2(135, 28)
 one_way = true
 look = "hedge"
 
-[node name="Block39" type="Node2D" parent="." unique_id=1554678732]
+[node name="Block39" type="Node2D" parent="." unique_id=580147353]
 position = Vector2(522, 140)
 script = ExtResource("4_6vue1")
 size = Vector2(180, 28)
 one_way = true
 look = "hedge"
 
-[node name="Block40" type="Node2D" parent="." unique_id=441635229]
+[node name="Block40" type="Node2D" parent="." unique_id=70922377]
 position = Vector2(522, -56)
 script = ExtResource("4_6vue1")
 size = Vector2(180, 28)
 one_way = true
 look = "hedge"
 
-[node name="Block41" type="Node2D" parent="." unique_id=716031930]
+[node name="Block41" type="Node2D" parent="." unique_id=1846479384]
 position = Vector2(522, -252)
 script = ExtResource("4_6vue1")
 size = Vector2(180, 28)
 one_way = true
 look = "hedge"
 
-[node name="Block42" type="Node2D" parent="." unique_id=1031072014]
+[node name="Block42" type="Node2D" parent="." unique_id=427243314]
 position = Vector2(522, -448)
 script = ExtResource("4_6vue1")
 size = Vector2(180, 28)
 one_way = true
 look = "hedge"
 
-[node name="Block43" type="Node2D" parent="." unique_id=1155181211]
+[node name="Block43" type="Node2D" parent="." unique_id=452903286]
 position = Vector2(-495, 126)
 script = ExtResource("4_6vue1")
 size = Vector2(243, 28)
 one_way = true
 look = "hedge"
 
-[node name="Block44" type="Node2D" parent="." unique_id=239509992]
+[node name="Block44" type="Node2D" parent="." unique_id=1616609930]
 position = Vector2(-495, -238)
 script = ExtResource("4_6vue1")
 size = Vector2(162, 28)
 one_way = true
 look = "hedge"
 
-[node name="Block45" type="Node2D" parent="." unique_id=704700833]
+[node name="Block45" type="Node2D" parent="." unique_id=2093298892]
 position = Vector2(-306, -406)
 script = ExtResource("4_6vue1")
 size = Vector2(162, 28)
 one_way = true
 look = "hedge"
 
-[node name="Block46" type="Node2D" parent="." unique_id=1742015082]
+[node name="Block46" type="Node2D" parent="." unique_id=1077411730]
 position = Vector2(-117, 546)
 script = ExtResource("4_6vue1")
 size = Vector2(270, 28)
 one_way = true
 look = "hedge"
 
-[node name="Block47" type="Node2D" parent="." unique_id=938333228]
+[node name="Block47" type="Node2D" parent="." unique_id=742639539]
 position = Vector2(1062, 546)
 script = ExtResource("4_6vue1")
 size = Vector2(198, 28)
 one_way = true
 look = "hedge"
 
-[node name="Block48" type="Node2D" parent="." unique_id=1944009140]
+[node name="Block48" type="Node2D" parent="." unique_id=544659254]
 position = Vector2(1287, 350)
 script = ExtResource("4_6vue1")
 size = Vector2(216, 28)
 one_way = true
 look = "hedge"
 
-[node name="Block49" type="Node2D" parent="." unique_id=1047009719]
+[node name="Block49" type="Node2D" parent="." unique_id=2038211471]
 position = Vector2(1125, 154)
 script = ExtResource("4_6vue1")
 size = Vector2(180, 28)
 one_way = true
 look = "hedge"
 
-[node name="Block50" type="Node2D" parent="." unique_id=438838878]
+[node name="Block50" type="Node2D" parent="." unique_id=1571556245]
 position = Vector2(1323, -42)
 script = ExtResource("4_6vue1")
 size = Vector2(180, 28)
 one_way = true
 look = "hedge"
 
-[node name="Block51" type="Node2D" parent="." unique_id=1427257948]
+[node name="Block51" type="Node2D" parent="." unique_id=1821385613]
 position = Vector2(-1602, 686)
 script = ExtResource("4_6vue1")
 size = Vector2(162, 28)
 one_way = true
 look = "hedge"
 
-[node name="Block52" type="Node2D" parent="." unique_id=454776476]
+[node name="Block52" type="Node2D" parent="." unique_id=2010075653]
 position = Vector2(-1602, 504)
 script = ExtResource("4_6vue1")
 size = Vector2(162, 28)
 one_way = true
 look = "hedge"
 
-[node name="Block53" type="Node2D" parent="." unique_id=995682670]
+[node name="Block53" type="Node2D" parent="." unique_id=1431430107]
 position = Vector2(-1602, 322)
 script = ExtResource("4_6vue1")
 size = Vector2(162, 28)
 one_way = true
 look = "hedge"
 
-[node name="Spawn54" type="Node2D" parent="." unique_id=935840078]
+[node name="Spawn54" type="Node2D" parent="." unique_id=1265772567]
 position = Vector2(-972, 742)
 script = ExtResource("5_nddio")
 
-[node name="Spawn55" type="Node2D" parent="." unique_id=1363642479]
+[node name="Spawn55" type="Node2D" parent="." unique_id=515029124]
 position = Vector2(-576, -511)
 script = ExtResource("5_nddio")
 
-[node name="Spawn56" type="Node2D" parent="." unique_id=1671325612]
+[node name="Spawn56" type="Node2D" parent="." unique_id=890932206]
 position = Vector2(864, 329)
 script = ExtResource("5_nddio")
 
-[node name="Spawn57" type="Node2D" parent="." unique_id=525877433]
+[node name="Spawn57" type="Node2D" parent="." unique_id=1903574999]
 position = Vector2(972, 742)
 script = ExtResource("5_nddio")
 
-[node name="Powerup58" type="Node2D" parent="." unique_id=965743268]
+[node name="Powerup58" type="Node2D" parent="." unique_id=122641171]
 position = Vector2(-27, -294)
 script = ExtResource("6_i57ed")
 
-[node name="Powerup59" type="Node2D" parent="." unique_id=1391801580]
+[node name="Powerup59" type="Node2D" parent="." unique_id=788604569]
 position = Vector2(-981, 70)
 script = ExtResource("6_i57ed")
 
-[node name="Powerup60" type="Node2D" parent="." unique_id=317916766]
+[node name="Powerup60" type="Node2D" parent="." unique_id=532101992]
 position = Vector2(612, -602)
 script = ExtResource("6_i57ed")
 
-[node name="Powerup61" type="Node2D" parent="." unique_id=1758144804]
+[node name="Powerup61" type="Node2D" parent="." unique_id=1086653057]
 position = Vector2(18, 686)
 script = ExtResource("6_i57ed")

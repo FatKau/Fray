@@ -664,8 +664,12 @@ func _collide(f: SimFighter) -> void:
 			for b in blocks:
 				if not b.one_way and b.rect.intersects(probe): f.wall = side
 
-## Blocks that stop this fighter. Whoever a hedge has caught can wade through it.
+## Blocks that stop this fighter. Whoever a hedge has caught can wade through it, and whoever is on a slope has nothing
+## to do with what fills it.
 func _solid_to(f: SimFighter) -> Array:
+	for o in arena().get("rounds", []):
+		if o.has("slope") and absf(f.pos.x - o.pos.x) < o.span + 60.0 and f.pos.y + f.half.y < Ground.top_at(o, f.pos.x) + 70.0:
+			return _blocks.filter(func(b): return not b.get("hull", false))
 	return _blocks if f.snag_t == 0 else _blocks.filter(func(b): return not b.get("closes", false))
 
 ## Curved ground: feet follow it, and the steep sides throw you off.
@@ -832,6 +836,9 @@ func _footing(f: SimFighter) -> Vector2:
 		if b.get("hull", false) or b.get("closes", false): continue
 		if b.has("mover") and arena().blocks[b.mover].spikes > 0.0 and arena().blocks[b.mover].spike_side == "top": continue
 		var r: Rect2 = b.rect
+		# Not onto something about to carry you off the map.
+		var ahead: float = arena().blocks[b.mover].move.get("speed", 0.0) * 2.0 if b.has("mover") else 0.0
+		if ahead != 0.0 and not arena().bounds.encloses(Rect2(r.position + Vector2(ahead, -100), Vector2(r.size.x, 100))): continue
 		var inset := minf(f.half.x + 60.0, r.size.x * 0.5)
 		var spots := [clampf(f.pos.x, r.position.x + inset, r.end.x - inset), r.get_center().x, r.position.x + inset, r.end.x - inset]
 		for x in spots: (shaky if b.get("fades", false) or b.get("pulse", -1) >= 0 else steady).append(Vector2(x, r.position.y - f.half.y))
@@ -1112,6 +1119,7 @@ func _shot_round(s: SimShot) -> bool:
 	for o in arena().get("rounds", []):
 		if not o.one_way: all.append([o.pos, o.radius])
 	for p in arena().get("pendulums", []): all.append([Ground.ball_at(p, ground_t), p.radius])
+	for w in arena().get("razors", []): all.append([w.pos, w.radius * 0.8])
 	for o in all:
 		var out: Vector2 = s.pos - o[0]
 		var reach: float = o[1] + s.radius * 0.6
@@ -1334,7 +1342,7 @@ func _step_ground() -> void:
 			if not top_down() and not closes and f.grounded and absf(r.end.y - was.position.y) < 2.0 and r.end.x > was.position.x and r.position.x < was.end.x:
 				f.pos += by
 				carried[f.id] = true
-			elif not now.intersects(r.grow(-1.0)): pass
+			elif not now.intersects(r.grow(-1.0 if closes else -0.01)): pass
 			elif cuts[i] > 0: _hazard(f, Tuning.DROP_HIT)
 			elif closes: _snag(f, now, i)
 			else: _push_out(f, now)
@@ -1356,6 +1364,13 @@ func _step_ground() -> void:
 			var r := f.rect()
 			if f.alive and ball.distance_to(ball.clamp(r.position, r.end)) < p.radius:
 				_hazard(f, Tuning.BALL_HIT, Vector2(way * Tuning.BALL_KNOCK.x, -Tuning.BALL_KNOCK.y))
+
+	for w in a.get("razors", []):
+		for f in fighters:
+			var r := _ducked(f)
+			# The gaps between the blades forgive a brush with the very tips.
+			if f.alive and w.pos.distance_to(w.pos.clamp(r.position, r.end)) < w.radius * 0.95:
+				_hazard(f, Tuning.RAZOR_HIT, (f.pos - w.pos).normalized() * Tuning.RAZOR_KNOCK)
 
 ## Squatting takes the top of you out of harm's way.
 func _ducked(f: SimFighter) -> Rect2:

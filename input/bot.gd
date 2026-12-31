@@ -110,6 +110,8 @@ func frame(sim: Sim) -> SimInput:
 	if f.grounded and f.round_ >= 0 and f.carry != 0.0:
 		# Run against a rolling log to stay put.
 		move.x = clampf(move.x - f.carry / f.stats.speed, -1.0, 1.0)
+	# Not into the blades.
+	if sim.arena().get("razors", []).any(func(w): return w.pos.distance_to(f.pos + Vector2(f.vel.x * 0.3, -200.0)) < w.radius + 50.0): jump = false
 	if _spikes_low(sim, f):
 		move.y = 1.0
 		jump = false

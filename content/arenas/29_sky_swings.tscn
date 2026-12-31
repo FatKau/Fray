@@ -7,16 +7,16 @@
 [ext_resource type="Script" path="res://content/arenas/arena_spawn.gd" id="5_w4wgt"]
 [ext_resource type="Script" path="res://content/arenas/arena_powerup.gd" id="6_6brf1"]
 
-[node name="Arena" type="Node2D" unique_id=1370687113]
+[node name="Arena" type="Node2D" unique_id=815247583]
 script = ExtResource("1_515xb")
 title = "Sky Swings"
 bounds = Rect2(-1500, -800, 3000, 1300)
 safe_start = 1.5
 
-[node name="Scenery1" type="Node2D" parent="." unique_id=1274561120]
+[node name="Scenery1" type="Node2D" parent="." unique_id=111560271]
 script = ExtResource("2_rttd8")
 
-[node name="Mover2" type="Node2D" parent="." unique_id=2055779835]
+[node name="Mover2" type="Node2D" parent="." unique_id=1055830632]
 position = Vector2(-1090, -170)
 script = ExtResource("3_5p73e")
 period = 4.6
@@ -25,7 +25,7 @@ swing = 9.0
 size = Vector2(320, 50)
 look = "plank"
 
-[node name="Mover3" type="Node2D" parent="." unique_id=683552179]
+[node name="Mover3" type="Node2D" parent="." unique_id=932545315]
 position = Vector2(-460, -170)
 script = ExtResource("3_5p73e")
 period = 5.2
@@ -34,7 +34,7 @@ swing = -9.0
 size = Vector2(320, 50)
 look = "plank"
 
-[node name="Mover4" type="Node2D" parent="." unique_id=277262285]
+[node name="Mover4" type="Node2D" parent="." unique_id=295560602]
 position = Vector2(180, -170)
 script = ExtResource("3_5p73e")
 period = 4.9
@@ -43,7 +43,7 @@ swing = 9.0
 size = Vector2(320, 50)
 look = "plank"
 
-[node name="Mover5" type="Node2D" parent="." unique_id=1290270033]
+[node name="Mover5" type="Node2D" parent="." unique_id=1979141461]
 position = Vector2(810, -170)
 script = ExtResource("3_5p73e")
 period = 4.4
@@ -52,7 +52,7 @@ swing = -9.0
 size = Vector2(320, 50)
 look = "plank"
 
-[node name="Mover6" type="Node2D" parent="." unique_id=151060800]
+[node name="Mover6" type="Node2D" parent="." unique_id=1754734227]
 position = Vector2(-755, 25)
 script = ExtResource("3_5p73e")
 period = 5.6
@@ -61,7 +61,7 @@ swing = -10.0
 size = Vector2(280, 50)
 look = "plank"
 
-[node name="Mover7" type="Node2D" parent="." unique_id=672229941]
+[node name="Mover7" type="Node2D" parent="." unique_id=1727869204]
 position = Vector2(-120, 25)
 script = ExtResource("3_5p73e")
 period = 6.2
@@ -69,7 +69,7 @@ rope = 1025.0
 size = Vector2(280, 50)
 look = "plank"
 
-[node name="Mover8" type="Node2D" parent="." unique_id=90510626]
+[node name="Mover8" type="Node2D" parent="." unique_id=1068583754]
 position = Vector2(515, 25)
 script = ExtResource("3_5p73e")
 period = 5.8
@@ -78,52 +78,52 @@ swing = -10.0
 size = Vector2(280, 50)
 look = "plank"
 
-[node name="Block9" type="Node2D" parent="." unique_id=1395009801]
+[node name="Block9" type="Node2D" parent="." unique_id=420249098]
 position = Vector2(-950, 220)
 script = ExtResource("4_kw053")
 size = Vector2(260, 50)
 look = "cloud"
 
-[node name="Block10" type="Node2D" parent="." unique_id=565456279]
+[node name="Block10" type="Node2D" parent="." unique_id=666875307]
 position = Vector2(-160, 220)
 script = ExtResource("4_kw053")
 size = Vector2(260, 50)
 look = "cloud"
 
-[node name="Block11" type="Node2D" parent="." unique_id=746834222]
+[node name="Block11" type="Node2D" parent="." unique_id=862584503]
 position = Vector2(710, 220)
 script = ExtResource("4_kw053")
 size = Vector2(260, 50)
 look = "cloud"
 
-[node name="Spawn12" type="Node2D" parent="." unique_id=380451077]
+[node name="Spawn12" type="Node2D" parent="." unique_id=1345625507]
 position = Vector2(-950, -170)
 script = ExtResource("5_w4wgt")
 
-[node name="Spawn13" type="Node2D" parent="." unique_id=710486361]
+[node name="Spawn13" type="Node2D" parent="." unique_id=789303895]
 position = Vector2(-635, 25)
 script = ExtResource("5_w4wgt")
 
-[node name="Spawn14" type="Node2D" parent="." unique_id=2012133267]
+[node name="Spawn14" type="Node2D" parent="." unique_id=1488145419]
 position = Vector2(635, 25)
 script = ExtResource("5_w4wgt")
 
-[node name="Spawn15" type="Node2D" parent="." unique_id=193290426]
+[node name="Spawn15" type="Node2D" parent="." unique_id=1398536231]
 position = Vector2(950, -170)
 script = ExtResource("5_w4wgt")
 
-[node name="Powerup16" type="Node2D" parent="." unique_id=2031231797]
+[node name="Powerup16" type="Node2D" parent="." unique_id=1941738413]
 position = Vector2(-820, 160)
 script = ExtResource("6_6brf1")
 
-[node name="Powerup17" type="Node2D" parent="." unique_id=368516765]
+[node name="Powerup17" type="Node2D" parent="." unique_id=1211685609]
 position = Vector2(-30, 160)
 script = ExtResource("6_6brf1")
 
-[node name="Powerup18" type="Node2D" parent="." unique_id=235651662]
+[node name="Powerup18" type="Node2D" parent="." unique_id=1053770179]
 position = Vector2(840, 160)
 script = ExtResource("6_6brf1")
 
-[node name="Powerup19" type="Node2D" parent="." unique_id=132713321]
+[node name="Powerup19" type="Node2D" parent="." unique_id=1315356941]
 position = Vector2(20, -330)
 script = ExtResource("6_6brf1")

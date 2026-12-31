@@ -26,7 +26,9 @@ func check(m: Dictionary) -> void:
 	ok(m.spawns.size() >= 4, m.title + " has 4 starts")
 	for s in m.spawns:
 		ok(on_block(m, s), "%s start %s on the ground" % [m.title, s])
-		ok(clear(m, Rect2(s + Vector2(-40, -100), Vector2(80, 99))), "%s start %s has room" % [m.title, s])
+		# On a slope, just the width of a fighter: a wider box would touch the ground uphill.
+		var wide := 30.0 if m.rounds.any(func(r): return r.has("slope")) else 40.0
+		ok(clear(m, Rect2(s + Vector2(-wide, -100), Vector2(wide * 2.0, 99))), "%s start %s has room" % [m.title, s])
 	for s in m.springs: ok(on_block(m, s.pos), "%s spring %s on the ground" % [m.title, s.pos])
 	for p in m.portals:
 		ok(p.to >= 0 and m.portals.filter(func(o): return o.link == p.link).size() == 2, "%s portal %s has one partner" % [m.title, p.link])

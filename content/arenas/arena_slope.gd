@@ -1,12 +1,14 @@
 @tool
 class_name ArenaSlope extends Node2D
-## A sloping deck to walk on, with a hull under it that stops shots. The position is one end; reach is where the other end is.
+## Sloping ground to walk on, solid underneath. The position is one end; reach is where the other end is.
 ## Keep it gentler than 45 degrees.
 @export var reach := Vector2(600, 390):
 	set(v): reach = v; queue_redraw()
 ## How far below the position the hull goes.
 @export var depth := 760.0:
 	set(v): depth = v; queue_redraw()
+@export_enum("ship", "sand") var look := "ship":
+	set(v): look = v; queue_redraw()
 
 func to_ground(at: Vector2) -> Dictionary:
 	return {"pos": at + reach * 0.5, "span": absf(reach.x) * 0.5, "radius": 1.0, "slope": reach.y / reach.x, "one_way": true, "roll": 0.0, "roll_max": 0.0}
@@ -24,6 +26,9 @@ func hull(at: Vector2) -> Array:
 	return out
 
 func _draw() -> void:
+	if look == "sand":
+		_draw_sand()
+		return
 	# The front half of a ship, broken off, its bow in the air.
 	var wood := Color("5a3048")
 	var side := PackedVector2Array([Vector2(-14, -34), reach, reach + Vector2(26, 44), reach + Vector2(-16, 86), reach + Vector2(22, 140), reach + Vector2(4, depth - reach.y),
@@ -39,3 +44,27 @@ func _draw() -> void:
 	draw_polyline(side, Style.CYAN, 4.0)
 	draw_line(Vector2.ZERO, reach, Color("8a4f55"), 20.0)
 	draw_line(Vector2(0, -4), reach + Vector2(0, -4), Style.LIGHT, 8.0)
+
+## One side of a dune: the one rising to the right has the light on it, up to the ridge that winds down from the top.
+func _draw_sand() -> void:
+	var lit := reach.y < 0.0
+	var low := depth + 900.0
+	var top := reach if lit else Vector2.ZERO
+	var foot := Vector2.ZERO if lit else reach
+	draw_colored_polygon(PackedVector2Array([top, foot, Vector2(foot.x, low), Vector2(top.x, low)]), Color("c9895f") if lit else Color("8a4f5c"))
+	for i in range(1, 12):
+		# Ripples blown across it.
+		var wave := PackedVector2Array()
+		for k in 25:
+			var x := lerpf(foot.x, top.x, k / 24.0)
+			var y := lerpf(foot.y, top.y, k / 24.0) + i * 85.0
+			wave.append(Vector2(x, y + sin(k * 0.9 + i * 1.7) * 9.0))
+		draw_polyline(wave, Color("b57552") if lit else Color("7a4355"), 5.0)
+	if lit:
+		var shade := PackedVector2Array([top])
+		for k in 25:
+			var y := k / 24.0
+			shade.append(top + Vector2(-reach.x * 0.3 * y - 70.0 * sin(y * PI * 2.4) - 40.0 * sqrt(y), (low - top.y) * y))
+		shade.append(Vector2(top.x, low))
+		draw_colored_polygon(shade, Color("8a4f5c"))
+	draw_line(foot, top, Color("ffd9a0"), 9.0)

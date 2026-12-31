@@ -26,7 +26,7 @@ class_name Arena extends Node2D
 
 func to_data() -> Dictionary:
 	var d := {"title": title, "bounds": bounds, "blocks": [], "spawns": [], "powerups": [], "springs": [], "portals": [], "crates": [], "ghosts": [], "gravity": gravity, "wind": wind, "restock": restock,
-		"rounds": [], "pendulums": [], "cannons": [], "slippery": slippery, "loose_items": loose_items, "top_down": top_down, "safe_start": safe_start, "shifting": false}
+		"rounds": [], "pendulums": [], "cannons": [], "razors": [], "slippery": slippery, "loose_items": loose_items, "top_down": top_down, "safe_start": safe_start, "shifting": false}
 	var hulls := []
 	for n in find_children("*", "Node2D", true, false):
 		var at: Vector2 = _offset(n)
@@ -43,6 +43,7 @@ func to_data() -> Dictionary:
 			d.rounds.append(n.to_ground(at))
 			hulls.append_array(n.hull(at))
 		elif n is ArenaPendulum: d.pendulums.append(n.to_data(at))
+		elif n is ArenaRazor: d.razors.append({"pos": at, "radius": n.radius})
 		elif n is ArenaCannon: d.cannons.append({"pos": at, "every": n.every, "on": -1})
 		elif n is ArenaSpawn: d.spawns.append(at)
 		elif n is ArenaPowerup: d.powerups.append(at)

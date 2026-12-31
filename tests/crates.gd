@@ -61,13 +61,13 @@ func watch(s: Sim, ticks: int, name: String, busy := Callable()) -> void:
 			# Falling tops out near 1450 px a second, and a swing adds some more.
 			if was.has(c.id) and c.gone == 0: ok(middle(c).distance_to(was[c.id]) < 48.0, "%s: a block jumped" % name)
 			if c.tip > 0 or c.hung or c.gone > 0: continue
-			for b in s.arena().blocks:
+			for b in s._fixed:
 				if b.one_way: continue
 				var cut: Rect2 = c.rect().intersection(b.rect)
 				ok(minf(cut.size.x, cut.size.y) < 6.0 or s.fades[s.arena().blocks.find(b)] > Tuning.FADE_WARN, "%s: a block sank into a wall" % name)
 		for f in s.fighters:
 			if not f.alive: continue
-			for b in s.arena().blocks:
+			for b in s._fixed:
 				if b.one_way or s.fades[s.arena().blocks.find(b)] > 0: continue
 				var cut: Rect2 = f.rect().intersection(b.rect)
 				ok(minf(cut.size.x, cut.size.y) < 8.0, "%s: a fighter was pushed into a wall" % name)
