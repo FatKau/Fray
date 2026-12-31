@@ -6,6 +6,17 @@ func ok(c: bool, what: String) -> void:
 		fails += 1
 		printerr("FAIL: ", what)
 
+## The preview adds nothing until it is put down, and the piece lands exactly where the preview was.
+func shown_then_placed(e: LevelEditor, k: String) -> void:
+	var had := e.map.get_child_count()
+	e.start_placing(k)
+	ok(e._ghost != null and e.map.get_child_count() == had, "%s is shown before it is added" % k)
+	e._ghost.aim(Vector2(123, -77))
+	var seen := e._ghost.parts.map(func(n): return n.position)
+	e.place(Vector2(123, -77))
+	var added := e.map.get_children().slice(had).map(func(n): return n.position)
+	ok(e.placing == "" and e._ghost == null and added == seen, "%s lands where it was shown" % k)
+
 func _init() -> void: run.call_deferred()
 
 func run() -> void:
@@ -25,6 +36,17 @@ func run() -> void:
 	var before := e.map.get_child_count()
 	for k in LevelEditor.PIECES: e.add_piece(k)
 	ok(e.map.get_child_count() == before + LevelEditor.PIECES.size() + 1, "every piece can be added")
+	for k in LevelEditor.PIECES:
+		shown_then_placed(e, k)
+	e.start_placing("Solid")
+	var had := e.map.get_child_count()
+	e.stop_placing()
+	ok(e._ghost == null and e.map.get_child_count() == had, "a piece can be let go without adding it")
+	e.pad._add_menu()
+	for i in LevelEditor.PIECES.size():
+		ok(e.pad.menu._side.get_children().any(func(c): return c is PiecePicture and not c.is_queued_for_deletion()), "the controller list shows a picture of %s" % LevelEditor.PIECES[i])
+		e.pad.menu.nav(0, 1, false, false)
+	e.pad.close_menu()
 	e.add_piece("Hanging block")
 	var n := e.picked
 	n.position = Vector2(100, -300)

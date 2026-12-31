@@ -1,6 +1,6 @@
 class_name LevelEditor extends Node
 ## Change the maps with the mouse. F2 opens it from the garden, or from a paused match on that match's map.
-## Drag a piece to move it, drag an edge to resize it. PadEditor does the same with a controller. New levels are kept in
+## Choose a piece under ADD and it follows the mouse until you click. Drag a piece to move it, drag an edge to resize it. PadEditor does the same with a controller. New levels are kept in
 ## user://levels, apart from the game. Saving one of the game's own maps writes its own .tscn file; the first save
 ## keeps a copy of the original in user://level_originals, which "Restore original" brings back.
 signal play(data: Dictionary)
@@ -13,6 +13,8 @@ var path := ""
 var map: Arena
 var picked: Node2D
 var dirty := false
+var placing := ""                # the piece about to be added, which follows the mouse
+var _ghost: PiecePreview
 var _world := Node2D.new()
 var _back := Node2D.new()
 var _marks := Node2D.new()
@@ -52,6 +54,7 @@ func _ready() -> void:
 
 ## The mouse panel makes way while a controller is in use.
 func pad_mode(on: bool) -> void:
+	if on: stop_placing()
 	_frame.visible = not on
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if on else Input.MOUSE_MODE_VISIBLE
 
@@ -91,6 +94,7 @@ func resume(file: String, scene: PackedScene, unsaved: bool) -> void:
 	_check()
 
 func _show(a: Arena) -> void:
+	stop_placing()
 	if map != null: map.free()
 	map = a
 	picked = null
@@ -216,20 +220,20 @@ func _touch() -> void:
 	_sure = ""
 	_check()
 
-func _block(size: Vector2, one_way := false) -> ArenaBlock:
+static func _block(size: Vector2, one_way := false) -> ArenaBlock:
 	var b := ArenaBlock.new()
 	b.size = size
 	b.one_way = one_way
 	return b
 
-func _crate(size: Vector2, hung := false) -> ArenaCrate:
+static func _crate(size: Vector2, hung := false) -> ArenaCrate:
 	var c := ArenaCrate.new()
 	c.size = size
 	c.hung = hung
 	return c
 
-func add_piece(kind: String, where = null) -> void:
-	_remember()
+## The nodes a new piece is made of, placed around the point it is put down at.
+static func make_piece(kind: String, link := "a") -> Array[Node2D]:
 	var n: Node2D
 	match kind:
 		"Solid": n = _block(Vector2(300, 60))
@@ -252,21 +256,62 @@ func add_piece(kind: String, where = null) -> void:
 		"Hanging block": n = _crate(Vector2(200, 60), true)
 		"Spring": n = ArenaSpring.new()
 		"Portal pair":
-			var used := map.get_children().filter(func(c): return c is ArenaPortal).map(func(c): return c.link)
-			var link := "a"
-			while link in used: link = char(link.unicode_at(0) + 1)
+			var both: Array[Node2D] = []
 			for x in [-200, 200]:
 				n = ArenaPortal.new()
 				n.link = link
-				_put(n, _snap((_cam.position if where == null else where) + Vector2(x, 0)))
-			_select(n)
-			_touch()
-			return
+				n.position.x = x
+				both.append(n)
+			return both
 		"Power-up": n = ArenaPowerup.new()
 		_: n = ArenaSpawn.new()
-	_put(n, _snap((_cam.position - Vector2(300, 0) if where == null else where) - _box(n).size * 0.5))
-	_select(n)
+	n.position = -_box(n).get_center()
+	return [n]
+
+func next_link() -> String:
+	var used := map.get_children().filter(func(c): return c is ArenaPortal).map(func(c): return c.link)
+	var link := "a"
+	while link in used: link = char(link.unicode_at(0) + 1)
+	return link
+
+func add_piece(kind: String, where = null) -> void:
+	_remember()
+	var at: Vector2 = _cam.position - Vector2(300, 0) if where == null else where
+	var parts := make_piece(kind, next_link())
+	for n in parts: _put(n, _snap(at + n.position))
+	_select(parts.back())
 	_touch()
+
+## Shows the piece under the mouse. A click puts it down there.
+func start_placing(kind: String) -> void:
+	stop_placing()
+	_select(null)
+	placing = kind
+	_ghost = PiecePreview.new(kind, map, next_link())
+	_ghost.outline = true
+	_ghost.modulate.a = 0.7
+	_ghost.z_index = 21
+	_world.add_child(_ghost)
+	_aim_ghost()
+	_status.text = "%s: click the map to put it down. Right-click or Esc cancels." % kind
+
+func stop_placing() -> void:
+	if placing == "": return
+	placing = ""
+	_ghost.queue_free()
+	_ghost = null
+	if map != null: _check()
+
+func place(at: Vector2) -> void:
+	var kind := placing
+	stop_placing()
+	add_piece(kind, at)
+
+func _over_panel() -> bool: return _frame.visible and _frame.get_global_rect().has_point(_frame.get_global_mouse_position())
+
+func _aim_ghost() -> void:
+	_ghost.visible = not _over_panel()
+	_ghost.aim(_mouse())
 
 func _put(n: Node2D, at: Vector2) -> void:
 	n.position = at
@@ -297,7 +342,7 @@ func copy_piece(mirrored := false) -> void:
 static func _snap(v: Vector2) -> Vector2: return v.snapped(Vector2(10, 10))
 
 ## A piece's outline on the map.
-func _box(n: Node2D) -> Rect2:
+static func _box(n: Node2D) -> Rect2:
 	if "size" in n: return Rect2(n.position, n.size)
 	if n is ArenaSpawn: return Rect2(n.position - Vector2(30, 72), Vector2(60, 72))
 	if n is ArenaSpring: return Rect2(n.position - Vector2(48, 34), Vector2(96, 34))
@@ -348,11 +393,13 @@ func _unhandled_input(ev: InputEvent) -> void:
 	if map == null: return
 	if ev is InputEventMouseButton:
 		if ev.button_index == MOUSE_BUTTON_LEFT:
-			if ev.pressed: _press(_mouse())
+			if ev.pressed and placing != "": place(_mouse())
+			elif ev.pressed: _press(_mouse())
 			elif _dragging:
 				_dragging = false
 				_refresh_props()
 				_touch()
+		elif ev.pressed and ev.button_index == MOUSE_BUTTON_RIGHT and placing != "": stop_placing()
 		elif ev.button_index in [MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]: _panning = ev.pressed
 		elif ev.pressed and ev.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			# Zoom about the mouse.
@@ -371,7 +418,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 		elif ev.keycode in [KEY_DELETE, KEY_BACKSPACE]: delete_piece()
 		elif ev.keycode == KEY_F5: _test()
 		elif ev.keycode == KEY_ESCAPE:
-			if picked != null: _select(null)
+			if placing != "": stop_placing()
+			elif picked != null: _select(null)
 			else: _sure_of("close", closed.emit)
 		elif step.has(ev.keycode) and picked != null:
 			if not ev.echo: _remember()
@@ -401,6 +449,7 @@ func _select(n: Node2D) -> void:
 func _process(_dt: float) -> void:
 	_back.queue_redraw()
 	_marks.queue_redraw()
+	if _ghost != null: _aim_ghost()
 
 func _draw_back() -> void:
 	if map == null: return
@@ -409,27 +458,29 @@ func _draw_back() -> void:
 	for x in range(int(map.bounds.position.x), int(map.bounds.end.x) + 1, 100): _back.draw_line(Vector2(x, map.bounds.position.y), Vector2(x, map.bounds.end.y), Color(1, 1, 1, 0.12 if x == 0 else 0.035), 2.0)
 	for y in range(int(map.bounds.position.y), int(map.bounds.end.y) + 1, 100): _back.draw_line(Vector2(map.bounds.position.x, y), Vector2(map.bounds.end.x, y), Color(1, 1, 1, 0.035), 2.0)
 
+## What the game only draws in a match, or not at all: loose blocks, starts and power-ups.
+static func mark(on: CanvasItem, n: Node2D, line := 5.0) -> void:
+	var r := _box(n)
+	if n is ArenaCrate:
+		if n.hung:
+			var peg := r.get_center() - Vector2(0, SimCrate.peg_height(r.size))
+			for x in [r.position.x + 8.0, r.end.x - 8.0]: on.draw_line(Vector2(x, r.position.y), peg, Color(Style.GOLD, 0.5), 3.0)
+			on.draw_rect(Rect2(peg - SimCrate.PEG * 0.5, SimCrate.PEG), Style.PINK)
+		on.draw_rect(r, Style.ROCK)
+		on.draw_rect(r.grow(-line * 0.5), Style.GOLD, false, line)
+		on.draw_line(r.position, r.end, Color(Style.GOLD, 0.5), 3.0)
+	elif n is ArenaSpawn:
+		on.draw_rect(r, Color(0.4, 1.0, 0.5, 0.25))
+		on.draw_rect(r, Color(0.4, 1.0, 0.5), false, 4.0)
+		on.draw_string(ThemeDB.fallback_font, r.position + Vector2(-20, -8), "Start", HORIZONTAL_ALIGNMENT_CENTER, 100, 24, Color(0.6, 1.0, 0.7))
+	elif n is ArenaPowerup:
+		on.draw_circle(n.position, 24.0, Color(Style.PINK, 0.35))
+		on.draw_arc(n.position, 24.0, 0, TAU, 24, Style.PINK, 4.0)
+
 func _draw_marks() -> void:
 	if map == null: return
-	var font := ThemeDB.fallback_font
 	for n in map.get_children():
-		if not n is Node2D: continue
-		var r := _box(n)
-		if n is ArenaCrate:
-			if n.hung:
-				var peg := r.get_center() - Vector2(0, SimCrate.peg_height(r.size))
-				for x in [r.position.x + 8.0, r.end.x - 8.0]: _marks.draw_line(Vector2(x, r.position.y), peg, Color(Style.GOLD, 0.5), 3.0)
-				_marks.draw_rect(Rect2(peg - SimCrate.PEG * 0.5, SimCrate.PEG), Style.PINK)
-			_marks.draw_rect(r, Style.ROCK)
-			_marks.draw_rect(r.grow(-2.5), Style.GOLD, false, 5.0)
-			_marks.draw_line(r.position, r.end, Color(Style.GOLD, 0.5), 3.0)
-		elif n is ArenaSpawn:
-			_marks.draw_rect(r, Color(0.4, 1.0, 0.5, 0.25))
-			_marks.draw_rect(r, Color(0.4, 1.0, 0.5), false, 4.0)
-			_marks.draw_string(font, r.position + Vector2(-20, -8), "Start", HORIZONTAL_ALIGNMENT_CENTER, 100, 24, Color(0.6, 1.0, 0.7))
-		elif n is ArenaPowerup:
-			_marks.draw_circle(n.position, 24.0, Color(Style.PINK, 0.35))
-			_marks.draw_arc(n.position, 24.0, 0, TAU, 24, Style.PINK, 4.0)
+		if n is Node2D: mark(_marks, n)
 	if picked == null: return
 	var box := _box(picked)
 	_marks.draw_rect(box.grow(4.0), Color.WHITE, false, 3.0 / _cam.zoom.x)
@@ -451,6 +502,28 @@ func _button(text: String, act: Callable, on: Node) -> Button:
 	b.pressed.connect(act)
 	on.add_child(b)
 	return b
+
+## A button with a picture of its piece. Click it and then the map, or drag the piece straight onto the map.
+func _piece_button(kind: String, on: Node) -> void:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.custom_minimum_size.y = 58
+	b.button_down.connect(start_placing.bind(kind))
+	b.button_up.connect(func(): if placing != "" and not _over_panel(): place(_mouse()))
+	on.add_child(b)
+	var v := VBoxContainer.new()
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 3)
+	b.add_child(v)
+	var pic := PiecePicture.new(kind, Vector2(0, 28))
+	pic.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(pic)
+	var l := Label.new()
+	l.text = kind
+	l.add_theme_font_size_override("font_size", 13)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(l)
 
 func _row(on: Node) -> HBoxContainer:
 	var h := HBoxContainer.new()
@@ -523,9 +596,9 @@ func _build_panel() -> void:
 			_touch(), v)
 	_heading("ADD", v)
 	var grid := GridContainer.new()
-	grid.columns = 2
+	grid.columns = 3
 	v.add_child(grid)
-	for p in PIECES: _button(p, add_piece.bind(p), grid)
+	for p in PIECES: _piece_button(p, grid)
 	_heading("SELECTED", v)
 	v.add_child(_props)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -534,7 +607,7 @@ func _build_panel() -> void:
 	var help := Label.new()
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	help.modulate.a = 0.7
-	help.text = "Drag to move, drag an edge to resize. Wheel zooms, right-drag pans. Arrows nudge. Ctrl+D copies, Delete removes, Ctrl+Z undoes, Ctrl+S saves, F5 plays, Esc leaves."
+	help.text = "Click a piece above, then the map to add it. Drag to move, drag an edge to resize. Wheel zooms, right-drag pans. Arrows nudge. Ctrl+D copies, Delete removes, Ctrl+Z undoes, Ctrl+S saves, F5 plays, Esc leaves."
 	v.add_child(help)
 	_button("Close editor", func(): _sure_of("close", closed.emit), v)
 

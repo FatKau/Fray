@@ -1,12 +1,15 @@
 class_name PadMenu extends PanelContainer
 ## A plain list to go through with a stick or keys: up and down choose, left and right change a value, jump accepts.
-## rows: {"text": String, "value": Callable -> String, "turn": Callable(step), "ok": Callable, "head": true for a heading}.
+## rows: {"text": String, "value": Callable -> String, "turn": Callable(step), "ok": Callable, "head": true for a heading,
+## "picture": Callable -> Control, shown beside the list while the row is chosen}.
 signal back
 const SHOWN := 13
 var title := ""
 var rows: Array = []
 var at := 0
 var _text := RichTextLabel.new()
+var _side := CenterContainer.new()
+var _shown := -1               # the row whose picture is up
 
 func _init(title_: String, rows_: Array) -> void:
 	title = title_
@@ -20,7 +23,15 @@ func _ready() -> void:
 	_text.bbcode_enabled = true
 	_text.fit_content = true
 	_text.mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(_text)
+	_text.size_flags_horizontal = SIZE_EXPAND_FILL
+	_side.mouse_filter = MOUSE_FILTER_IGNORE
+	var h := HBoxContainer.new()
+	h.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(h)
+	h.add_child(_text)
+	h.add_child(_side)
+	if rows.any(func(r): return r.has("picture")): custom_minimum_size.x = 1400
+	else: _side.hide()
 	refresh()
 
 func nav(dx: int, dy: int, ok: bool, no: bool) -> void:
@@ -38,6 +49,10 @@ func nav(dx: int, dy: int, ok: bool, no: bool) -> void:
 	if is_inside_tree(): refresh()
 
 func refresh() -> void:
+	if _shown != at:
+		_shown = at
+		for c in _side.get_children(): c.queue_free()
+		if rows[at].has("picture"): _side.add_child(rows[at].picture.call())
 	var lines := ["[font_size=38]%s[/font_size]" % title, ""]
 	var from := clampi(at - SHOWN / 2, 0, maxi(0, rows.size() - SHOWN))
 	if from > 0: lines.append("[color=#cdbad6]...[/color]")
