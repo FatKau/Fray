@@ -38,5 +38,8 @@ static func peg_height(size: Vector2) -> float: return size.y * 0.5 + clampf(siz
 ## Heavier blocks are harder to shove.
 func mass() -> float: return 0.7 if kind == "chair" else maxf(1.0, half.x * half.y / 900.0)      # on wheels
 
+## How hard it hits people: a phone on the head is no sofa.
+func heft() -> float: return 1.0 if kind == "" else clampf(mass() / 2.0, 0.35, 1.0)
+
 ## Twice as tall as wide: it can be toppled.
 func tall() -> bool: return half.y >= half.x * 2.0

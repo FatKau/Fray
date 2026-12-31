@@ -625,6 +625,7 @@ func _move_ground(k: float) -> void:
 func _new_crate(c: SimCrate) -> CrateView:
 	var n := CrateView.new()
 	n.crate = c
+	n.roof = sim.arena().bounds.position.y
 	return n
 
 ## Ninja stars, rocks, coins and bubbles, each rimmed in its owner's colour.

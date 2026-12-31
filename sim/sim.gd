@@ -645,7 +645,10 @@ func _collide(f: SimFighter) -> void:
 			f.carry = b.get("belt", 0.0)
 			f.grounded = true
 		else:
-			f.pos.y = b.rect.end.y + f.half.y
+			var under: float = b.rect.end.y + f.half.y
+			# A loose block on your head never presses you into the floor: it pushes you out sideways instead.
+			if b.has("crate") and _fixed.any(func(w): return not w.one_way and w.rect.intersects(Rect2(Vector2(f.pos.x, under) - f.half, f.half * 2.0).grow(-0.1))): continue
+			f.pos.y = under
 		f.vel.y = 0.0
 	_collide_rounds(f, Vector2(old_x, old_bottom), was_grounded)
 	if hill < INF:
@@ -1710,7 +1713,7 @@ func _step_crate(c: SimCrate) -> void:
 		var speed := 0.0
 		if moving.y > 0.0 and into.y > 0.0: speed = moving.y
 		if signf(moving.x) == signf(into.x): speed = maxf(speed, absf(moving.x))
-		if speed > Tuning.CRATE_HURT_SPEED: _hurt(f, minf(Tuning.CRATE_HURT_MAX, speed * Tuning.CRATE_HURT), -1, "crush")
+		if speed > Tuning.CRATE_HURT_SPEED: _hurt(f, minf(Tuning.CRATE_HURT_MAX, speed * Tuning.CRATE_HURT) * c.heft(), -1, "crush")
 		_push_clear(f, c)
 
 ## Moves a fighter out of a block: to the nearer side, the other side or on top, wherever there is room.

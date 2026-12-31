@@ -3,7 +3,7 @@ extends SceneTree
 ## godot --headless --path . -s tests/maps.gd -- 0 2   (map numbers, all if left out)
 var fails := 0
 ## Drawn open: from the start everyone can be shot at, and all alike.
-const OPEN := ["Log Roll", "Sky Swings", "Pendulum Works", "Storm Clouds", "Asteroid Belt", "Broken Ship", "Spike Line", "Razor Dune", "Coral Reef"]
+const OPEN := ["Log Roll", "Sky Swings", "Pendulum Works", "Storm Clouds", "Asteroid Belt", "Broken Ship", "Spike Line", "Razor Dune", "Coral Reef", "Office Hours"]
 
 func ok(c: bool, what: String) -> void:
 	if not c:

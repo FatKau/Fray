@@ -6,6 +6,7 @@ const DUSK := Color("6a2fb0")
 const GLASS := Color("1d0f45")
 const SHADOW := Color("8f7bd0")
 var crate: SimCrate
+var roof := -INF                  # how high the cord of a hanging lamp goes
 var _drawn := []
 var _t := 0.0
 
@@ -48,7 +49,7 @@ func _draw() -> void:
 func _item(base: Transform2D) -> void:
 	if crate.hung:
 		# One cord up to the ceiling, and the small block that lets go when it is shot.
-		draw_line(Vector2(0, -crate.half.y), Vector2(0, -crate.half.y - 900.0), Style.GOLD, 5.0)
+		draw_line(Vector2(0, -crate.half.y), Vector2(0, maxf(roof - crate.pos.y, -crate.half.y - 900.0)), Style.GOLD, 5.0)
 		var r := Rect2(crate.peg - SimCrate.PEG * 0.5, SimCrate.PEG)
 		draw_rect(r, GLASS)
 		draw_rect(r, Style.GOLD, false, 4.0)
@@ -60,7 +61,7 @@ func _item(base: Transform2D) -> void:
 	ItemArt.draw(self, crate.kind, h, _t, crate.hung)
 	var full: float = ArenaItem.KINDS[crate.kind][1]
 	if crate.hp < full: ItemArt.cracks(self, h, 1.0 - crate.hp / full)
-	draw_rect(Rect2(-h, h * 2.0).grow(1.0), Color(Style.GOLD, 0.35), false, 2.0)
+	draw_rect(Rect2(-h, h * 2.0).grow(1.0), Color(Style.GOLD, 0.2), false, 2.0)
 
 ## Two cables from its corners meet at the small block it hangs from: one shot there and it falls.
 func _cables(h: Vector2) -> void:

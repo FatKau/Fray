@@ -249,9 +249,12 @@ func _draw_coral() -> void:
 	draw_rect(Rect2(0, 0, size.x, 9), Style.LIGHT)
 	draw_line(Vector2(0, 11), Vector2(size.x, 11), Style.CYAN, 4.0)
 
+## Carpet tiles, with the bare slab under them.
 func _draw_carpet() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color("3a2f66"))
-	for i in int(size.x / 80.0): if i % 2: draw_rect(Rect2(i * 80.0, 14, 80, size.y - 14), Color("443876"))
+	draw_rect(Rect2(Vector2.ZERO, size), Color("2a2150"))
+	draw_rect(Rect2(0, 0, size.x, minf(size.y, 110.0)), Color("3a2f66"))
+	for i in int(size.x / 80.0): if i % 2: draw_rect(Rect2(i * 80.0, 14, 80, minf(size.y, 110.0) - 14), Color("443876"))
+	if size.y > 110.0: draw_rect(Rect2(0, 110, size.x, 6), Color("54458a"))
 	draw_rect(Rect2(0, 0, size.x, 9), Style.LIGHT)
 	draw_rect(Rect2(0, 9, size.x, 5), Style.CYAN)
 
