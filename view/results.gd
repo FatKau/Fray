@@ -45,8 +45,29 @@ func setup(sim: Sim, names: Array, colours: Array, sources_: Array, ranked: bool
 	if not soon.is_empty():
 		s += "\n[font_size=24][color=#7df9ff]Next outfits:  %s[/color][/font_size]" % "     ".join(soon.map(func(o):
 			return "%s, %s (%d/%d)" % [Achievements.skins()[o[0]].name, Achievements.skins()[o[0]].how.to_lower(), int(o[1]), int(o[2])]))
+	if ranked: _graphs(d, table, names, colours, change, t)
 	t.text = s + "\n\n[color=#cdbad6]%s to go back to the lobby[/color][/center]" % Prompts.btn("jump")
 	add_child(t)
+
+## Along the bottom, each player's Elo with this match at the end of it.
+func _graphs(d: Dictionary, table: Array, names: Array, colours: Array, change: Dictionary, over: Control) -> void:
+	const W := 420.0
+	const H := 220.0
+	over.offset_bottom = -H - 40.0
+	var row := Control.new()
+	row.mouse_filter = MOUSE_FILTER_IGNORE
+	row.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
+	row.offset_top = -H - 30.0
+	add_child(row)
+	row.draw.connect(func():
+		var x := (row.size.x - table.size() * (W + 20.0) + 20.0) * 0.5
+		for r in table:
+			var n: String = names[r.id]
+			var box := Rect2(x, 0, W, H)
+			Chart.panel(row, box, n, "%d to %d" % [roundi(d[n].elo - change[n]), roundi(d[n].elo)])
+			Chart.lines(row, Rect2(box.position + Vector2(66, 60), box.size - Vector2(160, 82)),
+				[{"values": d[n].log.slice(-21).map(func(e): return e[1]), "colour": colours[r.id], "name": "%+d" % roundi(change[n])}], 16)
+			x += W + 20.0)
 
 func _process(dt: float) -> void:
 	_age += dt

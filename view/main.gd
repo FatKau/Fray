@@ -26,14 +26,16 @@ func _ready() -> void:
 	Hdr.fit(load(Content.asset("res://content/ui/theme.tres")))
 	open_lobby()
 
-func open_lobby(from_lair := false) -> void:
+## back_from: the venue to come out of, or "" for the usual start.
+func open_lobby(back_from := "") -> void:
 	_clear()
 	_below = false
 	lobby = Hub.new() if use_garden and not _classic else Lobby.new()
 	if lobby is Hub:
 		lobby.home = self
-		lobby.from_lair = from_lair
+		lobby.back_from = back_from
 		lobby.lair.connect(func(): open_lair.call_deferred())
+		lobby.hall.connect(func(): open_hall.call_deferred())
 		lobby.classic.connect(func():
 			_classic = true
 			open_lobby.call_deferred())
@@ -63,10 +65,25 @@ func open_lair(at_desk := false) -> void:
 	l.leave.connect(func():
 		l.set_process(false)
 		remember_seats()
-		open_lobby.call_deferred(true), CONNECT_ONE_SHOT)
+		open_lobby.call_deferred("lair"), CONNECT_ONE_SHOT)
 	l.build.connect(func(path, title):
 		l.set_process(false)
 		edit_level.call_deferred(path, title), CONNECT_ONE_SHOT)
+
+## Into the observatory, where the ratings and statistics are.
+func open_hall() -> void:
+	remember_seats()
+	_clear()
+	var h := Hall.new()
+	lobby = h
+	h.home = self
+	h.slots = _saved[0]
+	h.opts = _saved[1]
+	_ui.add_child(h)
+	h.leave.connect(func():
+		h.set_process(false)
+		remember_seats()
+		open_lobby.call_deferred("hall"), CONNECT_ONE_SHOT)
 
 func remember_seats() -> void:
 	lobby.remember()
@@ -304,7 +321,7 @@ func _notice(text: String) -> void:
 ## The screen effects glow and fringe small text, so they rest while upgrades are being read.
 func _process(_dt: float) -> void:
 	if _post != null:
-		_post.visible = not (is_instance_valid(match_view) and match_view.sim.phase == Sim.Phase.PICK) and editor == null
+		_post.visible = not (is_instance_valid(match_view) and match_view.sim.phase == Sim.Phase.PICK) and editor == null and not (lobby is Hall and lobby.reading())
 
 # --- Level editor ------------------------------------------------------------
 

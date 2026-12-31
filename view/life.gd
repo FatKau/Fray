@@ -12,11 +12,11 @@ func _init() -> void:
 	_sky.draw.connect(_draw_sky)
 	add_child(_sky)
 	# Tufts in loose groups along the paving, clear of the pool and the stairs.
-	for n in 46:
+	for n in 53:
 		var x := -1470.0 + n * 114.0 + Ruins.pick(n, 3.0) * 80.0
-		if x > -1330.0 and x < -330.0 or x > 610.0 and x < 910.0 or x > 2800.0 and x < 3080.0 or x > 3780.0: continue
+		if x > -1330.0 and x < -330.0 or x > 610.0 and x < 910.0 or x > 3540.0 and x < 3820.0 or x > 4520.0: continue
 		if Ruins.pick(n, 9.0) < 0.35: continue
-		for k in 1 + int(Ruins.pick(n, 4.0) * 3.0): _grass.append([x + k * 13.0, Ruins.LOW if x > 880.0 and x < 2860.0 else Ruins.HIGH, n * 3.0 + k])
+		for k in 1 + int(Ruins.pick(n, 4.0) * 3.0): _grass.append([x + k * 13.0, Ruins.LOW if x > 880.0 and x < 3600.0 else Ruins.HIGH, n * 3.0 + k])
 
 func _process(dt: float) -> void:
 	_t += dt
