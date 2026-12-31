@@ -37,6 +37,7 @@ func _dots(at: Vector2, r: float, c: Color, spin: float, size_ := 8.0) -> void:
 
 func _draw() -> void:
 	if sim == null: return
+	self_modulate = Hdr.glow(0.6)
 	var t := Time.get_ticks_msec() / 1000.0
 	for z in sim.zones:
 		if z.kind == "toxic": continue      # a ToxicCloud draws it

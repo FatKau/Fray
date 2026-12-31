@@ -570,7 +570,7 @@ func _process(dt: float) -> void:
 
 func _draw_balls() -> void:
 	for b in sim.balls:
-		_shot_iron.draw_circle(b[0], 25.0, Style.GOLD)
+		_shot_iron.draw_circle(b[0], 25.0, Hdr.beam(Style.GOLD, 0.8))
 		_shot_iron.draw_circle(b[0], 20.0, Style.INK)
 		_shot_iron.draw_circle(b[0] + Vector2(-6, -7), 5.0, Style.LIGHT)
 

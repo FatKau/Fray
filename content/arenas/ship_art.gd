@@ -92,7 +92,7 @@ static func stern(b: ArenaBlock) -> void:
 		var at := Vector2(360 + i * 220.0, -170)
 		if absf(at.x - 700.0) < 60.0: continue
 		# Moonlight comes in at the ports and falls across the room.
-		poly(b, [at + Vector2(-24, -20), at + Vector2(24, 20), at + Vector2(-50, 168), at + Vector2(-140, 168)], Color(0.6, 0.7, 1.0, 0.07))
+		poly(b, [at + Vector2(-24, -20), at + Vector2(24, 20), at + Vector2(-50, 168), at + Vector2(-140, 168)], Hdr.wash(Color(0.6, 0.7, 1.0, 0.07)))
 		_porthole(b, at, 30.0, MOON)
 	for at in [430.0, 1040.0, 1560.0, 2130.0]: _lantern(b, Vector2(at, MAIN + 36), 40.0)
 	b.draw_rect(Rect2(CABIN + 6, HIGH + 30, s.x - CABIN - 30, MAIN - HIGH - 30), Color("3d2140"))
@@ -168,7 +168,7 @@ static func _porthole(b: CanvasItem, at: Vector2, r: float, glass: Color) -> voi
 ## Hangs this far below a beam, in a pool of warm light.
 static func _lantern(b: CanvasItem, from: Vector2, down: float) -> void:
 	var at := from + Vector2(0, down + 14)
-	for i in 4: b.draw_circle(at, 150.0 - i * 34.0, Color(LAMP, 0.05))
+	for i in 4: b.draw_circle(at, 150.0 - i * 34.0, Hdr.wash(Color(LAMP, 0.05)))
 	b.draw_line(from, at - Vector2(0, 14), Style.INK, 4.0)
 	b.draw_rect(Rect2(at - Vector2(13, 15), Vector2(26, 32)), Style.INK)
 	b.draw_rect(Rect2(at - Vector2(8, 10), Vector2(16, 22)), LAMP)
@@ -229,6 +229,6 @@ static func cargo(on: CrateView, c: SimCrate) -> void:
 	on.draw_circle(Vector2(0, 9), 5.0, Style.LIGHT)
 	if c.fuse > 0:
 		var k := 1.0 - c.fuse / float(Powder.FUSE)
-		on.draw_circle(Vector2.ZERO, h.y, Color(Style.LIGHT, 0.5 * k) if c.fuse / 4 % 2 else Color(Style.PINK, 0.4))
-		on.draw_circle(Vector2(0, -h.y - 10 + 12 * k), 8.0 + 5.0 * float(c.fuse % 3), Style.GOLD)
-		on.draw_arc(Vector2.ZERO, lerpf(Powder.BLAST, 60.0, k), 0, TAU, 40, Color(Style.PINK, 0.5), 4.0)
+		on.draw_circle(Vector2.ZERO, h.y, Hdr.beam(Color(Style.LIGHT, 0.5 * k) if c.fuse / 4 % 2 else Color(Style.PINK, 0.4)))
+		on.draw_circle(Vector2(0, -h.y - 10 + 12 * k), 8.0 + 5.0 * float(c.fuse % 3), Hdr.beam(Style.GOLD))
+		on.draw_arc(Vector2.ZERO, lerpf(Powder.BLAST, 60.0, k), 0, TAU, 40, Hdr.beam(Color(Style.PINK, 0.5), 0.8), 4.0)

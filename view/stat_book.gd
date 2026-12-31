@@ -67,7 +67,7 @@ static func clock(seconds: float) -> String:
 	return "%dh %dm" % [m / 60, m % 60] if m >= 60 else "%dm" % m
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color("0c0620fc"))
+	draw_rect(Rect2(Vector2.ZERO, size), Hdr.veil(Color("0c0620fc")))
 	draw_set_transform(_corner())
 	Chart.text(self, "HALL OF RECORDS", Vector2(60, 84), 40)
 	if names.is_empty():

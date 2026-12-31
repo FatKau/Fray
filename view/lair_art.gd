@@ -47,7 +47,7 @@ func _tubes() -> void:
 		if i == 2 and int(_t * 9.0) % 47 in [0, 2]: on = 0.2      # one of them flickers
 		var c := Style.PINK if i % 2 else Style.CYAN
 		_r(x, -432, 300, 8, Color(c, on))
-		for j in 5: _r(x - j * 8, -424 + j * 14, 300 + j * 16, 14, Color(c, 0.045 * on * (1.0 - j / 5.0)))
+		for j in 5: _r(x - j * 8, -424 + j * 14, 300 + j * 16, 14, Hdr.wash(Color(c, 0.045 * on * (1.0 - j / 5.0))))
 	for k in 4:
 		var from := Vector2(-200 + k * 16, -460)
 		var to := Vector2(120, -170 + k * 16)
@@ -114,7 +114,7 @@ func _computer() -> void:
 	for s in [-1.0, 1.0]: _r(at.x + s * 180 - 15, 240, 30, 60, PANEL.lightened(0.1))
 	for i in 18: _r(at.x - 108 + i * 12, 205, 8, 8, Style.PINK if sin(_t * 5.0 + i * 2.1) > 0.75 - busy * 0.5 else Color(Style.CYAN, 0.6))
 	# The glow it throws on the floor.
-	for i in 5: _r(at.x - 260 + i * 26, 294 - i * 8, 520 - i * 52, 8, Color(Style.CYAN, (0.05 + 0.05 * busy)))
+	for i in 5: _r(at.x - 260 + i * 26, 294 - i * 8, 520 - i * 52, 8, Hdr.wash(Color(Style.CYAN, (0.05 + 0.05 * busy))))
 
 ## One of the maps, small, on the big screen: a different one every few seconds.
 func _map(on: Rect2) -> void:

@@ -34,7 +34,7 @@ func _process(dt: float) -> void:
 func _draw() -> void:
 	var info: Array = INFO[pickup.kind]
 	var pop := 1.0 - smoothstep(0.7, 1.0, _t)
-	draw_circle(Vector2.ZERO, 42.0, Color(Style.INK, 0.6))
-	draw_arc(Vector2.ZERO, 42.0 + sin(_t * 4.0) * 3.0, 0, TAU, 32, Color(info[1], 0.8), 3.0)
+	draw_circle(Vector2.ZERO, 42.0, Hdr.veil(Color(Style.INK, 0.6)))
+	draw_arc(Vector2.ZERO, 42.0 + sin(_t * 4.0) * 3.0, 0, TAU, 32, Hdr.beam(Color(info[1], 0.8), 0.9), 3.0)
 	draw_texture_rect(icon(pickup.kind), Rect2(-34, -34, 68, 68), false)
 	text(self, info[0], Vector2(0, 72 + pop * 8.0), int(24 + pop * 16.0), info[1].lightened(0.35))

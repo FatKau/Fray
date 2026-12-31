@@ -44,7 +44,7 @@ static func draw(on: CanvasItem, kind: String, h: Vector2, t: float, lit := true
 			on.draw_rect(Rect2(-h.x + 10, -h.y + 76, h.x * 2.0 - 20, 24), Color("9a94c4"))
 			for i in 3: on.draw_circle(Vector2(h.x - 40 + i * 13, -h.y + 27), 4.0, [Color("4fc07a"), Style.GOLD, Style.PINK][i])
 		"lamp":
-			if lit: on.draw_colored_polygon(PackedVector2Array([Vector2(-34, h.y), Vector2(34, h.y), Vector2(190, h.y + 330), Vector2(-190, h.y + 330)]), Color(1.0, 0.9, 0.55, 0.07))
+			if lit: on.draw_colored_polygon(PackedVector2Array([Vector2(-34, h.y), Vector2(34, h.y), Vector2(190, h.y + 330), Vector2(-190, h.y + 330)]), Hdr.wash(Color(1.0, 0.9, 0.55, 0.07)))
 			on.draw_colored_polygon(PackedVector2Array([Vector2(-13, -h.y), Vector2(13, -h.y), Vector2(h.x, h.y - 12), Vector2(-h.x, h.y - 12)]), Color("d85a8a"))
 			on.draw_circle(Vector2(0, h.y - 12), 12.0, Style.GOLD.lightened(0.5) if lit else GREY)
 			on.draw_rect(Rect2(-h.x, h.y - 16, h.x * 2.0, 6), Style.GOLD)
