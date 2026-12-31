@@ -259,6 +259,7 @@ func couple(lair: Lair, f: SimFighter) -> void:
 	f.pos.x = l.position.x - 100.0
 	for i in 5: await process_frame
 	ok(l.doing == Lovers.KISS, "still kissing with someone right there")
+	ok(l._chatter.chirps == 0, "and too busy to chirp")
 	await shot("kiss" + tag)
 	var given := {}
 	var end := Time.get_ticks_msec() + 5000
@@ -272,8 +273,13 @@ func couple(lair: Lair, f: SimFighter) -> void:
 	await process_frame
 	ok(lair._lovers == l and l.is_inside_tree() and l.position.x == at and l.doing == Lovers.CAUGHT, "someone joining does not disturb them")
 	await shot("found" + tag)
+	var chirps := l._chatter.chirps
 	for i in 150: l._process(1.0 / 30.0)
 	ok(l.doing == Lovers.STROLL and l.words == "", "and they wander off")
+	ok(l._chatter.chirps > chirps + 4 and l._chatter.chirps < 16, "chirping while they talk, %d times" % l._chatter.chirps)
+	chirps = l._chatter.chirps
+	for i in 60: l._process(1.0 / 30.0)
+	ok(l._chatter.chirps == chirps, "and not afterwards")
 	l.position.x = 300.0
 	l.stroll()
 	f.pos.x = 100.0
@@ -300,6 +306,7 @@ func couple(lair: Lair, f: SimFighter) -> void:
 	await shot("alone" + tag)
 	for i in 300: l._process(1.0 / 30.0)
 	ok(l.doing == Lovers.STROLL and l.words == "", "alone, he neither kisses nor speaks")
+	ok(l._chatter.chirps == chirps and not l._chatter.playing, "nor chirps")
 	shoot.call(0)
 	for i in 10: await physics_frame
 	shoot.call(0)
