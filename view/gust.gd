@@ -15,6 +15,8 @@ static func spawn(on: Node, at: Vector2, aim: Vector2, colour: Color) -> void:
 	g.z_index = 8
 	on.add_child(g)
 
+func _ready() -> void: self_modulate = Hdr.glow(0.6)
+
 func _process(dt: float) -> void:
 	_t += dt / LIFE
 	if _t >= 1.0: queue_free()

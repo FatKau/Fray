@@ -22,6 +22,8 @@ static func ring(on: Node, at: Vector2, c: Color, r: float) -> void:
 	p.radius = r
 	on.add_child(p)
 
+func _ready() -> void: self_modulate = Hdr.glow(0.6)
+
 func _process(dt: float) -> void:
 	t += dt
 	if t > LIFE: queue_free()

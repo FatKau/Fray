@@ -1,5 +1,6 @@
 shader_type canvas_item;
 render_mode blend_add;
+#include "res://shaders/hdr.gdshaderinc"
 // A one-off iridescent gleam: two diagonal bands sweep across, leaving twinkling pixel stars.
 uniform float progress : hint_range(0.0, 1.0) = 0.0;
 uniform vec2 size = vec2(160.0, 180.0);
@@ -20,5 +21,5 @@ void fragment() {
 	float twinkle = max(0.0, sin(progress * 22.0 + hash(g * 3.1) * 6.28));
 	c += mix(vec3(1.0), hue(hash(g)), 0.5) * arm * step(0.93, hash(g * 1.7)) * twinkle * step(diag, head) * 0.6;
 	float fade = smoothstep(0.0, 0.08, progress) * smoothstep(1.0, 0.7, progress);
-	COLOR = vec4(c * fade * soft, 1.0);
+	COLOR = vec4(shown(c * fade * soft, 0.8), 1.0);
 }

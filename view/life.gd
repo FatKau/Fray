@@ -72,7 +72,7 @@ func _torches(at: Vector2) -> void:
 	for side in [-1.0, 1.0]:
 		var foot := Vector2(garden._by_cam(at.x) + side * 298.0, at.y - 34.0)
 		var f := 0.75 + 0.15 * sin(_t * 7.0 + side) + 0.1 * sin(_t * 11.3 + side * 2.0)
-		draw_circle(foot + Vector2(0, -10), 24.0, Color(Style.GOLD, 0.09 * f))
+		draw_circle(foot + Vector2(0, -10), 24.0, Hdr.wash(Color(Style.GOLD, 0.09 * f)))
 		draw_circle(foot + Vector2(0, -10), 13.0, Color(Style.PINK, 0.16 * f))
 		draw_rect(Rect2(foot.x - 2.0, foot.y, 4, 18), Style.ROCK_LIT)
 		_px(foot + Vector2(-3, -6), 6.0, Style.PINK.lerp(Style.GOLD, 0.5))
@@ -117,7 +117,7 @@ func _lanterns(at: Vector2) -> void:
 		var hook := Vector2(garden._by_cam(at.x) + [-152.0, -124.0, 124.0, 152.0][i], at.y - 104.0)
 		var end := hook + Vector2(sin(_t * 1.3 + i * 0.8) * 3.5, 13.0 + i % 2 * 5.0)
 		draw_line(hook, end, Style.MARBLE.darkened(0.3), 2.0)
-		draw_circle(end + Vector2(0, 5), 11.0, Color(Style.GOLD, 0.1 + 0.03 * sin(_t * 2.0 + i)))
+		draw_circle(end + Vector2(0, 5), 11.0, Hdr.wash(Color(Style.GOLD, 0.1 + 0.03 * sin(_t * 2.0 + i))))
 		draw_rect(Rect2(end.x - 4.0, end.y, 8, 10), Style.GOLD.darkened(0.1))
 		draw_rect(Rect2(end.x - 5.0, end.y - 1.0, 10, 2), Style.PINK)
 

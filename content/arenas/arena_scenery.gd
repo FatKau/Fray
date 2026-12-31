@@ -7,6 +7,7 @@ class_name ArenaScenery extends Node2D
 var _t := 0.0
 var _back := Node2D.new()
 var _front := Node2D.new()
+var _view := Rect2(-1e6, -1e6, 2e6, 2e6)      # the part of the world on screen, with some to spare
 const WIDE := 3400.0
 
 func _ready() -> void:
@@ -36,8 +37,14 @@ func _process(dt: float) -> void:
 	var cam := get_viewport().get_camera_2d()
 	# Far things follow the view, so they seem to move less.
 	if cam != null: _back.position = cam.position * {"belt": 0.8, "sky": 0.6, "storm": 0.6, "factory": 0.35, "garden": 0.5, "lawn": 0.0, "desert": 0.55, "reef": 0.35, "office": 0.0}.get(kind, 0.25)
+	if cam != null:
+		var wide := get_viewport_rect().size / cam.zoom
+		_view = Rect2(cam.get_screen_center_position() - wide * 0.5, wide).grow(260.0)
 	_back.queue_redraw()
 	_front.queue_redraw()
+
+## Whether something behind the fight, this far across, is anywhere on screen.
+func _seen(at: Vector2, r: float) -> bool: return _view.grow(r).has_point(at + _back.position)
 
 ## Always the same number for the same i, from 0 to 1.
 func _r(i: int) -> float: return fposmod(sin(i * 78.233 + 4.1) * 43758.5453, 1.0)
@@ -68,8 +75,8 @@ func _draw_back() -> void:
 
 ## A storm over open water, with a gap of moonlight.
 func _sea_back() -> void:
-	for i in 6: _back.draw_circle(Vector2(620, -560), 170.0 + i * 70.0, Color(0.75, 0.8, 1.0, 0.05))
-	_back.draw_circle(Vector2(620, -560), 120.0, Color("8f95c4"))
+	for i in 6: _back.draw_circle(Vector2(620, -560), 170.0 + i * 70.0, Hdr.wash(Color(0.75, 0.8, 1.0, 0.05)))
+	_back.draw_circle(Vector2(620, -560), 120.0, Hdr.beam(Color("8f95c4")))
 	for i in 20: _puff(Vector2(_along(i, 50.0 + 30.0 * _r(i + 50)), lerpf(-1050.0, -420.0, _r(i + 20))), lerpf(120.0, 250.0, _r(i + 30)), Color(0.12, 0.13, 0.27, 0.72))
 	_lightning()
 	for k in 3: _waves(_back, 60.0 + k * 85.0, 26.0, 0.8 + k * 0.4, Color("1b2950").lightened(0.03 * k), Color("4a68a8", 0.5))
@@ -89,8 +96,8 @@ func _waves(on: Node2D, y: float, high: float, fast: float, c: Color, crest: Col
 func _garden() -> void:
 	_back.draw_rect(Rect2(-WIDE, -1800, WIDE * 2.0, 3800), Color("0c1230"))
 	for i in 70: _back.draw_circle(Vector2(lerpf(-2000.0, 2000.0, _r(i)), lerpf(-1200.0, 100.0, _r(i + 90))), 2.0 + 2.0 * _r(i + 5), Color(0.8, 0.85, 1.0, 0.5))
-	for i in 4: _back.draw_circle(Vector2(520, -420), 150.0 + 50.0 * i, Color(0.7, 0.8, 1.0, 0.06))
-	_back.draw_circle(Vector2(520, -420), 140.0, Color("a9aed6"))
+	for i in 4: _back.draw_circle(Vector2(520, -420), 150.0 + 50.0 * i, Hdr.wash(Color(0.7, 0.8, 1.0, 0.06)))
+	_back.draw_circle(Vector2(520, -420), 140.0, Hdr.beam(Color("a9aed6")))
 	for row in 3:
 		var x: float = -WIDE
 		var n := row * 40
@@ -103,8 +110,8 @@ func _garden() -> void:
 
 ## More sand, far off and out of reach.
 func _desert() -> void:
-	for i in 4: _back.draw_circle(Vector2(-560, -330), 150.0 + 60.0 * i, Color(1.0, 0.7, 0.5, 0.07))
-	_back.draw_circle(Vector2(-560, -330), 140.0, Color("f0a878"))
+	for i in 4: _back.draw_circle(Vector2(-560, -330), 150.0 + 60.0 * i, Hdr.wash(Color(1.0, 0.7, 0.5, 0.07)))
+	_back.draw_circle(Vector2(-560, -330), 140.0, Hdr.beam(Color("f0a878")))
 	for row in 3:
 		var c := [Color("7a4560"), Color("8f5060"), Color("a86058")][row] as Color
 		for i in 9:
@@ -122,7 +129,7 @@ func _office() -> void:
 	var pane := Rect2(-1330, -560, 2660, 700)
 	_back.draw_polygon(PackedVector2Array([pane.position, Vector2(pane.end.x, pane.position.y), pane.end, Vector2(pane.position.x, pane.end.y)]),
 		PackedColorArray([Color("1a1450"), Color("1a1450"), Color("a04a90"), Color("a04a90")]))
-	_back.draw_circle(Vector2(620.0 + far * 0.7, -360), 80.0, Color("f0d8f0"))
+	_back.draw_circle(Vector2(620.0 + far * 0.7, -360), 80.0, Hdr.beam(Color("f0d8f0")))
 	for row in 3:
 		var c := [Color("5a3a86"), Color("3c2a6c"), Color("231a4c")][row] as Color
 		var x := -2000.0
@@ -180,7 +187,7 @@ func _reef() -> void:
 	for i in 9:
 		var x := -1700.0 + i * 460.0 + 60.0 * sin(_t * 0.25 + i)
 		var wide := lerpf(60.0, 150.0, _r(i + 3))
-		var glow := Color(0.6, 0.95, 1.0, 0.06 + 0.02 * sin(_t * 0.6 + i * 1.7))
+		var glow := Hdr.wash(Color(0.6, 0.95, 1.0, 0.06 + 0.02 * sin(_t * 0.6 + i * 1.7)))
 		_back.draw_polygon(PackedVector2Array([Vector2(x, -1900), Vector2(x + wide, -1900), Vector2(x + wide * 2.2 - 420.0, 1000), Vector2(x - 420.0, 1000)]), PackedColorArray([glow, glow, Color(glow, 0.0), Color(glow, 0.0)]))
 	# Two walls a side, stepping in and out as they go down. The far one is paler.
 	for row in 2:
@@ -203,6 +210,7 @@ func _reef() -> void:
 				var id := i + row * 40 + (20 if side > 0.0 else 0)
 				var light := _lit(at.y + off)
 				if light < 0.04: break
+				if not _seen(at, 330.0): continue
 				var under: Color = at_y.call(at.y)
 				var hue: Color = [Color("8a3f7c"), Color("a8506a"), Color("5a4a9e"), Color("2f7f8c")][int(_r(id + 21) * 3.99)]
 				hue = under.lerp(hue, (0.5 + row * 0.3) * light)
@@ -211,34 +219,61 @@ func _reef() -> void:
 					1:
 						for k in 5:      # a clump of tubes
 							var top := at + Vector2(-side * lerpf(50.0, 150.0, _r(id * 5 + k)), (k - 2) * 34.0 - 40.0)
-							_back.draw_line(at + Vector2(side * 30.0, (k - 2) * 26.0), top, hue, 24.0)
-							_back.draw_circle(top, 15.0, hue.lightened(0.15 * light))
+							_stroke(at + Vector2(side * 30.0, (k - 2) * 26.0), top, 24.0, hue)
+							_dot(top, 15.0, hue.lightened(0.15 * light))
 					2:
 						for k in 4:      # weed, waving
 							var line := PackedVector2Array()
 							for j in 9: line.append(at + Vector2((k - 1.5) * 30.0 + sin(_t * 1.1 + j * 0.55 + id + k) * j * 5.0, 40.0 - j * 32.0))
-							_back.draw_polyline(line, under.lerp(Color("2f8c74"), 0.75 * light), 13.0)
+							for j in 8: _stroke(line[j], line[j + 1], 13.0, under.lerp(Color("2f8c74"), 0.75 * light))
+	_pour()
 	for i in 30:
 		var way := 1.0 if i % 2 else -1.0
 		var speed := way * lerpf(45.0, 130.0, _r(i + 61))
 		var at := Vector2(_along(i, speed), lerpf(-900.0, 900.0, pow(_r(i + 71), 1.3)) + 16.0 * sin(_t * 1.3 + i))
 		var c: Color = [Color("d98a5a"), Color("d0b050"), Color("c86a9a"), Color("6ab0c8")][i % 4]
-		_fish(at, way, lerpf(18.0, 46.0, _r(i + 81) * _r(i + 82)), at_y.call(at.y).lerp(c, _lit(at.y + off)), i)
+		if _seen(at, 80.0): _fish(at, way, lerpf(18.0, 46.0, _r(i + 81) * _r(i + 82)), at_y.call(at.y).lerp(c, _lit(at.y + off)), i)
 	# Down in the dark, small things that glow on and off.
 	for i in 60:
 		var at := Vector2(lerpf(-2300.0, 2300.0, _r(i + 500)) + 30.0 * sin(_t * 0.3 + i), lerpf(500.0, 2900.0, _r(i + 600)) + 20.0 * sin(_t * 0.4 + i * 2.0))
 		var dark := 1.0 - _lit(at.y + off)
+		if dark < 0.02 or not _seen(at, 12.0): continue
 		var beat := 0.5 + 0.5 * sin(_t * lerpf(0.5, 1.3, _r(i + 9)) + i)
-		_back.draw_circle(at, 11.0, Color(0.4, 0.8, 1.0, 0.10 * dark * beat))
-		_back.draw_circle(at, 3.5, Color(0.6, 0.95, 1.0, 0.75 * dark * beat))
+		_back.draw_circle(at, 11.0, Hdr.wash(Color(0.4, 0.8, 1.0, 0.10 * dark * beat)))
+		_back.draw_circle(at, 3.5, Hdr.beam(Color(0.6, 0.95, 1.0, 0.75 * dark * beat)))
 
 ## How much daylight gets down to a height in the world, 1 to 0.
 func _lit(y: float) -> float: return 1.0 - smoothstep(0.0, 1700.0, y)
 
+# Hundreds of small shapes, gathered up and drawn in one go: one by one they are most of the work of a frame.
+var _points := PackedVector2Array()
+var _tints := PackedColorArray()
+var _corners := PackedInt32Array()
+
+func _stroke(a: Vector2, b: Vector2, wide: float, c: Color) -> void:
+	var off := (b - a).orthogonal().normalized() * wide * 0.5
+	var n := _points.size()
+	_points.append_array([a + off, b + off, b - off, a - off])
+	for i in 4: _tints.append(c)
+	_corners.append_array([n, n + 1, n + 2, n, n + 2, n + 3])
+
+func _dot(at: Vector2, r: float, c: Color) -> void:
+	var n := _points.size()
+	for i in 12:
+		_points.append(at + Vector2.from_angle(i * TAU / 12.0) * r)
+		_tints.append(c)
+		if i > 1: _corners.append_array([n, n + i - 1, n + i])
+
+func _pour() -> void:
+	if not _corners.is_empty(): RenderingServer.canvas_item_add_triangle_array(_back.get_canvas_item(), _corners, _points, _tints)
+	_points.clear()
+	_tints.clear()
+	_corners.clear()
+
 func _branch(at: Vector2, angle: float, long: float, thick: float, more: int, c: Color, i: int) -> void:
 	var tip := at + Vector2.from_angle(angle + 0.03 * sin(_t * 0.7 + i)) * long
-	_back.draw_line(at, tip, c, thick)
-	_back.draw_circle(tip, thick * 0.5, c)
+	_stroke(at, tip, thick, c)
+	_dot(tip, thick * 0.5, c)
 	if more <= 0: return
 	for way in [-1.0, 1.0]: _branch(tip, angle + way * lerpf(0.3, 0.6, _r(i + more * 7 + int(way))), long * 0.68, thick * 0.72, more - 1, c, i + 1)
 
@@ -308,7 +343,7 @@ func _gear(at: Vector2, r: float, a: float) -> void:
 
 func _belt() -> void:
 	var at := Vector2(60, 40)
-	_back.draw_circle(at, 660.0, Color(0.75, 0.72, 1.0, 0.10))
+	_back.draw_circle(at, 660.0, Hdr.wash(Color(0.75, 0.72, 1.0, 0.10)))
 	_back.draw_circle(at, 610.0, Color("aaa3d8"))
 	_back.draw_circle(at + Vector2(-34, -30), 566.0, Color("cbc5ee"))
 	for i in 17:
@@ -325,13 +360,14 @@ func _lightning() -> void:
 	var age := fmod(_t, 6.5) - 4.0 * _r(n)
 	if age < 0.0 or age > 0.45: return
 	var k := 1.0 - age / 0.45
-	_back.draw_rect(Rect2(-WIDE, -1600, WIDE * 2.0, 3400), Color(0.65, 0.7, 1.0, 0.16 * k))
+	_back.draw_rect(Rect2(-WIDE, -1600, WIDE * 2.0, 3400), Hdr.wash(Color(0.65, 0.7, 1.0, 0.16 * k)))
 	var at := Vector2(lerpf(-1300.0, 1300.0, _r(n + 60)), -700.0)
 	var line := PackedVector2Array([at])
 	for i in 9:
 		at += Vector2(lerpf(-90.0, 90.0, _r(n * 13 + i)), 110.0)
 		line.append(at)
-	_back.draw_polyline(line, Color(0.8, 0.95, 1.0, 0.8 * k), 9.0)
+	# The backdrop is dimmed, so on an HDR screen it takes more than one helping to flash.
+	_back.draw_polyline(line, Hdr.beam(Hdr.beam(Color(0.8, 0.95, 1.0, 0.8 * k)), 1.0), 9.0)
 
 func _draw_front() -> void:
 	match kind:
@@ -354,6 +390,7 @@ func _draw_front() -> void:
 			for i in 90:
 				var up := fposmod(_r(i) * 4300.0 + _t * lerpf(60.0, 150.0, _r(i + 7)), 4300.0)
 				var y := 3000.0 - up
+				if y < _view.position.y or y > _view.end.y: continue
 				_front.draw_arc(Vector2(lerpf(-1900.0, 1900.0, _r(i + 300)) + 14.0 * sin(_t * 2.0 + i), y), lerpf(4.0, 11.0, _r(i + 9)), 0, TAU, 12, Color(0.8, 0.97, 1.0, lerpf(0.16, 0.45, _lit(y))), 2.5)
 		"sea":
 			_waves(_front, water, 24.0, 2.1, Color(0.12, 0.2, 0.46, 0.82), Color(Style.CYAN, 0.85))

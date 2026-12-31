@@ -31,6 +31,8 @@ static func land(on: Node, at: Vector2, colour: Color, speed: float) -> void:
 		s._bits.append([Vector2(way * randf_range(6, 26), -2), Vector2(way * randf_range(90, 420), randf_range(-330, -60)) * k, randf_range(0.8, 2.2), colour.lightened(randf_range(0.0, 0.5)) if i % 4 else Style.PINK, false])
 	on.add_child(s)
 
+func _ready() -> void: self_modulate = Hdr.glow(0.7)
+
 func _process(dt: float) -> void:
 	_t += dt
 	if _t > _life: queue_free()

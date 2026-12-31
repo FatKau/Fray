@@ -35,5 +35,5 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 	if hot > 0.0:
 		var spark := from - _shown * 62 + Vector2(0, -20 * (1.0 - hot))
-		draw_circle(spark, 7.0 + 5.0 * sin(Time.get_ticks_msec() * 0.05), Style.GOLD)
-		draw_arc(from + _shown * 88, lerpf(60.0, 22.0, hot), 0, TAU, 24, Color(Style.PINK, hot), 5.0)
+		draw_circle(spark, 7.0 + 5.0 * sin(Time.get_ticks_msec() * 0.05), Hdr.beam(Style.GOLD))
+		draw_arc(from + _shown * 88, lerpf(60.0, 22.0, hot), 0, TAU, 24, Hdr.beam(Color(Style.PINK, hot), 0.8), 5.0)
