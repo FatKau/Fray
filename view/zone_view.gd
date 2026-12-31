@@ -2,12 +2,32 @@ class_name ZoneView extends Node2D
 ## Draws the zones skills leave behind, and the stars and marks over anyone who is stunned or jammed.
 const LOOK := {"mend": Color("7ff0a0"), "emp": Color("4d9bff"), "tesla": Color("2ee6ff"), "toxic": Color("a6f04a"), "saw": Color("f4ecff"),
 	"nova": Color("a44bff"), "horizon": Color("ff4fd8"), "bomb": Color("ff6a4a")}
-var sim: Sim
+var sim: Sim:
+	set(to):
+		# Another copy of the game, such as the replay: its clouds are new ones.
+		sim = to
+		for c in _clouds.values(): c.queue_free()
+		_clouds.clear()
 var fighters: Array[FighterView] = []
+var _clouds := {}              # zone id -> its ToxicCloud
 
 func _init() -> void: texture_filter = TEXTURE_FILTER_NEAREST
 
-func _process(_dt: float) -> void: queue_redraw()
+func _process(_dt: float) -> void:
+	queue_redraw()
+	if sim == null: return
+	var there := {}
+	for z in sim.zones:
+		if z.kind != "toxic": continue
+		there[z.id] = true
+		if not _clouds.has(z.id):
+			_clouds[z.id] = ToxicCloud.make(z)
+			add_child(_clouds[z.id])
+		_clouds[z.id].follow(z)
+	for id in _clouds.keys():
+		if there.has(id): continue
+		_clouds[id].queue_free()
+		_clouds.erase(id)
 
 ## A ring of square dots, in keeping with the pixel art.
 func _dots(at: Vector2, r: float, c: Color, spin: float, size_ := 8.0) -> void:
@@ -19,6 +39,7 @@ func _draw() -> void:
 	if sim == null: return
 	var t := Time.get_ticks_msec() / 1000.0
 	for z in sim.zones:
+		if z.kind == "toxic": continue      # a ToxicCloud draws it
 		var at: Vector2 = fighters[z.on].position if z.on >= 0 else z.pos
 		var c: Color = LOOK[z.kind]
 		var left: float = z.life / float(z.span)
@@ -48,10 +69,6 @@ func _draw() -> void:
 						var q := at + Vector2.from_angle(way + sin(k * 9.1 + floorf(t * 14.0) + i) * 0.35) * z.radius * (k + 1) / 5.0
 						draw_line(p, q, Color(c, 0.8 * fade), 4.0)
 						p = q
-			"toxic":
-				for i in 9:
-					var p := at + Vector2(sin(i * 2.1 + t * 0.7), cos(i * 3.3 + t * 0.5) * 0.7) * z.radius * 0.62
-					draw_rect(Rect2((p - Vector2(20, 14)).snappedf(4.0), Vector2(40, 28)), Color(c, 0.22 * fade))
 			"saw":
 				for i in 10:
 					var a := t * 9.0 + i * TAU / 10.0

@@ -244,7 +244,7 @@ func _start_replay() -> void:
 func _swap(to: Sim) -> void:
 	sim = to
 	_hud.sim = to
-	for n in _world.get_children(): if n is Breeze: n.sim = to
+	for n in _world.get_children(): if n is Breeze or n is ZoneView: n.sim = to
 	for nodes in [_shots, _pickups, _crates]:
 		for n in nodes.values(): n.queue_free()
 		nodes.clear()
