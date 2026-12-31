@@ -87,6 +87,18 @@ func run() -> void:
 		ok(crowd.playing and heard[1] > heard[0] + 6.0 and heard[2] > heard[3] + 6.0 and heard.max() <= Garden.CHEER, "%s: the cheers swell as you come near: %s dB" % [id, heard.map(func(v): return roundi(v))])
 		ok(sides == [1.0, 1.0, -1.0, -1.0], "%s: from the side they are on: %s" % [id, sides])
 	ok(garden._crowds.ffa._p.stream.data != garden._crowds.teams._p.stream.data, "the two gates have crowds of their own")
+	# The observatory's motor, the same way.
+	var whirr: AudioStreamPlayer2D = garden._whirr._p
+	heard = []
+	sides = []
+	for x in [1500.0, -500.0, -60.0, 60.0, 500.0]:
+		var at: float = Garden.nearest(garden._whirr.position.x, hub.view._cam.position.x) + x
+		for n in 4: f[n].pos = Vector2(at + n, 550)
+		await create_timer(1.5).timeout
+		heard.append(whirr.volume_db if whirr.playing else Cascade.HUSH)
+		sides.append(signf(whirr.get_global_transform_with_canvas().origin.x - root.get_visible_rect().size.x * 0.5))
+	ok(heard[0] == Cascade.HUSH and heard[1] > heard[0] + 6.0 and heard[2] > heard[1] + 6.0 and heard[3] > heard[4] + 6.0 and heard.max() <= -20.0, "the observatory whirrs as you come near: %s dB" % [heard.map(func(v): return roundi(v))])
+	ok(sides[1] == 1.0 and sides[4] == -1.0, "from the side it is on: %s" % [sides])
 	for n in 4: f[n].pos = stood[n]
 	await create_timer(1.0).timeout
 	var last := 0.0

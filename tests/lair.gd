@@ -69,6 +69,16 @@ func go() -> void:
 	await create_timer(0.8).timeout
 	var f: SimFighter = m.lobby.view.sim.fighters[0]
 	ok(f.grounded and absf(f.pos.x - LairArt.LIFT.x) < 80.0, "out of the lift, on its floor")
+	var heard := []
+	var sides := []
+	for x in [-900.0, -430.0, LairArt.DESK.x, 1000.0]:
+		f.pos.x = x
+		await create_timer(1.5).timeout
+		heard.append(m.lobby._bleeps.map(func(b): return roundi(b._p.volume_db) if b._p.playing else -60))
+		sides.append(m.lobby._bleeps.map(func(b): return roundi(b._p.get_global_transform_with_canvas().origin.x - root.get_visible_rect().size.x * 0.5)))
+	ok(heard[1][0] > heard[1][1] and heard[2][1] > heard[2][0] and heard.all(func(h): return h.max() > -40 and h.max() <= -20), "the servers and the computer bleep, each louder close by: %s dB" % [heard])
+	ok(sides[0].min() > 50 and sides[3].max() < -50, "from the side they are on: %s" % [sides])
+	ok(m.lobby._bleeps[0]._p.pitch_scale != m.lobby._bleeps[1]._p.pitch_scale, "and never in step")
 	f.pos.x = LairArt.DESK.x
 	await shot("room")
 	await tap(Vector2.DOWN)
