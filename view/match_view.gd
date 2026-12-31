@@ -46,6 +46,7 @@ var _sky: ShaderMaterial
 var _decor: Decor
 var _cam := Camera2D.new()
 var _fx := FxHub.new()
+var _whoosh := Whoosh.new()
 var _world := Node2D.new()
 var _hud := Hud.new()
 var _pick := PickView.new()
@@ -135,6 +136,7 @@ func _ready() -> void:
 	_shot_iron.draw.connect(_draw_balls)
 	_world.add_child(_shot_iron)
 	_world.add_child(_fx)
+	_world.add_child(_whoosh)
 	_fx.z_index = 5
 	_world.add_child(_cam)
 	_fx.cam = _cam
@@ -255,6 +257,7 @@ func _swap(to: Sim) -> void:
 		for n in nodes.values(): n.queue_free()
 		nodes.clear()
 	_trails.clear()
+	_whoosh.hush()
 	_prev.clear()
 	_walked.clear()
 	_taunting.clear()
@@ -501,6 +504,8 @@ func _process(dt: float) -> void:
 	Triggers.follow(sim, sources, frozen, not running or replaying)
 	if not running:
 		for p in _glides.values(): p.volume_db = -80.0
+		_whoosh.hush()
+	else: _whoosh.follow(sim, range(sources.size()).filter(func(i): return sources[i] is LocalInput), dt)
 	var k := Engine.get_physics_interpolation_fraction() if running else 1.0
 	for f in sim.fighters:
 		var v := _fighters[f.id]

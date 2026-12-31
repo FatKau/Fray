@@ -69,6 +69,7 @@ func go() -> void:
 	v.running = false
 	var fx: FxHub = v._fx
 	for c in ["cosy", "duffel", "mitten", "pincushion"]: ok(fx._sound("jump_" + c) != null, c + " has a jump sound")
+	whoosh()
 	for n in ["gun", "gun_hit", "shield_ready", "obliterate"]: ok(fx._sound(n) != null, n + " is there")
 	var heard := func(name_: String) -> Array: return fx._voices.filter(func(p): return p.stream != null and p.stream.resource_path.get_file() == name_ + ".wav")
 	v.sim._set_phase(Sim.Phase.FIGHT)
@@ -93,3 +94,33 @@ func go() -> void:
 	for i in 150: await process_frame
 	print("juice: %d failed" % fails)
 	quit(1 if fails else 0)
+
+## A bullet's rush of air goes along with it, and only a few are heard at once.
+func whoosh() -> void:
+	var ps := range(2).map(func(i): return {"name": str(i), "class_id": "duffel", "team": i})
+	var s := Sim.new(Content.match_config(ps, {"arena": 0, "opening_pick": false, "seed": 5}))
+	var w := Whoosh.new()
+	root.add_child(w)
+	if w._free.is_empty(): w._ready()
+	for i in 10:
+		var o := SimShot.new()
+		o.id = 100 + i
+		o.pos = s.fighters[1].pos - Vector2(900, 0)
+		o.vel = Vector2(1900, 0)
+		s.shots.append(o)
+	w.follow(s, [1], 1.0)
+	ok(w._on.size() == Whoosh.VOICES, "a few whooshes at a time")
+	var p: AudioStreamPlayer2D = w._on.values()[0]
+	var far := p.volume_db
+	var high := p.pitch_scale
+	for o in s.shots: o.pos.x += 850.0
+	w.follow(s, [1], 1.0)
+	ok(p.position == s.shots[0].pos and p.volume_db > far + 10.0 and p.pitch_scale > high, "it follows the bullet, louder up close")
+	for o in s.shots: o.pos.x += 100.0
+	high = p.pitch_scale
+	w.follow(s, [1], 1.0)
+	ok(p.pitch_scale < high, "and drops in pitch once past")
+	s.shots.clear()
+	w.follow(s, [1], 1.0)
+	ok(w._on.is_empty(), "then stops")
+	w.free()
