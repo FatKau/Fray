@@ -11,7 +11,6 @@
 script = ExtResource("1_thr6i")
 title = "Coral Reef"
 bounds = Rect2(-1450, -900, 2900, 1640)
-safe_start = 1.5
 underwater = true
 
 [node name="Scenery1" type="Node2D" parent="." unique_id=1974445110]

@@ -14,7 +14,6 @@ title = "Spike Line"
 bounds = Rect2(-1600, -850, 3200, 1500)
 restock = 4.0
 loose_items = true
-safe_start = 1.5
 
 [node name="Scenery1" type="Node2D" parent="." unique_id=236527659]
 script = ExtResource("2_t3pi6")

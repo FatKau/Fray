@@ -372,6 +372,9 @@ func _on_event(e: Dictionary) -> void:
 		return
 	var v := _fighters[e.id]
 	match e.type:
+		"damage":
+			var who: Variant = sources[e.id] if e.id < sources.size() else null
+			if not replaying and who is LocalInput: who.buzz(LocalInput.buzz_for(e.kind, e.amount))
 		"spring":
 			v.skin.squash(-0.6)
 			for n in _arena.find_children("*", "ArenaSpring", true, false):
@@ -450,7 +453,7 @@ func _sync_arena() -> void:
 			_ground = ShaderMaterial.new()
 			_ground.shader = load("res://shaders/terrain.gdshader")
 		for n in _arena.find_children("*", "Node2D", true, false): if n is ArenaBlock and n.look == "rock": n.material = _ground
-	_parts = _arena.find_children("*", "Node2D", true, false).filter(func(n): return n is ArenaRound or n is ArenaPendulum or n is ArenaCannon or n is ArenaRazor or n is ArenaBubble)
+	_parts = _arena.find_children("*", "Node2D", true, false).filter(func(n): return n is ArenaRound or n is ArenaPendulum or n is ArenaCannon or n is ArenaRazor or n is ArenaBubble or n is ArenaSlope)
 	_world.move_child(_arena, 0)
 	var mood := _mood(sim.arena().path.get_file().get_basename())
 	# The same map again keeps the city behind it.
@@ -581,8 +584,14 @@ func _move_ground(k: float) -> void:
 		n.stir = stir
 		n.z_index = 1 if stir else 0      # it warns from in front of the hedge it hides in
 	var rolls: Array = a.get("rounds", []).filter(func(r): return not r.has("slope"))
+	var slopes: Array = a.get("rounds", []).filter(func(r): return r.has("slope"))
 	var seen := {}
 	for n in _parts:
+		if n is ArenaSlope:
+			var s: int = seen.get("slope", 0)
+			seen["slope"] = s + 1
+			n.position = Ground.round_at(slopes[s], t).pos - n.reach * 0.5
+			continue
 		if n is ArenaRazor:
 			n.turn = n.turns * TAU * t * Ground.DT
 			n.queue_redraw()
@@ -610,6 +619,7 @@ func _move_ground(k: float) -> void:
 		else:
 			n.position = sim.cannon_at(i)
 			n.aim = sim.guns[i]
+			if a.cannons[i].slope >= 0: n.tilt = atan(a.rounds[a.cannons[i].slope].slope)
 			n.hot = clampf(1.0 - sim.cannon_wait(i) / float(Tuning.CANNON_FUSE), 0.0, 1.0) if sim.phase == Sim.Phase.FIGHT else 0.0
 
 func _new_crate(c: SimCrate) -> CrateView:
@@ -665,7 +675,7 @@ func _camera(dt: float) -> void:
 	var b := _arena.bounds.grow(120)
 	if first: box = b
 	if not replaying: box = box.intersection(b) if box.intersects(b) else b
-	var z := clampf(minf(view.x / box.size.x, view.y / box.size.y), 0.38 if hub else 0.5, 1.4 if replaying else 1.05)
+	var z := clampf(minf(view.x / box.size.x, view.y / box.size.y), 0.38 if hub else clampf(minf(view.x / b.size.x, view.y / b.size.y), 0.38, 0.5), 1.4 if replaying else 1.05)
 	var ease_ := 1.0 - exp(-4.0 * dt)
 	var mid := box.get_center()
 	if hub: mid.y = minf(mid.y, box.end.y - view.y * 0.5 / z)      # zoomed out, the extra goes to the sky

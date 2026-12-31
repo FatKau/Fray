@@ -73,7 +73,7 @@ func sync(f: SimFighter, dt: float, won: bool) -> void:
 	if f.burn_t > 0: tint = Color(1.25, 0.75, 0.6)
 	elif f.poison_t > 0: tint = Color(0.7, 1.2, 0.7)
 	elif f.slow_t > 0: tint = Color(0.75, 0.9, 1.2)
-	# Blinking: cannot be shot yet.
+	# Blinking: just rebooted, and cannot be hurt for a moment.
 	if f.safe_t > 0 and f.safe_t / 6 % 2 == 0: tint.a = 0.45
 	skin.modulate = tint
 	_over.queue_redraw()

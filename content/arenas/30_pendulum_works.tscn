@@ -12,7 +12,6 @@
 script = ExtResource("1_jqlru")
 title = "Pendulum Works"
 bounds = Rect2(-1300, -900, 2600, 1500)
-safe_start = 1.5
 
 [node name="Scenery1" type="Node2D" parent="." unique_id=423779012]
 script = ExtResource("2_vvgkp")

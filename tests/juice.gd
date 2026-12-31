@@ -70,6 +70,7 @@ func go() -> void:
 	var fx: FxHub = v._fx
 	for c in ["cosy", "duffel", "mitten", "pincushion"]: ok(fx._sound("jump_" + c) != null, c + " has a jump sound")
 	whoosh()
+	rumble()
 	for n in ["gun", "gun_hit", "shield_ready", "obliterate"]: ok(fx._sound(n) != null, n + " is there")
 	var heard := func(name_: String) -> Array: return fx._voices.filter(func(p): return p.stream != null and p.stream.resource_path.get_file() == name_ + ".wav")
 	v.sim._set_phase(Sim.Phase.FIGHT)
@@ -96,6 +97,10 @@ func go() -> void:
 	quit(1 if fails else 0)
 
 ## A bullet's rush of air goes along with it, and only a few are heard at once.
+func rumble() -> void:
+	ok(LocalInput.buzz_for("shot", 35.0) > 0.0 and LocalInput.buzz_for("crush", 125.0) <= 0.4, "a hit buzzes the controller, gently")
+	ok(["zone", "burn", "poison", "decay", "fray", "drown"].all(func(k): return LocalInput.buzz_for(k, 50.0) == 0.0) and LocalInput.buzz_for("crush", 7.0) == 0.0, "but nothing that goes on and on does")
+
 func whoosh() -> void:
 	var ps := range(2).map(func(i): return {"name": str(i), "class_id": "duffel", "team": i})
 	var s := Sim.new(Content.match_config(ps, {"arena": 0, "opening_pick": false, "seed": 5}))
