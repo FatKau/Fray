@@ -152,10 +152,23 @@ const WATER_ACCEL := 0.45          # how quickly you get going and turn
 const WATER_DRAG := 500.0          # and drift to a stop off the ground
 const WATER_FALL := 460.0          # top sinking speed
 const WATER_DIVE := 950.0          # and holding down
-const DROWN_RATE := 0.03           # share of max health lost a second outside a bubble
-const BUBBLE_STAY := [5.0, 10.0]   # seconds a bubble lasts, at random between these
+const BREATH := 10.0               # seconds you can hold your breath outside a bubble
+const BREATH_FILL := 1.5           # seconds in a bubble to get all of it back
+const BREATH_LOW := 3.0            # seconds left when the bar starts to flash
+const DROWN_RATE := 0.1            # share of max health lost a second once it has run out
+const BUBBLE_STAY := [14.0, 22.0]  # seconds a bubble lasts, at random between these
 const BUBBLE_GAP := [0.8, 3.0]     # and before it comes up somewhere else
 const BUBBLE_WARN := 90            # ticks it shivers before it pops
+# The shark
+const SHARK_REACH := 150.0         # it eats whoever it gets this close to
+const SHARK_HOME := 430.0          # how far below its line it swims about
+const SHARK_PACE := 260.0          # swimming about
+const SHARK_STALK := 700.0         # and keeping underneath someone who is close to the line
+const SHARK_WATCH := 700.0         # how close to the line that is
+const SHARK_NEAR := 300.0          # and how close before you hear it
+const SHARK_TURN := 18             # ticks it rears round before it charges
+const SHARK_SPEED := 2300.0        # charging: far quicker than anyone can dive
+const SHARK_ACCEL := 9000.0
 # Seen from above
 const LUNGE_SPEED := 1150.0        # jump is a short lunge
 const LUNGE_TICKS := 8

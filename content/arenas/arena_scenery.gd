@@ -114,44 +114,82 @@ func _desert() -> void:
 	# Sand on the wind.
 	for i in 60: _back.draw_rect(Rect2(_along(i, 260.0 + 200.0 * _r(i + 11)), lerpf(-900.0, 900.0, _r(i + 21)), 26, 4), Color(1.0, 0.85, 0.65, 0.35))
 
-## The sea bed far below the light: shafts of sun, two banks of coral and shoals of fish.
+## The colour of the water at a height in the world: sunlit at the top, next to nothing far down.
+func _water(y: float) -> Color:
+	const DEEP := [[-1900.0, Color("2487ab")], [-900.0, Color("1f76a0")], [0.0, Color("165a88")], [700.0, Color("0d3a66")], [1300.0, Color("07204a")], [1900.0, Color("040f2c")], [2700.0, Color("02060f")]]
+	for i in range(1, DEEP.size()):
+		if y < DEEP[i][0]: return DEEP[i - 1][1].lerp(DEEP[i][1], clampf((y - DEEP[i - 1][0]) / (DEEP[i][0] - DEEP[i - 1][0]), 0.0, 1.0))
+	return DEEP[-1][1]
+
+## The edge of a reef, where it drops away into the deep: shafts of sun, two walls of coral, shoals of fish, and below them only the dark.
 func _reef() -> void:
-	# Lighter towards the surface.
-	var deep := Color("0c3158")
-	var high := Color("1f7ba0")
-	_back.draw_rect(Rect2(-WIDE, 600, WIDE * 2.0, 1400), deep)
-	_back.draw_polygon(PackedVector2Array([Vector2(-WIDE, -1900), Vector2(WIDE, -1900), Vector2(WIDE, 600), Vector2(-WIDE, 600)]), PackedColorArray([high, high, deep, deep]))
+	# The picture follows the camera part of the way, but the light goes by how deep it really is.
+	var off := _back.position.y
+	var at_y := func(y: float) -> Color: return _water(y + off)
+	var rows := 40
+	for i in rows:
+		var y0 := lerpf(-2400.0, 4200.0, i / float(rows)) - off
+		var y1 := lerpf(-2400.0, 4200.0, (i + 1) / float(rows)) - off
+		var c0: Color = at_y.call(y0)
+		var c1: Color = at_y.call(y1)
+		_back.draw_polygon(PackedVector2Array([Vector2(-WIDE, y0), Vector2(WIDE, y0), Vector2(WIDE, y1), Vector2(-WIDE, y1)]), PackedColorArray([c0, c0, c1, c1]))
 	for i in 9:
-		var x := -1900.0 + i * 460.0 + 60.0 * sin(_t * 0.25 + i)
+		var x := -1700.0 + i * 460.0 + 60.0 * sin(_t * 0.25 + i)
 		var wide := lerpf(60.0, 150.0, _r(i + 3))
-		_back.draw_colored_polygon(PackedVector2Array([Vector2(x, -1900), Vector2(x + wide, -1900), Vector2(x + wide * 2.2 - 420.0, 1000), Vector2(x - 420.0, 1000)]), Color(0.6, 0.95, 1.0, 0.05 + 0.02 * sin(_t * 0.6 + i * 1.7)))
+		var glow := Color(0.6, 0.95, 1.0, 0.06 + 0.02 * sin(_t * 0.6 + i * 1.7))
+		_back.draw_polygon(PackedVector2Array([Vector2(x, -1900), Vector2(x + wide, -1900), Vector2(x + wide * 2.2 - 420.0, 1000), Vector2(x - 420.0, 1000)]), PackedColorArray([glow, glow, Color(glow, 0.0), Color(glow, 0.0)]))
+	# Two walls a side, stepping in and out as they go down. The far one is paler.
 	for row in 2:
-		var base := 420.0 + row * 200.0
-		var c := [Color("1c4a78"), Color("2a3f78")][row] as Color
-		for i in 26:
-			var at := Vector2(-WIDE + i * 260.0 + 150.0 * _r(i + row * 40), base)
-			_back.draw_circle(at + Vector2(0, 160), lerpf(170.0, 260.0, _r(i + row * 40 + 9)), c)
-		_back.draw_rect(Rect2(-WIDE, base + 60.0, WIDE * 2.0, 1700), c)
-		for i in 26:
-			var at := Vector2(-WIDE + i * 260.0 + 200.0 * _r(i + row * 40 + 13), base + 20.0)
-			var tone: Color = [Color("8a3f7c"), Color("a8506a"), Color("5a4a9e"), Color("2f7f8c")][int(_r(i + row * 40 + 21) * 3.99)]
-			tone = tone.lerp(c, 0.45 - row * 0.25)
-			match i % 3:
-				0: _branch(at, -PI * 0.5, lerpf(95.0, 160.0, _r(i + 5)), 22.0, 4, tone, i)
-				1:
-					for k in 5:      # a clump of tubes
-						var top := at + Vector2((k - 2) * 34.0, -lerpf(70.0, 210.0, _r(i * 5 + k)))
-						_back.draw_line(at + Vector2((k - 2) * 26.0, 40), top, tone, 26.0)
-						_back.draw_circle(top, 16.0, tone.lightened(0.2))
-				2:
-					for k in 4:      # weed, waving
-						var line := PackedVector2Array()
-						for j in 9: line.append(at + Vector2((k - 1.5) * 30.0 + sin(_t * 1.1 + j * 0.55 + i + k) * j * 5.0, 40.0 - j * 38.0))
-						_back.draw_polyline(line, Color("2f8c74").lerp(c, 0.4 - row * 0.2), 13.0)
-	for i in 24:
+		for side in [-1.0, 1.0]:
+			var n := 26
+			var inner := PackedVector2Array()
+			for i in n + 1: inner.append(Vector2(side * (900.0 + row * 330.0 + 130.0 * sin(i * 0.8 + row * 2.0 + side) + 90.0 * (_r(i + row * 40 + int(side) * 9) - 0.5) + 14.0 * i), -260.0 + row * 160.0 + i * 130.0))
+			inner[0].x += side * 420.0      # a rounded shoulder
+			for i in n:
+				# It comes out of the haze from the top down, so there is no edge to it.
+				var tone := func(y: float, j: int) -> Color: return at_y.call(y).lerp(Color("4a3f8a") if row else Color("2f5f94"), 0.42 * _lit(y + off) * smoothstep(0.0, 5.0, j))
+				var a: Vector2 = inner[i]
+				var b: Vector2 = inner[i + 1]
+				var ca: Color = tone.call(a.y, i)
+				var cb: Color = tone.call(b.y, i + 1)
+				_back.draw_polygon(PackedVector2Array([a, Vector2(side * WIDE, a.y), Vector2(side * WIDE, b.y), b]), PackedColorArray([ca, ca, cb, cb]))
+			# Things growing on it, fewer and dimmer the deeper it goes.
+			for i in 13:
+				var at := inner[i] + Vector2(side * 34.0, 10.0)
+				var id := i + row * 40 + (20 if side > 0.0 else 0)
+				var light := _lit(at.y + off)
+				if light < 0.04: break
+				var under: Color = at_y.call(at.y)
+				var hue: Color = [Color("8a3f7c"), Color("a8506a"), Color("5a4a9e"), Color("2f7f8c")][int(_r(id + 21) * 3.99)]
+				hue = under.lerp(hue, (0.5 + row * 0.3) * light)
+				match i % 3:
+					0: _branch(at, -PI * 0.5 - side * 0.7, lerpf(70.0, 120.0, _r(id + 5)), 20.0, 4, hue, id)
+					1:
+						for k in 5:      # a clump of tubes
+							var top := at + Vector2(-side * lerpf(50.0, 150.0, _r(id * 5 + k)), (k - 2) * 34.0 - 40.0)
+							_back.draw_line(at + Vector2(side * 30.0, (k - 2) * 26.0), top, hue, 24.0)
+							_back.draw_circle(top, 15.0, hue.lightened(0.15 * light))
+					2:
+						for k in 4:      # weed, waving
+							var line := PackedVector2Array()
+							for j in 9: line.append(at + Vector2((k - 1.5) * 30.0 + sin(_t * 1.1 + j * 0.55 + id + k) * j * 5.0, 40.0 - j * 32.0))
+							_back.draw_polyline(line, under.lerp(Color("2f8c74"), 0.75 * light), 13.0)
+	for i in 30:
 		var way := 1.0 if i % 2 else -1.0
 		var speed := way * lerpf(45.0, 130.0, _r(i + 61))
-		_fish(Vector2(_along(i, speed), lerpf(-650.0, 480.0, _r(i + 71)) + 16.0 * sin(_t * 1.3 + i)), way, lerpf(18.0, 46.0, _r(i + 81) * _r(i + 82)), [Color("d98a5a"), Color("d0b050"), Color("c86a9a"), Color("6ab0c8")][i % 4], i)
+		var at := Vector2(_along(i, speed), lerpf(-900.0, 900.0, pow(_r(i + 71), 1.3)) + 16.0 * sin(_t * 1.3 + i))
+		var c: Color = [Color("d98a5a"), Color("d0b050"), Color("c86a9a"), Color("6ab0c8")][i % 4]
+		_fish(at, way, lerpf(18.0, 46.0, _r(i + 81) * _r(i + 82)), at_y.call(at.y).lerp(c, _lit(at.y + off)), i)
+	# Down in the dark, small things that glow on and off.
+	for i in 60:
+		var at := Vector2(lerpf(-2300.0, 2300.0, _r(i + 500)) + 30.0 * sin(_t * 0.3 + i), lerpf(500.0, 2900.0, _r(i + 600)) + 20.0 * sin(_t * 0.4 + i * 2.0))
+		var dark := 1.0 - _lit(at.y + off)
+		var beat := 0.5 + 0.5 * sin(_t * lerpf(0.5, 1.3, _r(i + 9)) + i)
+		_back.draw_circle(at, 11.0, Color(0.4, 0.8, 1.0, 0.10 * dark * beat))
+		_back.draw_circle(at, 3.5, Color(0.6, 0.95, 1.0, 0.75 * dark * beat))
+
+## How much daylight gets down to a height in the world, 1 to 0.
+func _lit(y: float) -> float: return 1.0 - smoothstep(0.0, 1700.0, y)
 
 func _branch(at: Vector2, angle: float, long: float, thick: float, more: int, c: Color, i: int) -> void:
 	var tip := at + Vector2.from_angle(angle + 0.03 * sin(_t * 0.7 + i)) * long
@@ -269,9 +307,10 @@ func _draw_front() -> void:
 		"storm": _rain(-1.0)
 		"reef":
 			# Small bubbles on their way up.
-			for i in 46:
-				var up := fposmod(_r(i) * 2200.0 + _t * lerpf(60.0, 150.0, _r(i + 7)), 2200.0)
-				_front.draw_arc(Vector2(lerpf(-1900.0, 1900.0, _r(i + 300)) + 14.0 * sin(_t * 2.0 + i), 1000.0 - up), lerpf(4.0, 11.0, _r(i + 9)), 0, TAU, 12, Color(0.8, 0.97, 1.0, 0.45), 2.5)
+			for i in 90:
+				var up := fposmod(_r(i) * 4300.0 + _t * lerpf(60.0, 150.0, _r(i + 7)), 4300.0)
+				var y := 3000.0 - up
+				_front.draw_arc(Vector2(lerpf(-1900.0, 1900.0, _r(i + 300)) + 14.0 * sin(_t * 2.0 + i), y), lerpf(4.0, 11.0, _r(i + 9)), 0, TAU, 12, Color(0.8, 0.97, 1.0, lerpf(0.16, 0.45, _lit(y))), 2.5)
 		"sea":
 			_waves(_front, water, 24.0, 2.1, Color(0.12, 0.2, 0.46, 0.82), Color(Style.CYAN, 0.85))
 			_waves(_front, water + 85.0, 30.0, 2.7, Color(0.08, 0.13, 0.36, 0.92), Color(Style.CYAN, 0.4))

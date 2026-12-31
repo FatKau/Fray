@@ -248,17 +248,20 @@ func razor_dune() -> void:
 	powerups([Vector2(0, -500), Vector2(-700, -60), Vector2(700, -60), Vector2(-1250, 250), Vector2(1250, 250)])
 	save("37_razor_dune")
 
-## Coral shelves over the sea bed. Health drains away except in the air bubbles, which come and go.
+## Coral shelves over open deep water. You can only breathe in the air bubbles, which come and go, and far below there is a shark.
 func coral_reef() -> void:
-	start("Coral Reef", "reef", Rect2(-1450, -900, 2900, 1640))
+	start("Coral Reef", "reef", Rect2(-1450, -900, 2900, 3900))
 	map.underwater = true
-	block(Vector2(-1750, 630), Vector2(3500, 160), "seabed")
-	for p in [[-1042, -316, 765], [277, -316, 765], [-440, 10, 880], [-960, 370, 555], [-180, 375, 530], [630, 370, 555]]:
+	map.bubble_count = 6
+	map.shark_depth = 1680.0
+	for p in [[-1042, -316, 765], [277, -316, 765], [-440, 10, 880], [-960, 370, 555], [-180, 375, 530], [630, 370, 555],
+			[-800, 710, 400], [400, 710, 400], [-230, 1040, 460], [-810, 1370, 380], [430, 1370, 380]]:
 		block(Vector2(p[0], p[1]), Vector2(p[2], 60), "coral")
-	for p in [[-850, -316], [-470, -316], [470, -316], [850, -316], [-240, 10], [240, 10], [-700, 370], [80, 375], [900, 370], [-1220, 630], [1300, 630], [400, 630]]:
+	for p in [[-850, -316], [-470, -316], [470, -316], [850, -316], [-240, 10], [240, 10], [-700, 370], [80, 375], [900, 370],
+			[-600, 710], [600, 710], [0, 1040], [-620, 1370], [620, 1370], [-1200, 800], [1200, 800], [-1130, 1250], [1130, 1250]]:
 		var b := ArenaBubble.new()
 		b.radius = 150.0
 		add(b, "Bubble", Vector2(p[0], p[1] - 138))
 	starts([Vector2(-900, -316), Vector2(900, -316), Vector2(-700, 370), Vector2(700, 370)])
-	powerups([Vector2(0, -60), Vector2(0, -420), Vector2(-1200, 100), Vector2(1200, 100), Vector2(0, 560)])
+	powerups([Vector2(0, -60), Vector2(0, -420), Vector2(-1200, 100), Vector2(1200, 100), Vector2(0, 980), Vector2(-620, 1310), Vector2(620, 1310)])
 	save("38_coral_reef")

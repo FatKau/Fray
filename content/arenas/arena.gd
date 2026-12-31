@@ -21,15 +21,17 @@ class_name Arena extends Node2D
 @export var slippery := false
 ## Seen from above: no gravity, everyone walks in all directions and shots fly straight.
 @export var top_down := false
-## Under the sea: everyone floats, and slowly runs out of health outside the air bubbles.
+## Under the sea: everyone floats, and runs out of breath outside the air bubbles.
 @export var underwater := false
 ## How many air bubbles there are at a time. Each comes up at an ArenaBubble chosen at random.
 @export var bubble_count := 3
+## A shark patrols below this height and eats whoever sinks past it. 0 for no shark.
+@export var shark_depth := 0.0
 
 func to_data() -> Dictionary:
 	var d := {"title": title, "bounds": bounds, "blocks": [], "spawns": [], "powerups": [], "springs": [], "portals": [], "crates": [], "ghosts": [], "gravity": gravity, "wind": wind, "restock": restock,
 		"rounds": [], "pendulums": [], "cannons": [], "razors": [], "slippery": slippery, "loose_items": loose_items, "top_down": top_down, "shifting": false,
-		"underwater": underwater, "bubble_count": bubble_count, "bubbles": []}
+		"underwater": underwater, "bubble_count": bubble_count, "bubbles": [], "shark_depth": shark_depth}
 	var hulls := []
 	for n in find_children("*", "Node2D", true, false):
 		var at: Vector2 = _offset(n)

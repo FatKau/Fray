@@ -10,6 +10,7 @@ var _copies: Array = []        # [frame number, snapshot]
 var ko := -1                   # frame of the last fighter to go down
 var loser := -1
 var winner := -1               # who did it, or -1
+var eaten := false             # by the shark
 var _at := 0
 
 ## The rules changed mid-round: what came before can no longer be played back.
@@ -35,6 +36,7 @@ func after(sim: Sim) -> void:
 	for e in sim.events:
 		if e.type == "burst":
 			ko = frames.size() - 1
+			eaten = sim.events.any(func(o): return o.type == "damage" and o.id == e.id and o.kind == "shark")
 			loser = e.id
 			winner = e.by if e.by != e.id else -1
 

@@ -7,6 +7,7 @@ var _amount := 0.0
 var _state: SimFighter
 var _worn: Array = []
 var _over: Node2D
+var sea := false                 # under water: show how much breath is left
 
 func setup(class_id: String, c: Color, name_: String, extra := "") -> void:
 	colour = c
@@ -84,13 +85,14 @@ func _draw_over() -> void:
 	# Grows as the camera pulls out, so it stays readable, and rises from the top of the head.
 	_over.position.y = -f.half.y
 	_over.scale = Vector2.ONE * clampf(0.85 / maxf(0.1, get_viewport().get_canvas_transform().get_scale().x), 1.0, 1.6)
-	var y := -62.0
+	var y := -77.0 if sea else -62.0      # room for one more bar
 	var font := ThemeDB.fallback_font
 	_over.draw_string_outline(font, Vector2(-90, y - 10), title, HORIZONTAL_ALIGNMENT_CENTER, 180, 22, 8, Color("1d1226"))
 	_over.draw_string(font, Vector2(-90, y - 10), title, HORIZONTAL_ALIGNMENT_CENTER, 180, 22, colour.lightened(0.35))
 	_over.draw_rect(Rect2(-40, y, 80, 11), Color("1d1226"))
 	_over.draw_rect(Rect2(-38, y + 2, 76 * f.hp / f.stats.max_hp, 7), colour)
-	_draw_ammo(f, y + 13.0)
+	if sea: _draw_breath(f, y + 14.0)
+	_draw_ammo(f, y + (28.0 if sea else 13.0))
 	_draw_block(f, Vector2(-54, y + 5.5))
 	# Power-ups in use: just the icon beside the health bar, with a line that runs down.
 	var chips := []
@@ -100,6 +102,21 @@ func _draw_over() -> void:
 		var at := Vector2(48 + i * 32, y - 9)
 		_over.draw_texture_rect(PickupView.icon(chips[i][0]), Rect2(at, Vector2(28, 28)), false)
 		_over.draw_rect(Rect2(at + Vector2(2, 30), Vector2(24.0 * clampf(chips[i][1], 0.0, 1.0), 3)), PickupView.INFO[chips[i][0]][1])
+
+## Breath: a bar the colour of air with a bubble beside it. It flashes when there is little left, and the whole frame does when it is gone.
+func _draw_breath(f: SimFighter, y: float) -> void:
+	var left := clampf(f.breath / Tuning.BREATH, 0.0, 1.0)
+	var low := f.breath < Tuning.BREATH_LOW
+	var blink: bool = low and Time.get_ticks_msec() / (110 if f.breath <= 0.0 else 190) % 2 == 0
+	var c := Style.PINK if blink else Style.CYAN
+	_over.draw_rect(Rect2(-40, y, 80, 12), c if low else Color(Style.CYAN, 0.55))
+	_over.draw_rect(Rect2(-38, y + 2, 76, 8), Color("0b2440"))
+	_over.draw_rect(Rect2(-38, y + 2, 76 * left, 8), Style.LIGHT if blink else c)
+	_over.draw_rect(Rect2(-38, y + 3, 76 * left, 2), Color(Style.LIGHT, 0.8))
+	var at := Vector2(-54, y + 7.0)
+	_over.draw_circle(at, 9.0, Style.INK)
+	_over.draw_arc(at, 6.5, 0, TAU, 20, c, 2.5)
+	_over.draw_circle(at + Vector2(-2, -2.5), 1.8, Style.LIGHT)
 
 const PALE := Color("bcd8f5")
 

@@ -48,6 +48,7 @@ func _init() -> void:
 	razors()
 	safe()
 	sea()
+	shark()
 	same_again()
 	print("ground: %d failed" % fails)
 	quit(1 if fails else 0)
@@ -268,23 +269,36 @@ func safe() -> void:
 			for e in s.events: if e.type == "map_hit": early.append(e.pos)
 		ok(early.is_empty(), "%s: nobody starts on something deadly: %s" % [title, early])
 
-## Coral Reef: air only in the bubbles, which move about, and slow floaty jumps.
+## Coral Reef: ten seconds of breath, air only in the bubbles, which move about, and slow floaty jumps.
 func sea() -> void:
 	var s := world("Coral Reef")
 	var f := s.fighters[0]
-	ok(s.air().size() == 3, "three bubbles from the start")
-	put(s, 0, 630.0)
-	s.bubbles = [[4, 9999, 0]]
+	ok(s.air().size() == 6, "six bubbles from the start")
+	ok(f.breath > Tuning.BREATH - 0.1, "a full breath to begin with")
+	put(s, 0, 1040.0)
+	s.bubbles = [[4, 99999, 0]]
+	f.breath = Tuning.BREATH
+	run(s, 590)
+	ok(f.hp == f.stats.max_hp and f.breath < 0.3 and f.breath > 0.0, "ten seconds of breath, and no harm until it is gone: %.2f left" % f.breath)
+	run(s, 10)
+	var from := f.hp
 	run(s, 60)
-	var lost: float = f.stats.max_hp - f.hp
-	ok(lost > 2.0 and lost < 4.0, "health goes down slowly in the water: %.1f in a second" % lost)
+	var lost: float = from - f.hp
+	ok(absf(lost - f.stats.max_hp * Tuning.DROWN_RATE) < 0.5, "then health goes fast: %.1f in a second" % lost)
 	f.shield = 40.0
+	from = f.hp
 	run(s, 30)
-	ok(f.shield == 40.0 and f.stats.max_hp - f.hp > lost, "a shield is no help")
+	ok(f.shield == 40.0 and f.hp < from, "a shield is no help")
 	put(s, s.air()[0].pos.x, 10.0)
 	var hp := f.hp
 	run(s, 60)
-	ok(f.grounded and f.hp == hp, "but not in a bubble")
+	ok(f.grounded and f.hp == hp and f.breath > 5.0 and f.breath < Tuning.BREATH, "but in a bubble you get your breath back: %.1f in a second" % f.breath)
+	run(s, 40)
+	ok(f.breath == Tuning.BREATH, "all of it soon enough")
+	f.breath = 0.0
+	s._spawn(f, Vector2(-240, 10))
+	ok(f.breath == Tuning.BREATH, "and every fight starts with a full one")
+	run(s, 30)
 	var top := f.pos.y
 	var ticks := 0
 	run(s, 1, press(0, 0, SimInput.JUMP))
@@ -305,6 +319,69 @@ func sea() -> void:
 		var at: Array = s.bubbles.filter(func(b): return b[1] > 0).map(func(b): return b[0])
 		if at.size() == 2 and at[0] == at[1]: ok(false, "two bubbles in one place")
 	ok(spots.size() > 8, "they come up all over: %d places" % spots.size())
+
+## Coral Reef has an open deep, and what lives there eats whoever sinks into it, whatever they have on.
+func shark() -> void:
+	var m: Dictionary = maps["Coral Reef"]
+	var line: float = m.shark_depth
+	var last: float = m.blocks.map(func(b): return b.rect.position.y).max()
+	ok(m.bounds.size.y > 3280.0 and line > last + 200.0 and m.bounds.end.y > line + 1000.0, "twice as deep, and the shark is there well before the bottom")
+	ok(maps.values().filter(func(o): return o.shark_depth != 0.0).size() == 1, "no other map has one")
+	# Sinking or diving, from any side, with everything going for you.
+	for x in [-1380.0, -1000.0, 0.0, 1000.0, 1380.0]:
+		for dive in [0.0, 1.0]:
+			var s := world("Coral Reef")
+			s.shark.pos.x = -signf(x) * 1100.0      # as far off as it gets
+			var f := put(s, x, line - 5.0)
+			f.stats.max_hp = 500.0
+			f.stats.reboot = 1.0
+			f.hp = 500.0
+			f.shield = 200.0
+			var kinds := []
+			var t := 0
+			while f.alive and t < 400:
+				f.safe_t = 30
+				run(s, 1, press(0, dive))
+				for e in s.events: if e.type in ["damage", "fall"]: kinds.append(e.get("kind", "fall"))
+				t += 1
+			ok(not f.alive and kinds == ["shark"], "eaten at x %d, dive %s: %s after %d ticks" % [x, dive, kinds, t])
+			ok(s.fighters[1].alive and s.shark.prey == -1, "and it lets the others be")
+	# A raised block does not stop the jaws.
+	var s := world("Coral Reef")
+	var f := put(s, 0, line + 200.0)
+	s.shark.pos = f.pos + Vector2(0, 100)
+	s.shark.prey = 0
+	f.block_t = 0
+	run(s, 1, press(0, 0, SimInput.BLOCK))
+	ok(not f.alive, "a block does not stop its jaws")
+	# But one in good time throws you back up, as off the edge of any map.
+	s = world("Coral Reef")
+	f = put(s, 0, line + 60.0)
+	run(s, 1, press(0, 0, SimInput.BLOCK))
+	run(s, Tuning.SAVE_TIME + 6)
+	ok(f.alive and f.grounded and f.pos.y < line, "a block in time gets you out")
+	# Back over the line before it arrives, and it gives up.
+	s = world("Coral Reef")
+	f = put(s, 700, line + 60.0)
+	s.shark.pos.x = -1100.0
+	var seen := []
+	for t in 25:
+		run(s, 1)
+		for e in s.events: seen.append(e.type)
+	ok(f.alive and s.shark.prey == 0 and s.shark.vel.length() > 1000.0, "it charges")
+	f.vel.y = -1200.0
+	var top := INF
+	for t in 60:
+		run(s, 1)
+		top = minf(top, s.shark.pos.y)
+	ok(f.alive and f.pos.y < line and s.shark.prey == -1, "and lets go once you are back up")
+	ok(top >= line and s.shark.vel.length() < 1000.0, "it stays in the deep")
+	ok("shark_charge" in seen, "you hear it come")
+	# Close to the line it is underneath you before you cross.
+	s = world("Coral Reef")
+	f = put(s, 620, 1370.0)
+	run(s, 240)
+	ok(f.alive and f.grounded and absf(s.shark.pos.x - f.pos.x) < 500.0 and s.shark.prey == -1, "it circles below whoever stands on the last ledge")
 
 ## A match put back to an earlier moment plays out the same.
 func same_again() -> void:

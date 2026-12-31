@@ -15,6 +15,8 @@ var _calm := 0
 var _health := 0.0
 var _was := Vector2.ZERO
 var _unstick := 0
+var _bubble := {}               # the bubble it is making for
+var _gasping := false          # going for air, until there is plenty again
 var _taps: Array = []          # sideways input still to play out for a double tap
 
 func _init(fighter_id: int, skill_ := 0.6, seed_ := 1) -> void:
@@ -55,13 +57,26 @@ func frame(sim: Sim) -> SimInput:
 				move.x = signf(p.pos.x - f.pos.x) if absf(p.pos.x - f.pos.x) > 12.0 else 0.0
 		# Short of breath: to the nearest bubble, and stay in it while it lasts.
 		var sea: bool = sim.arena().get("underwater", false)
-		if sea and (f.hp < f.stats.max_hp * lerpf(0.6, 0.85, skill) or hunt):
-			var air := sim.air()
-			air.sort_custom(func(a, b): return a.pos.distance_squared_to(f.pos) < b.pos.distance_squared_to(f.pos))
+		if f.breath < Tuning.BREATH * lerpf(0.45, 0.65, skill): _gasping = true
+		elif f.breath > Tuning.BREATH * 0.95:
+			_gasping = false
+			_bubble = {}
+		if sea and (_gasping or hunt):
+			# Only ones with a floor to stand on, and none about to pop. Climbing takes longer than sinking.
+			var air: Array = sim.bubbles.filter(func(b): return b[1] > Tuning.BUBBLE_WARN).map(func(b): return sim.arena().bubbles[b[0]])
+			air = air.filter(func(b): return sim._fixed.any(func(o): return o.rect.position.x < b.pos.x and o.rect.end.x > b.pos.x and o.rect.position.y > b.pos.y and o.rect.position.y < b.pos.y + 200.0))
+			var far := func(b: Dictionary) -> float: return absf(b.pos.x - f.pos.x) + absf(b.pos.y - f.pos.y) * (1.6 if b.pos.y < f.pos.y else 0.8)
+			air.sort_custom(func(a, b): return far.call(a) < far.call(b))
 			if not air.is_empty():
+				# Having picked one, stick to it while it lasts.
+				if _bubble in air: air[0] = _bubble
+				_bubble = air[0]
 				var off: float = air[0].pos.x - f.pos.x
 				if not sim.in_air(f.pos): goal = air[0].pos
 				if goal == air[0].pos or absf(off) > 70.0: move.x = signf(off) if absf(off) > 15.0 else 0.0
+		# Nothing down in the shark's water is worth going after.
+		var deep: float = sim.arena().get("shark_depth", 0.0)
+		if deep != 0.0: goal.y = minf(goal.y, deep - 320.0)
 		# Find a way round walls when the goal is out of sight or far off.
 		if sim.arena().get("shifting", false):
 			# Where the ground itself moves there is no fixed route: just head there.
@@ -73,7 +88,10 @@ func frame(sim: Sim) -> SimInput:
 			if absf(way_to.x) > 20.0: move.x = signf(way_to.x)
 			var rising := f.vel.y < -100.0
 			if way_to.y < -70.0 and not rising and _rng.randf() < 0.35: jump = true
-			if way_to.y > 70.0 and f.grounded and absf(way_to.x) < 90.0 and _floor(sim, f.pos + Vector2(0, 110)):
+			if sea and f.grounded and way_to.y > 40.0 and not sim._on_one_way(f):
+				# Solid underfoot: on over the end, and sink.
+				if absf(way_to.x) > 4.0: move.x = signf(way_to.x)
+			elif way_to.y > 70.0 and f.grounded and absf(way_to.x) < 90.0 and _floor(sim, f.pos + Vector2(0, 110)):
 				move.y = 1.0
 				jump = true
 		elif goal.y < f.pos.y - 110.0 and _rng.randf() < 0.08: jump = true
@@ -108,11 +126,11 @@ func frame(sim: Sim) -> SimInput:
 	# Stay on the map.
 	if f.grounded:
 		var way := signf(move.x)
-		if way != 0.0 and not _floor(sim, f.pos + Vector2(way * 80.0, 0)):
+		if way != 0.0 and not _floor(sim, f.pos + Vector2(way * 80.0, 0)) and not (_going_down(f) and _sinks_onto(sim, f.pos + Vector2(way * 80.0, 0))):
 			# Falling off is deadly: only leap a gap with something to land on.
 			if [200.0, 300.0, 400.0].any(func(d): return _floor(sim, f.pos + Vector2(way * d, -60))): jump = true
 			else: move.x = -way * 0.4
-	elif not _floor(sim, f.pos + Vector2(f.vel.x * 0.15, 0)):
+	elif not _floor(sim, f.pos + Vector2(f.vel.x * 0.15, 0)) and not _sinks_onto(sim, f.pos):
 		var safe := _nearest_floor(sim, f.pos)
 		move = Vector2(signf(safe.x - f.pos.x), 0)
 		if f.vel.y > 150.0 and safe.y < f.pos.y + 260.0: jump = true
@@ -124,7 +142,10 @@ func frame(sim: Sim) -> SimInput:
 	if _spikes_low(sim, f):
 		move.y = 1.0
 		jump = false
-	if f.wall != 0 and move.x * f.wall > 0.0 and f.vel.y > -100.0: jump = true
+	if f.wall != 0 and move.x * f.wall > 0.0 and f.vel.y > -100.0:
+		# On the way down past the end of a ledge, let go of it.
+		if _going_down(f) and _sinks_onto(sim, f.pos): move.x = 0.0
+		else: jump = true
 
 	for s in sim.shots:
 		if s.team != f.team and s.pos.distance_to(f.pos) < 190.0 and s.vel.dot(f.pos - s.pos) > 0.0 \
@@ -243,6 +264,16 @@ func _floor(sim: Sim, at: Vector2) -> bool:
 		var r: Rect2 = b.rect
 		if at.x > r.position.x and at.x < r.end.x and r.end.y > at.y: return true
 	return false
+
+## Whether the way on is somewhere below.
+func _going_down(f: SimFighter) -> bool: return _next.y > f.pos.y + 40.0
+
+## In the sea you drift a long way as you sink: is there a ledge below that you would easily reach?
+func _sinks_onto(sim: Sim, at: Vector2) -> bool:
+	if not sim.arena().get("underwater", false): return false
+	return sim._blocks.any(func(b):
+		var down: float = b.rect.position.y - at.y
+		return down > 60.0 and maxf(b.rect.position.x - at.x, at.x - b.rect.end.x) + 40.0 < down * 0.55)
 
 func _nearest_floor(sim: Sim, at: Vector2) -> Vector2:
 	var best := Vector2.ZERO

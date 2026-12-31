@@ -95,11 +95,18 @@ static func jolt(e: Dictionary) -> float:
 		"explode": return clampf(e.get("radius", 110.0) / 9.0, 4.0, 20.0)
 		"burst": return 18.0
 		"fall": return 8.0
+		"shark_charge": return 3.0
+		"chomp": return 22.0
 	return 0.0
 
 func _placeholder(e: Dictionary, c: Color) -> void:
 	match e.type:
 		"hit": Puff.spawn(self, e.pos, c, 9, 420, e.dir)
+		"chomp":
+			Puff.ring(self, e.pos, Style.PINK, 240.0)
+			Puff.ring(self, e.pos, Style.LIGHT, 130.0)
+			Puff.spawn(self, e.pos, Style.PINK, 26, 900)
+			Puff.spawn(self, e.pos, Style.CYAN, 22, 620, Vector2.UP)
 		"bubble_pop":
 			Puff.ring(self, e.pos, Style.CYAN, e.radius)
 			Puff.spawn(self, e.pos, Style.LIGHT, 14, 420, Vector2.UP)
