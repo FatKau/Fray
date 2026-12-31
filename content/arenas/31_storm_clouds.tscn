@@ -12,7 +12,6 @@ script = ExtResource("1_nu6sa")
 title = "Storm Clouds"
 bounds = Rect2(-1600, -800, 3200, 1500)
 slippery = true
-safe_start = 1.5
 
 [node name="Scenery1" type="Node2D" parent="." unique_id=351990039]
 script = ExtResource("2_so0fv")

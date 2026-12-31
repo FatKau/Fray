@@ -2,6 +2,8 @@ extends SceneTree
 ## Checks every map: safe starts, paired teleporters, springs and starts on solid ground, room to stand.
 ## godot --headless --path . -s tests/maps.gd -- 0 2   (map numbers, all if left out)
 var fails := 0
+## Drawn open: from the start everyone can be shot at, and all alike.
+const OPEN := ["Log Roll", "Sky Swings", "Pendulum Works", "Storm Clouds", "Asteroid Belt", "Broken Ship", "Spike Line", "Razor Dune", "Coral Reef"]
 
 func ok(c: bool, what: String) -> void:
 	if not c:
@@ -34,8 +36,8 @@ func check(m: Dictionary) -> void:
 		ok(p.to >= 0 and m.portals.filter(func(o): return o.link == p.link).size() == 2, "%s portal %s has one partner" % [m.title, p.link])
 		ok(clear(m, Rect2(p.pos - Vector2(40, 55), Vector2(80, 110))), "%s portal at %s has room" % [m.title, p.pos])
 	for p in m.powerups: ok(clear(m, Rect2(p - Vector2(20, 20), Vector2(40, 40))), "%s power-up %s is not in a wall" % [m.title, p])
-	if m.safe_start > 0.0:
-		print(m.title, ": open map, nobody can be shot for the first %.1f s" % m.safe_start)
+	if m.title in OPEN:
+		print(m.title, ": open map, starts can see each other")
 		return
 	# Fire from every start at every angle, with the normal gun and the fastest class's gun.
 	var best := [0, INF]

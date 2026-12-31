@@ -30,6 +30,13 @@ static func block_at(b: Dictionary, t: float, cut := 0) -> Rect2:
 		r.position.y += 0.5 * Tuning.ROPE_FALL * gone * gone
 	return r
 
+## Curved or sloping ground at time t: some of it rises and sinks.
+static func round_at(r: Dictionary, t: float) -> Dictionary:
+	if not r.has("bob"): return r
+	var now := r.duplicate()
+	now.pos = r.pos + r.bob.travel * (0.5 - 0.5 * cos(TAU * t * DT / r.bob.period))
+	return now
+
 ## Seconds until a closing hedge starts to move; below zero once it is on its way.
 static func _until_shut(m: Dictionary, s: float) -> float:
 	return m.period - 2.0 * CLOSE - SHUT - fposmod(s + m.delay, m.period)

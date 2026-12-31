@@ -11,7 +11,6 @@
 script = ExtResource("1_515xb")
 title = "Sky Swings"
 bounds = Rect2(-1500, -800, 3000, 1300)
-safe_start = 1.5
 
 [node name="Scenery1" type="Node2D" parent="." unique_id=111560271]
 script = ExtResource("2_rttd8")
