@@ -37,6 +37,7 @@ func _ready() -> void:
 		var c := StatCard.new()
 		add_child(c)
 		_cards.append(c)
+	add_child(BuildTag.new())
 	_build_sheet()
 	for s in humans(): _close_gate(s)
 	for v in VENUES:

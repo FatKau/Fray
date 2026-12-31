@@ -55,6 +55,8 @@ In the lobby, jump joins and confirms, block goes back or leaves your seat, Esc 
 - **Class stats:** `content/classes/classes.json`. `lean` makes a patch type turn up more often. `gives` links the class to patches.
 - **Map:** duplicate a scene in `content/arenas/`. It joins the rotation by itself. Needs at least 4 spawns, each on top of a block. `ArenaSpring` throws fighters, two `ArenaPortal` nodes with the same `link` teleport fighters and shots. Run `tests/maps.gd` to check that nobody can be hit from another start.
 
+The lobby shows a build number and the latest change in its bottom left corner while you develop (`view/build_tag.gd`). They come from git: each merge into `main` adds one, and the pull request's title is the text, so write titles that make sense in the game.
+
 ## Tests
 
 `run_tests.ps1` runs everything. `tests/balance.gd` plays bot matches and counts wins per class.
