@@ -68,7 +68,7 @@ func _draw_neon() -> void:
 	if fades:
 		# A lit circuit tile: it heats from cyan to pink, and the bar runs out as it goes.
 		var c := (Style.CYAN if pulse < 0 else Style.GOLD if pulse == 0 else Style.LIGHT).lerp(Style.PINK, fade)
-		draw_rect(Rect2(Vector2.ZERO, size), Color(c, 0.14))
+		draw_rect(Rect2(Vector2.ZERO, size), Hdr.wash(Color(c, 0.14)))
 		draw_rect(Rect2(0, 0, size.x * (1.0 - fade), 8), c)
 		draw_rect(Rect2(Vector2.ZERO, size).grow(-2.0), Color(c, 0.85), false, 3.0)
 		var x := 20.0

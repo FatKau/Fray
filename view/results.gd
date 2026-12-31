@@ -18,7 +18,7 @@ func setup(sim: Sim, names: Array, colours: Array, sources_: Array, ranked: bool
 		Records.save_all(d)
 	table.sort_custom(func(a, b): return a.place < b.place)
 	var dim := ColorRect.new()
-	dim.color = Color("1d1226d8")
+	dim.color = Hdr.veil(Color("1d1226d8"))
 	dim.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	add_child(dim)
 	var t := RichTextLabel.new()

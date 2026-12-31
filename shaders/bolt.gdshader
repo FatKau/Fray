@@ -1,4 +1,5 @@
 shader_type canvas_item;
+#include "res://shaders/hdr.gdshaderinc"
 // For a stretched Line2D: UV.x runs along the bolt.
 uniform vec4 colour : source_color = vec4(0.72, 0.6, 1.0, 1.0);
 uniform float amount : hint_range(0.0, 1.0) = 1.0;
@@ -10,5 +11,5 @@ void fragment() {
 	float d = abs(y);
 	float core = smoothstep(0.07, 0.02, d);
 	float glow = smoothstep(0.35, 0.0, d) * 0.55;
-	COLOR = vec4(mix(colour.rgb, vec3(1.0), core), max(core, glow) * amount);
+	COLOR = vec4(shown(mix(seen4(colour).rgb, vec3(1.0), core), 1.0), max(core, glow) * amount);
 }

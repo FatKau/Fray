@@ -54,8 +54,9 @@ func run() -> void:
 		await process_frame
 		await RenderingServer.frame_post_draw
 		var img := root.get_texture().get_image()
+		if Hdr.linear(): img.convert(Image.FORMAT_RGBAF)
 		var seen := []
-		for y in range(0, img.get_height(), 7): for x in range(0, img.get_width(), 7): seen.append(light(img.get_pixel(x, y)))
+		for y in range(0, img.get_height(), 7): for x in range(0, img.get_width(), 7): seen.append(light(img.get_pixel(x, y).linear_to_srgb() if Hdr.linear() else img.get_pixel(x, y)))
 		seen.sort()
 		# The bright end of the backdrop, leaving out stray sparkles.
 		var behind: float = seen[int(seen.size() * 0.99)]

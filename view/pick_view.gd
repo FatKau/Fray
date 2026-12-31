@@ -10,7 +10,7 @@ func _dev(f: SimFighter) -> LocalInput:
 
 func setup(sim: Sim, names: Array, colours: Array) -> void:
 	var dim := ColorRect.new()
-	dim.color = Color("1d1226d0")
+	dim.color = Hdr.veil(Color("1d1226d0"))
 	dim.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	add_child(dim)
 	var v := VBoxContainer.new()

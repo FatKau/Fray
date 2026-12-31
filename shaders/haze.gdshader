@@ -1,7 +1,8 @@
 shader_type canvas_item;
+#include "res://shaders/hdr.gdshaderinc"
 // Distance haze that stays solid: the layer is mixed into the sky's colour, so nothing behind shows through.
-uniform vec4 tint = vec4(1.0);
-uniform vec4 haze = vec4(0.5, 0.4, 0.7, 1.0);
+uniform vec4 tint : source_color = vec4(1.0);
+uniform vec4 haze : source_color = vec4(0.5, 0.4, 0.7, 1.0);
 uniform float amount = 0.0;
 // Darkens, and holds bright parts down, so bullets stand out. The same sum is in backdrop.gdshader and MatchView.tame().
 uniform float shade = 1.0;
@@ -15,5 +16,6 @@ vec3 tame(vec3 c) {
 }
 void fragment() {
 	vec4 t = texture(TEXTURE, UV);
-	COLOR = vec4(tame(mix(t.rgb * tint.rgb, haze.rgb, amount)), t.a);
+	t.rgb = seen(t.rgb);
+	COLOR = vec4(shown(tame(mix(t.rgb * seen4(tint).rgb, seen4(haze).rgb, amount)), 0.0), t.a);
 }

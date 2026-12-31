@@ -1,4 +1,5 @@
 shader_type canvas_item;
+#include "res://shaders/hdr.gdshaderinc"
 // Neon chassis. Same inputs as the felt shader: dye = player colour, trim_map = where the lights are,
 // wear 0 = whole, 1 = wrecked (dead pixels, torn scanlines, sparking circuits).
 uniform vec4 dye : source_color = vec4(0.18, 0.9, 1.0, 1.0);
@@ -23,14 +24,15 @@ void fragment() {
 	float tear = step(1.0 - wear * 0.12, hash(vec2(floor(UV.y * 24.0), floor(TIME * 9.0))));
 	uv.x += tear * (hash(vec2(floor(UV.y * 24.0), 1.0)) - 0.5) * 0.14 * wear;
 	vec4 t = texture(TEXTURE, uv);
+	t.rgb = seen(t.rgb);
 	float light = texture(trim_map, uv).r;
 	vec3 c = t.rgb;
 	float pulse = 0.85 + 0.15 * sin(TIME * 4.0 - UV.y * 12.0);
 	// Repaint the body by its own shading. Ink outlines and warm skin tones are left alone.
 	float lum = dot(t.rgb, vec3(0.3, 0.55, 0.15));
-	float paint = (1.0 - light) * step(0.07, lum) * step(t.r, t.b) * skin_body.a;
-	c = mix(c, skin_body.rgb * (0.3 + lum * 1.1), paint);
-	vec3 band = mix(dye.rgb, skin_trim.rgb, skin_trim.a);
+	float paint = (1.0 - light) * step(0.07, lum) * step(t.r, t.b) * seen4(skin_body).a;
+	c = mix(c, seen4(skin_body).rgb * (0.3 + lum * 1.1), paint);
+	vec3 band = mix(seen4(dye).rgb, seen4(skin_trim).rgb, seen4(skin_trim).a);
 	vec3 rainbow = 0.6 + 0.4 * cos(6.283 * (vec3(0.0, 0.33, 0.67) + TIME * 0.35 + UV.y * 1.5));
 	band = mix(band, rainbow, skin_cycle);
 	c = mix(c, band * (0.45 + t.r * 0.75) * pulse, light);
@@ -45,10 +47,10 @@ void fragment() {
 	// Rim light in the player's colour.
 	vec2 o = TEXTURE_PIXEL_SIZE * 5.0;
 	float inner = texture(TEXTURE, uv + vec2(o.x, 0)).a * texture(TEXTURE, uv - vec2(o.x, 0)).a * texture(TEXTURE, uv + vec2(0, o.y)).a * texture(TEXTURE, uv - vec2(0, o.y)).a;
-	c = mix(c, dye.rgb, (1.0 - inner) * t.a * 0.55 * rim);
+	c = mix(c, seen4(dye).rgb, (1.0 - inner) * t.a * 0.55 * rim);
 	vec2 block = floor(UV * 20.0);
 	float dead = step(hash(block), wear * 0.3) * (1.0 - light);
 	float spark = step(0.86, hash(block + floor(TIME * 12.0)));
 	c = mix(c, mix(vec3(0.03, 0.01, 0.08), vec3(1.0, 0.6, 0.9), spark), dead);
-	COLOR = vec4(mix(c, vec3(1.0), flash), t.a) * tint;
+	COLOR = vec4(shown(mix(c, vec3(1.0), flash), max(max(light * 0.4, dead * spark), flash * 0.5)), t.a) * tint;
 }

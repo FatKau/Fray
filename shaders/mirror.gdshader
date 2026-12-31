@@ -1,4 +1,5 @@
 shader_type canvas_item;
+#include "res://shaders/hdr.gdshaderinc"
 // The mirror pool: everything above the waterline, flipped, rippled, pixelated and sunk into violet.
 uniform sampler2D screen : hint_screen_texture, filter_linear;
 uniform float waterline = 0.5;          // screen height of the surface, 0 to 1
@@ -21,7 +22,7 @@ void fragment() {
 	// Sampled smoothly: snapping to a screen grid made it crawl while the camera eased to a stop.
 	float drop = SCREEN_UV.y - waterline;
 	vec2 from = vec2(SCREEN_UV.x + push, waterline - drop - 2.0 * SCREEN_PIXEL_SIZE.y);
-	vec3 mirrored = vec3(texture(screen, from + vec2(push * 0.4, 0.0)).r, texture(screen, from).g, texture(screen, from - vec2(push * 0.4, 0.0)).b);
+	vec3 mirrored = seen(vec3(texture(screen, from + vec2(push * 0.4, 0.0)).r, texture(screen, from).g, texture(screen, from - vec2(push * 0.4, 0.0)).b));
 	vec3 deep = vec3(0.10, 0.06, 0.28);
 	float dither = (mod(cell.x + cell.y * 2.0, 4.0) - 1.5) / 16.0;
 	float sink = clamp(floor((depth * 0.85 + dither) * 5.0) / 5.0, 0.0, 1.0);
@@ -32,5 +33,5 @@ void fragment() {
 	if (cell.y < 1.0) c = vec3(0.49, 0.98, 1.0);
 	// The rim of the pool curves in at the corners.
 	float side = min(uv.x, 1.0 - uv.x);
-	COLOR = vec4(c, step((depth - 0.55) * 0.12, side));
+	COLOR = vec4(shown(c, 0.0), step((depth - 0.55) * 0.12, side));
 }
