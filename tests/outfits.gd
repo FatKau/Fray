@@ -23,7 +23,7 @@ func run() -> void:
 	var names := {}
 	for c in ids:
 		var mine := Achievements.outfits(c)
-		ok(mine.size() == 12, "%s has %d outfits" % [c, mine.size()])
+		ok(mine.size() == 13, "%s has %d outfits" % [c, mine.size()])
 		ok(mine.filter(func(k): return Achievements.unlocked(k, {})).size() == 3, c + " starts with three")
 		var skin: FighterSkin = load(Content.asset("res://content/classes/%s/skin.tscn" % c)).instantiate()
 		root.add_child(skin)
@@ -40,10 +40,12 @@ func run() -> void:
 			skin.taunt()
 			skin.animate("idle", Vector2.ZERO, Vector2.RIGHT, 0.016)
 			for g in skin.gear: ok(g.material.get_shader_parameter("dye") == Color.RED, id + " knows the player's colour")
+		jacket(c, skin)
 		skin.dress("")
 		ok(skin.gear.is_empty() and skin.weapon.texture == plain, c + " can take it all off")
 		skin.queue_free()
-	ok(names.size() == 48, "48 different names")
+	ok(names.size() == 52, "52 different names")
+	secret()
 	# Changing character keeps each one's own outfit.
 	var s := {"class": 0, "skin": Achievements.outfits(ids[0])[1]}
 	Lobby.change_class(s, 1)
@@ -85,3 +87,29 @@ func run() -> void:
 	for p in [Achievements.path_, Lobby.prefs_path]: DirAccess.remove_absolute(p)
 	print("outfits: %d failed" % bad)
 	quit(1 if bad else 0)
+
+## The same leather jacket for everyone: its art is there, fits the sheet, and glows in the player's colour.
+func jacket(c: String, skin: FighterSkin) -> void:
+	var its := Achievements.outfits(c).filter(func(k): return Achievements.skins()[k].stat == "scandals")
+	ok(its.size() == 1, c + " has one leather jacket")
+	skin.dress(its[0])
+	ok(skin._gear_views.size() == 1 and skin._gear_views.values()[0].size() == (3 if c == "mitten" else 1), c + "'s jacket is drawn for every view")
+	for view in skin._gear_views.values()[0]:
+		var art: Image = view[0].get_image()
+		ok(view[0].get_size() == Vector2(384, 384) and art.get_used_rect().size.x > 100 and art.get_used_rect().end.x < 384 and art.get_used_rect().position.x > 0, c + "'s jacket fits its sheet")
+		ok(view[1] != null, c + "'s jacket has lights")
+	ok(skin.gear[0].material.get_shader_parameter("skin_trim").a == 0.0, c + "'s jacket glows in the player's colour")
+
+## Until the jackets are open, nothing says how to get them, and they come last in the lists.
+func secret() -> void:
+	var all := Achievements.skins()
+	ok(Achievements.nearest({}, 99).size() > 5 and all[Achievements.nearest({}, 99)[-1]].has("hint"), "secrets are listed last")
+	ok(not Achievements.nearest({}, 3).any(func(k): return all[k].has("hint")), "and not among the next three")
+	for k in all:
+		if not all[k].has("hint"): continue
+		ok(Achievements.how(k, {}) == all[k].hint and Achievements.so_far(k, {}) == "", k + " only hints")
+		ok(Achievements.how(k, {"scandals": 1.0}) == all[k].how, k + " says how once open")
+	var rest := {}
+	for k in all: if not all[k].has("hint"): rest[all[k].stat] = 1e6
+	ok(Achievements.nearest(rest, 3).size() == 1, "with all else open, one line for the lot")
+	ok(Achievements.nearest(rest.merged({"scandals": 1.0}), 3).is_empty(), "and then none")

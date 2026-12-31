@@ -48,6 +48,7 @@ func shot(n: String) -> void:
 func go() -> void:
 	Lobby.prefs_path = "user://test_characters.json"
 	Achievements.path_ = "user://test_achievements.json"
+	DirAccess.remove_absolute(Achievements.path_)
 	Records.path_ = "user://test_lair_records.json"
 	var before := Content.my_levels()
 	Lovers.women = 1
@@ -161,17 +162,25 @@ func go() -> void:
 	for i in 4: await process_frame
 	ok(m.lobby is Hub and m.lobby.humans().size() == 1, "the lift goes back up")
 	var wore := Lovers._worn
+	ok(not Achievements.unlocked("rebel", Achievements.load_stats()) and Achievements.load_stats().get("scandals", 0.0) == 0.0, "finding him with one woman opens nothing")
 	Lovers.women = 2
 	m.open_lair()
 	await process_frame
 	ok(m.lobby._lovers.both() and not m.lobby._lovers.dresses[0] in wore, "the couple are back on the next visit, and her dress is not the same")
 	ok(m.lobby._lovers.hp.size() == 3, "this time there are two of her")
 	await couple(m.lobby, m.lobby.view.sim.fighters[0])
+	m.open_lobby("lair")
+	await process_frame
+	var seat: Dictionary = m.lobby.humans()[0]
+	for i in 5: if not Achievements.skins().get(seat.skin, {}).has("hint"): m.lobby._next_outfit(seat)
+	ok(Achievements.skins().get(seat.skin, {}).has("hint") and m.lobby.worn(seat) == seat.skin, "back up, the jacket can be put on straight away: %s" % seat.skin)
+	await shot("jacket")
 	visits()
 	for p in Content.my_levels(): if not p in before: DirAccess.remove_absolute(p)
 	DirAccess.remove_absolute(LevelEditor.KEEP + "zz_test_level.tscn")
 	Content.forget_arenas()
 	rules()
+	DirAccess.remove_absolute(Achievements.path_)
 	print("lair: %d failed" % fails)
 	quit(1 if fails else 0)
 
@@ -257,11 +266,18 @@ func couple(lair: Lair, f: SimFighter) -> void:
 		await process_frame
 	ok(given == ({1: false} if women == 1 else {1: false, 2: true}), "he turns to each of them, %s" % given)
 	ok(l.doing == Lovers.CAUGHT and l.words == "How did you find us down here???", "then they notice")
+	var jackets := Achievements.skins().keys().filter(func(k): return Achievements.skins()[k].stat == "scandals")
+	ok(jackets.size() == 4 and jackets.all(func(k): return Achievements.unlocked(k, Achievements.load_stats()) == (women == 2)), "the leather jackets are %s" % ("open and saved" if women == 2 else "still locked"))
+	ok((lair._news_left > 0.0) == (women == 2), "announced: '%s'" % lair._news)
 	var at := l.position.x
 	lair._build()
 	await process_frame
 	ok(lair._lovers == l and l.is_inside_tree() and l.position.x == at and l.doing == Lovers.CAUGHT, "someone joining does not disturb them")
 	await shot("found" + tag)
+	if women == 2:
+		lair._news_left = 0.0
+		l._caught(1.0)
+		ok(lair._news_left <= 0.0, "finding them again says nothing new")
 	for i in 150: l._process(1.0 / 30.0)
 	ok(l.doing == Lovers.STROLL and l.words == "", "and they wander off")
 	l.position.x = 300.0

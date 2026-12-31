@@ -417,8 +417,9 @@ func _skin_note(id: String) -> String:
 	var all := Achievements.skins()
 	if id == "":
 		var open := all.keys().filter(func(k): return Achievements.unlocked(k, progress)).size()
-		return "%d of %d outfits unlocked, 12 for each character" % [open, all.size()]
+		return "%d of %d outfits unlocked, %d for each character" % [open, all.size(), all.size() / Content.classes().size()]
 	if Achievements.unlocked(id, progress): return "Unlocked: " + all[id].how
+	if all[id].has("hint"): return Achievements.how(id, progress)
 	return "%s\n%d of %d so far" % [all[id].how, int(progress.get(all[id].stat, 0)), int(all[id].goal)]
 
 ## Who the "By Elo" handicap helps: +1 is 400 Elo or more below the table's average.

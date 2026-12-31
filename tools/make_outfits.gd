@@ -1,5 +1,5 @@
 extends "res://tools/make_neon_pixels.gd"
-## Draws every outfit in content/cosmetics/skins.json. Run: godot --headless --path . -s tools/make_outfits.gd
+## Draws every outfit in content/cosmetics/skins.json. Run: godot --headless --path . -s tools/make_outfits.gd [-- <the one to draw>]
 ## An outfit has up to four layers over the character's own 64 x 64 art: back, paint, front (hats, clothes) and face (moves with the eyes),
 ## plus its own weapon. Layers are 96 x 96 with a 16 pixel margin all round, so hats and wings have room; coordinates are still the body's.
 const GOLD := [Color("8a3f5e"), Color("d9803c"), Color("ffc84a"), Color("fff3b0")]
@@ -11,12 +11,16 @@ const STEEL := [Color("3a3a6a"), Color("6a6fa8"), Color("a9b0e0"), Color("eef2ff
 const PLUM := [Color("2c0f5a"), Color("5a2aa0"), Color("8f4fe0"), Color("d0a8ff")]
 const EMBER := [Color("8a2a4a"), Color("e0553a"), Color("ff9a3a"), Color("ffe08a")]
 const BONE := [Color("8a86b0"), Color("c8c4e0"), Color("f2eefc"), Color("ffffff")]
+const LEATHER := [Color("180c16"), Color("25151c"), Color("341f23"), Color("4a2e2b")]
+const LAPEL := [Color("3a2225"), Color("523330"), Color("6e4639")]
+const GLOSS := Color("d8a680")
 var lit: Image                 # which pixels glow in the player's colour
 var pad := 0
 var glow := false
 var glows := false
 var bare := false              # no ink outline
 var v := 0                     # the dolphin's view: 0 side on, 1 three-quarters, 2 head on
+var only := ""               # draw just this one and leave the others alone
 
 func put(x: int, y: int, c: Color) -> void:
 	super.put(x + pad, y + pad, c)
@@ -112,6 +116,7 @@ func layer(cls: String, id: String, part: String, draw: Callable) -> void:
 			big(path + "_trim")
 
 func outfit(cls: String, id: String, weapon: Callable, parts: Dictionary) -> void:
+	if only != "" and id != only: return
 	for p in parts: layer(cls, id, p, parts[p])
 	sheet(32, 16, 0)
 	weapon.call()
@@ -119,11 +124,13 @@ func outfit(cls: String, id: String, weapon: Callable, parts: Dictionary) -> voi
 	big("classes/%s/gear/%s_weapon" % [cls, id])
 
 func run() -> void:
+	if not OS.get_cmdline_user_args().is_empty(): only = OS.get_cmdline_user_args()[0]
 	for c in ["duffel", "pincushion", "mitten", "cosy"]: DirAccess.make_dir_recursive_absolute(DIR + "classes/%s/gear" % c)
 	david_outfits()
 	shinobi_outfits()
 	dolphin_outfits()
 	kitsune_outfits()
+	leather_jackets()
 	quit()
 
 # --- David: museums, myths and Rome ------------------------------------------
@@ -663,3 +670,41 @@ func kitsune_outfits() -> void:
 		P([20, 39, 46, 39, 48, 48, 18, 48], EMBER)
 		for x in [23, 32, 41]: L(x, 41, x + 2, 47, INK)
 		bolt(30, 31, 0.5, GOLD)})
+
+# --- The leather jacket: one garment, cut to fit everyone --------------------
+
+## c is the middle and w half the width; m and n are the same for the neck, which moves over when the wearer turns. top is the neckline.
+func jacket(c: float, w: float, m: float, n: float, top: float, hem: float) -> void:
+	P([c - w, hem - 3, c - w + 1, top + 6, c - w + 4, top + 2, m - n - 2, top, m - n + 1, top, m, top + 8, m + n - 1, top, m + n + 2, top, c + w - 4, top + 2, c + w - 1, top + 6, c + w, hem - 3, c + w - 1, hem, c - w + 1, hem], LEATHER)
+	# Sleeves: a seam, a shine along the near arm, and cuffs in the player's colour.
+	for s in [-1, 1]: L(c + s * (w - 5), top + 6, c + s * (w - 5), hem - 1, INK)
+	L(c - w + 2, top + 6, c - w + 5, top + 3, GLOSS)
+	L(c - w + 2, top + 7, c - w + 2, top + 9, LAPEL[2])
+	PP([c - w, hem - 4, c - w + 5, hem - 4, c - w + 5, hem - 1, c - w, hem - 1], BAND, c)
+	# The collar stands up either side of the chin, lined in the player's colour.
+	PP([m - n + 1, top + 2, m - n - 1, top - 4, m - n - 5, top - 6, m - n - 6, top - 1, m - n - 4, top + 3], LEATHER, m)
+	PP([m - n + 1, top + 2, m - n, top - 3, m - n - 2, top - 5, m - n - 2, top + 1], BAND, m)
+	L(m - n - 5, top - 5, m - n - 5, top - 1, GLOSS)
+	# Pointed lapels folded back flat, with a stud on each.
+	for s in [-1, 1]:
+		P([m + s * (n - 1), top + 1, m + s * (n + 4), top + 3, m + s * (n + 2), top + 5, m + s * (n + 3), top + 7, m + s * 1, top + 12, m, top + 7], LAPEL)
+		L(m + s * (n + 4), top + 4, m + s * (n + 2), top + 5, INK)
+		L(m + s * (n + 3), top + 7, m + s * 1, top + 12, INK)
+		put(int(m + s * (n + 1)), int(top + 3), STEEL[3])
+	L(m - n + 1, top + 1, m - 1, top + 7, GLOSS)
+	# The zip runs down off centre, past a slanted pocket, to a belt with a buckle.
+	for y in range(int(top) + 10, int(hem) - 2):
+		put(int(m) + 2, y, STEEL[3] if y % 2 else STEEL[1])
+		put(int(m) + 3, y, INK)
+	L(c - w + 7, hem - 5, c - w + 10, hem - 7, STEEL[2])
+	B(c - w + 6, hem - 2, w * 2 - 12, 2, [INK])
+	B(m, hem - 3, 5, 3, STEEL)
+	put(int(m) + 2, int(hem) - 2, INK)
+
+func leather_jackets() -> void:
+	# A lighter glove, and steel for the rest: dark leather is lost against a dark map once it leaves the body.
+	var glove := [LEATHER[2], LAPEL[1], LAPEL[2], GLOSS]
+	outfit("duffel", "rebel", hand(glove), {"front": func(): jacket(32, 19, 32, 6, 33, 51)})
+	outfit("pincushion", "biker", blade(STEEL, 6), {"front": func(): jacket(32, 15, 32, 6, 33, 48)})
+	outfit("mitten", "rocker", shell(STEEL, glove), {"front": func(): jacket([31, 32, 32][v], 16, [35, 34, 32][v], [6, 6, 7][v], 33, 49)})
+	outfit("cosy", "greaser", fan(STEEL, glove), {"front": func(): jacket(33, 15, 33, 6, 33, 48)})

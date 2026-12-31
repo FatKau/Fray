@@ -574,7 +574,7 @@ func _status(id: String, near := -1) -> String:
 			var s: Dictionary = humans()[0] if near < 0 else slots[_seats()[near]]
 			var mine := Achievements.outfits(_class_of(s))
 			var next := Achievements.nearest(progress, 1, _class_of(s))
-			return "%d of %d outfits open%s" % [mine.filter(func(k): return Achievements.unlocked(k, progress)).size(), mine.size(), "" if next.is_empty() else ". Next: %s (%d/%d)" % [Achievements.skins()[next[0][0]].how, int(next[0][1]), int(next[0][2])]]
+			return "%d of %d outfits open%s" % [mine.filter(func(k): return Achievements.unlocked(k, progress)).size(), mine.size(), "" if next.is_empty() else ". Next: %s%s" % [Achievements.how(next[0], progress), Achievements.so_far(next[0], progress)]]
 		"range": return "Practice"
 		"hall":
 			var top := Records.ranking(records)
