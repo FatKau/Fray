@@ -128,10 +128,11 @@ func storm_clouds() -> void:
 
 ## Asteroids drift left for ever under a big moon: keep hopping right. Everything falls slowly.
 func asteroid_belt() -> void:
-	start("Asteroid Belt", "belt", Rect2(-1600, -800, 3200, 1600))
+	start("Asteroid Belt", "belt", Rect2(-1600, -800, 3200, 1960))
 	map.gravity = 0.4
 	for p in [[-1145, -450, 480], [-325, -180, 560], [-1080, 15, 440], [-670, 380, 560], [295, 380, 560], [725, -390, 400],
-			[1390, -10, 400], [-1780, 105, 400], [1880, 330, 420]]:
+			[1390, -10, 400], [-1780, 105, 400], [1880, 330, 420],
+			[-1420, 720, 480], [-260, 770, 520], [900, 730, 460], [1960, 760, 420]]:
 		mover(ArenaMover.Motion.DRIFT, Vector2(p[0], p[1]), Vector2(p[2], 70), "asteroid")
 	starts([Vector2(-905, -450), Vector2(-520, 380), Vector2(520, 380), Vector2(925, -390)])
 	powerups([Vector2(0, -330), Vector2(-500, -150), Vector2(500, 50), Vector2(0, 200)])
@@ -239,7 +240,7 @@ func razor_dune() -> void:
 		s.reach = side[1]
 		s.depth = side[2]
 		add(s, "Dune", side[0])
-	for w in [[Vector2(0, -1050), 480.0, -0.12], [Vector2(-980, -370), 250.0, -0.3], [Vector2(800, -430), 200.0, -0.4]]:
+	for w in [[Vector2(0, -1050), 480.0, -0.6], [Vector2(-980, -370), 250.0, -1.5], [Vector2(800, -430), 200.0, -2.0]]:
 		var r := ArenaRazor.new()
 		r.radius = w[1]
 		r.turns = w[2]
