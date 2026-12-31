@@ -9,6 +9,7 @@ var _strafe := 1.0
 var _jump_held := 0
 var _wait := 0
 var _next := Vector2.INF
+var _berth := Vector2.INF     # the same on board a ship, measured from the ship
 # When a while passes with nobody getting hurt, stop holding position and go and find them.
 const PATIENCE := 360           # ticks
 var _calm := 0
@@ -66,7 +67,7 @@ func frame(sim: Sim) -> SimInput:
 		if sim.arena().get("shifting", false):
 			# Where the ground itself moves there is no fixed route: just head there.
 			goal = _keep_up(sim, f, goal)
-			_next = goal
+			_next = _on_board(sim, f, goal, jumps)
 		elif (sim.tick + id * 5) % 20 == 0 or _next == Vector2.INF: _next = Nav.of(sim.arena(), jumps).step(f.pos, goal)
 		var way_to := _next - f.pos
 		if hunt or not see or dist > 560.0 or goal != target.pos:
@@ -163,6 +164,22 @@ func _roam(sim: Sim, f: SimFighter, target: SimFighter) -> SimInput:
 	if see and not _shy and dist < 1300.0 and sim.phase == Sim.Phase.FIGHT: btn |= SimInput.SHOOT
 	var at: Vector2 = target.pos + target.vel * dist / f.stats.shot_speed * skill * 0.8
 	return SimInput.make(move, (at - f.pos).normalized().rotated(_err), btn)
+
+## A ship with several decks moves as one piece, so on board there is a route after all: hatches, steps and all.
+func _on_board(sim: Sim, f: SimFighter, goal: Vector2, jumps: int) -> Vector2:
+	var ship := Nav.ship(sim.arena(), jumps)
+	if ship.is_empty(): return goal
+	var lead: Dictionary = sim.arena().blocks[ship.lead]
+	var shift: Vector2 = Ground.block_at(lead, sim.ground_t).position - lead.rect.position
+	var here := f.pos - shift
+	if not ship.box.has_point(here): return goal
+	var to := goal - shift
+	# Off the ship: leave by the broken end of the lowest deck.
+	if not ship.box.has_point(to):
+		if here.distance_to(ship.exit) < 160.0: return goal
+		to = ship.exit
+	if (sim.tick + id * 5) % 20 == 0 or _berth == Vector2.INF: _berth = ship.nav.step(here, to)
+	return _berth + shift
 
 ## On ground that drifts off the map, move on to the next piece in good time.
 func _keep_up(sim: Sim, f: SimFighter, goal: Vector2) -> Vector2:

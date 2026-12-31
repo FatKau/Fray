@@ -17,10 +17,16 @@ func _process(dt: float) -> void:
 func _draw() -> void:
 	var from := Vector2(0, -46).rotated(tilt)
 	var side := _shown.orthogonal()
-	draw_colored_polygon(PackedVector2Array([from - _shown * 42 + side * 27, from + _shown * 88 + side * 20, from + _shown * 88 - side * 20, from - _shown * 42 - side * 27]), Color("2b2740"))
+	# Pale iron with a bright edge, or against the night only its gold bands would show, hanging in the air.
+	var iron := Color("6a6390")
+	var tube := PackedVector2Array([from - _shown * 42 + side * 27, from + _shown * 88 + side * 20, from + _shown * 88 - side * 20, from - _shown * 42 - side * 27])
+	draw_circle(from - _shown * 42, 27.0, Style.MARBLE)
+	draw_colored_polygon(tube, iron)
+	tube.append(tube[0])
+	draw_polyline(tube, Style.MARBLE, 3.0)
 	draw_line(from + _shown * 82 + side * 25, from + _shown * 82 - side * 25, Style.GOLD, 12.0)
 	draw_line(from - side * 24, from + side * 24, Style.GOLD, 7.0)
-	draw_circle(from - _shown * 42, 25.0, Color("2b2740"))
+	draw_circle(from - _shown * 42, 24.0, iron)
 	draw_set_transform(Vector2.ZERO, tilt)
 	draw_colored_polygon(PackedVector2Array([Vector2(-50, -8), Vector2(-26, -46), Vector2(26, -46), Vector2(50, -8)]), Color("8a4f55"))
 	for x in [-34, 34]:

@@ -23,6 +23,7 @@ func put(s: Sim, x: float, feet: float) -> SimFighter:
 	var f := s.fighters[0]
 	f.pos = Vector2(x, feet - f.half.y)
 	f.vel = Vector2.ZERO
+	f.round_ = -1
 	return f
 
 func run(s: Sim, ticks: int, i: SimInput = null) -> void:
@@ -42,6 +43,11 @@ func _init() -> void:
 	wet()
 	drift()
 	ship()
+	decks()
+	cargo()
+	climb()
+	powder()
+	gift()
 	hedges()
 	above()
 	belts()
@@ -122,15 +128,15 @@ func drift() -> void:
 
 func ship() -> void:
 	var s := world("Broken Ship")
-	var f := put(s, -1400, Ground.top_at(s._rounds[0], -1400))
+	var f := put(s, -1800, Ground.top_at(s._rounds[0], -1800))
 	var on := func() -> bool: return f.grounded and f.round_ == 0 and absf(f.pos.y + f.half.y - Ground.top_at(s._rounds[0], f.pos.x)) < 1.5
 	f.hazard_t = 9999
 	run(s, 30)
 	ok(on.call(), "the bow can be stood on")
 	run(s, 40, press(1.0))
-	ok(on.call() and f.pos.x > -1250.0, "and walked down")
+	ok(on.call() and f.pos.x > -1650.0, "and walked down")
 	run(s, 40, press(-1.0))
-	ok(on.call() and f.pos.x < -1250.0, "and up")
+	ok(on.call() and f.pos.x < -1650.0, "and up")
 	var lost := 0
 	var low := -INF
 	var high := INF
@@ -141,13 +147,14 @@ func ship() -> void:
 		if not on.call(): lost += 1
 		low = maxf(low, f.pos.y)
 		high = minf(high, f.pos.y)
-		if absf(s.cannon_at(1).y - Ground.top_at(s._rounds[0], s.cannon_at(1).x)) > 1.0 or absf(s.cannon_at(0).y - s._fixed[0].rect.position.y) > 1.0: floating += 1
+		if absf(s.cannon_at(1).y - Ground.top_at(s._rounds[0], s.cannon_at(1).x)) > 1.0 or absf(s.cannon_at(0).y - ship_top(s, -585.0)) > 1.0: floating += 1
 	ok(lost == 0 and low - high > 280.0, "it sinks and comes up with whoever is on it: off it for %d ticks, over %.0f px" % [lost, low - high])
 	ok(floating == 0, "both cannons stay on deck: off it for %d ticks" % floating)
 	var sea := 510.0
 	ok(s.arena().blocks[0].rect.end.y > sea + 100.0 and s.arena().blocks.filter(func(b): return b.get("hull", false)).all(func(b): return b.rect.end.y > sea + 100.0), "both halves are in the water even at their highest")
 	s = world("Broken Ship")
-	f = put(s, 0, s._fixed[0].rect.position.y)
+	s.crates.clear()      # no powder going off
+	f = put(s, 0, ship_top(s, -380.0))
 	var fired := [0, 0]
 	var landed := 0
 	var hurt := false
@@ -163,6 +170,144 @@ func ship() -> void:
 	ok(fired.min() >= 4 and hurt, "both cannons fire, and hit people who stand still: %s" % [fired])
 	ok(landed + s.balls.size() == fired[0] + fired[1], "one ball comes down for each shot: %s, %d" % [fired, landed])
 	ok(f.alive and f.grounded, "the stern goes down and up with whoever is on it")
+
+## Where a deck of the stern is now, given its height when the ship is at its highest.
+func ship_top(s: Sim, deck: float) -> float: return deck + s._fixed[0].rect.position.y - s.arena().blocks[0].rect.position.y
+
+## On every deck: carried down and up again without once losing the ground, and the same place on it.
+func decks() -> void:
+	for on in [[-585.0, 1550.0, "the quarterdeck"], [-380.0, 0.0, "a hatch on the main deck"], [-380.0, 600.0, "the main deck"], [-60.0, 0.0, "the gun deck"], [-60.0, 1500.0, "the gun deck astern"],
+			[-220.0, 0.0, "a step"], [-580.0, 300.0, "a yard"], [-980.0, 500.0, "the crow's nest"]]:
+		var s := world("Broken Ship")
+		s.crates.clear()
+		var f := put(s, on[1], ship_top(s, on[0]))
+		var off := 0
+		var low := -INF
+		var high := INF
+		for t in 760:
+			s.balls.clear()
+			run(s, 1)
+			if not f.grounded or absf(f.pos.y + f.half.y - ship_top(s, on[0])) > 1.0: off += 1
+			low = maxf(low, f.pos.y)
+			high = minf(high, f.pos.y)
+		ok(off == 0 and low - high > 500.0 and f.hp == f.stats.max_hp, "%s carries whoever is on it: off it for %d ticks, over %.0f px" % [on[2], off, low - high])
+		if on[0] == -60.0: ok(low + f.half.y < 510.0, "%s stays out of the water" % on[2])
+
+## Loose things ride along through a whole sinking, and stay where they are. People on top of them too.
+func cargo() -> void:
+	var s := world("Broken Ship")
+	var n := s.crates.size()
+	ok(n > 12 and s.crates.any(func(c): return c.stuff == "powder"), "there is cargo on board")
+	var from := s.crates.map(func(c): return c.pos.x)
+	var deck := s.crates.map(func(c): return c.pos.y - s._fixed[0].rect.position.y)
+	var on: SimCrate = s.crates.filter(func(c): return c.home.x > 800.0 and c.home.y < -300.0)[0]
+	var f := put(s, on.pos.x, on.pos.y - on.half.y)
+	s.fighters[1].pos = Vector2(-1514, s.fighters[1].pos.y)
+	var worst := 0.0
+	var up := 0
+	for t in 1500:
+		s.balls.clear()
+		run(s, 1)
+		for i in n: worst = maxf(worst, maxf(absf(s.crates[i].pos.x - from[i]), absf(s.crates[i].pos.y - s._fixed[0].rect.position.y - deck[i])))
+		if not f.grounded or absf(f.pos.y + f.half.y - on.pos.y + on.half.y) > 1.0: up += 1
+	ok(s.crates.size() == n and worst < 1.0, "cargo stays put on a moving deck: %d of %d, moved %.2f px" % [s.crates.size(), n, worst])
+	ok(up == 0, "standing on a crate works too: off it for %d ticks" % up)
+
+## One jump at a time, at the fastest the ship goes either way: straight up through each hatch and all the way up the mast.
+func climb() -> void:
+	for late in [0, 180, 540]:
+		for way in [[-60.0, 1150.0, [-220.0, -380.0], "hatch"], [-60.0, 1630.0, [-220.0, -380.0], "cabin hatch"], [-60.0, 30.0, [-220.0, -380.0], "first hatch"], [-60.0, -575.0, [-220.0], "broken end"],
+				[-380.0, 450.0, [-580.0, -780.0, -980.0], "mast"]]:
+			var s := world("Broken Ship")
+			s.crates.clear()
+			var f := s.fighters[0]
+			run(s, late)
+			f = put(s, way[1], ship_top(s, way[0]))
+			for step in way[2]:
+				run(s, 6)
+				s.balls.clear()
+				for t in 60:
+					run(s, 1, press(0, 0, SimInput.JUMP))
+					s.balls.clear()
+				ok(f.grounded and absf(f.pos.y + f.half.y - ship_top(s, step)) < 2.0, "%s after %d ticks: a jump gets up to %.0f, feet at %.0f" % [way[3], late, step, f.pos.y + f.half.y - ship_top(s, 0.0)])
+	# From the broken end sideways on to the main deck, on to the quarterdeck, and down through a hatch.
+	var s := world("Broken Ship")
+	s.crates.clear()
+	var f := put(s, -540, ship_top(s, -220.0))
+	run(s, 3)
+	run(s, 40, press(0.6, 0, SimInput.JUMP))
+	run(s, 10)
+	ok(f.grounded and absf(f.pos.y + f.half.y - ship_top(s, -380.0)) < 2.0, "from the broken end to the main deck: %s" % f.pos)
+	f = put(s, 1200, ship_top(s, -380.0))
+	run(s, 3)
+	run(s, 45, press(1.0, 0, SimInput.JUMP))
+	run(s, 10)
+	ok(f.grounded and absf(f.pos.y + f.half.y - ship_top(s, -585.0)) < 2.0, "and up on to the quarterdeck: %s" % f.pos)
+	f = put(s, 1150, ship_top(s, -380.0))
+	run(s, 3)
+	run(s, 1, press(0, 1.0, SimInput.JUMP))
+	run(s, 30)
+	ok(absf(f.pos.y + f.half.y - ship_top(s, -220.0)) < 2.0, "down through a hatch: %s" % f.pos)
+
+## Powder: one shot lights it, it goes off a moment later, hurts all who are near, sets off the next one, and is gone.
+func powder() -> void:
+	var s := world("Broken Ship")
+	var p: SimCrate = s.crates.filter(func(c): return c.stuff == "powder" and c.home.y > -300.0 and c.home.x < 0.0)[0]
+	var n := s.crates.size()
+	var f := put(s, p.pos.x + 130.0, ship_top(s, -60.0))
+	var o := s.fighters[1]
+	o.pos = f.pos + Vector2(500, 0)
+	run(s, 2)
+	s._strike(p, 35.0, Vector2.RIGHT, 1)
+	run(s, 10)
+	ok(p.fuse > 0 and f.hp == f.stats.max_hp, "it fizzes first")
+	run(s, 40)
+	ok(s.crates.size() == n - 1 and f.hp < f.stats.max_hp - 15.0 and f.alive and f.last_hit_by == 1, "then goes off: %.0f left" % f.hp)
+	var back := s.snapshot()
+	s.load_snapshot(back)
+	ok(s.crates.size() == n - 1, "and stays gone")
+	s = world("Broken Ship")
+	ok(s.crates.size() == n, "until the next round")
+
+## The patch in the crow's nest.
+func gift() -> void:
+	var ps := range(2).map(func(i): return {"name": str(i), "class_id": "duffel", "team": i})
+	var s := Sim.new(Content.match_config(ps, {"arenas": [maps["Broken Ship"]], "arena": 0, "opening_pick": false, "seed": 5}))
+	while s.phase != Sim.Phase.FIGHT: s.step([still(), still()])
+	ok(world("Broken Ship").gifts.is_empty(), "no gift with power-ups off")
+	ok(s.gifts == [0], "it is there from the start")
+	s.crates.clear()
+	var off := 0
+	for t in 400:
+		s.balls.clear()
+		run(s, 1)
+		if absf(s.gift_at(0).y + 46.0 - ship_top(s, -980.0)) > 1.0: off += 1
+	ok(off == 0 and s.gifts == [0], "it rides with the ship and waits")
+	# Up the mast from the deck, one jump for each stage.
+	var f := put(s, 480, ship_top(s, -380.0))
+	var plain: Dictionary = f.stats.duplicate()
+	for step in 3:
+		run(s, 6)
+		for t in 60:
+			run(s, 1, press(0, 0, SimInput.JUMP))
+			s.balls.clear()
+	ok(f.borrowed == "charge_coil" and s.gifts[0] > 800, "three jumps up the mast get it: %s at %s" % [f.borrowed, f.pos])
+	ok(is_equal_approx(f.stats.damage, plain.damage * 1.5) and is_equal_approx(f.stats.shot_speed, plain.shot_speed * 1.5) and is_equal_approx(f.stats.fire_gap, plain.fire_gap * 2.5), "it hits harder, flies faster and fires slower")
+	ok(f.cards.is_empty(), "it is not one of their patches")
+	s.load_snapshot(s.snapshot())
+	f = s.fighters[0]
+	s._recompute(f)
+	ok(f.borrowed == "charge_coil" and is_equal_approx(f.stats.damage, plain.damage * 1.5) and s.gifts[0] > 700, "putting the match back to a moment keeps it, once")
+	put(s, 0, ship_top(s, -380.0))
+	for t in 910:
+		s.balls.clear()
+		run(s, 1)
+	ok(s.gifts == [0], "it comes back")
+	f = put(s, 500, ship_top(s, -980.0))
+	run(s, 3)
+	ok(f.buffs.damage > 0 and f.borrowed == "charge_coil" and is_equal_approx(f.stats.damage, plain.damage * 1.5), "a second one is Power Shots instead")
+	s._start_round()
+	ok(s.fighters[0].borrowed == "" and s.fighters[0].stats.damage == plain.damage and s.gifts == [0], "gone in the next round, and waiting again")
 
 ## In every closing gap, on both mazes: scratched at worst, and free again afterwards.
 func hedges() -> void:

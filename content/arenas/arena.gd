@@ -28,7 +28,7 @@ class_name Arena extends Node2D
 
 func to_data() -> Dictionary:
 	var d := {"title": title, "bounds": bounds, "blocks": [], "spawns": [], "powerups": [], "springs": [], "portals": [], "crates": [], "ghosts": [], "gravity": gravity, "wind": wind, "restock": restock,
-		"rounds": [], "pendulums": [], "cannons": [], "razors": [], "slippery": slippery, "loose_items": loose_items, "top_down": top_down, "shifting": false,
+		"rounds": [], "pendulums": [], "cannons": [], "gifts": [], "razors": [], "slippery": slippery, "loose_items": loose_items, "top_down": top_down, "shifting": false,
 		"underwater": underwater, "bubble_count": bubble_count, "bubbles": []}
 	var hulls := []
 	for n in find_children("*", "Node2D", true, false):
@@ -54,10 +54,11 @@ func to_data() -> Dictionary:
 		elif n is ArenaPowerup: d.powerups.append(at)
 		elif n is ArenaSpring: d.springs.append({"pos": at, "launch": n.launch})
 		elif n is ArenaPortal: d.portals.append({"pos": at, "link": n.link, "to": -1})
-		elif n is ArenaCrate: d.crates.append({"rect": Rect2(at, n.size), "hung": n.hung})
+		elif n is ArenaCrate: d.crates.append({"rect": Rect2(at, n.size), "hung": n.hung, "stuff": n.stuff})
+		elif n is ArenaGift: d.gifts.append({"pos": at, "patch": n.patch, "title": n.title, "every": n.every, "on": -1, "slope": -1})
 	# Nothing underfoot stays put.
 	if not d.blocks.is_empty() and d.blocks.all(func(b): return b.has("move")): d.shifting = true
-	for c in d.cannons:
+	for c in d.cannons + d.gifts:
 		for i in d.rounds.size(): if d.rounds[i].has("slope") and absf(Ground.top_at(d.rounds[i], c.pos.x) - c.pos.y) < 1.0 and absf(c.pos.x - d.rounds[i].pos.x) < d.rounds[i].span: c.slope = i
 		for i in d.blocks.size():
 			var r: Rect2 = d.blocks[i].rect

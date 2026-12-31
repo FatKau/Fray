@@ -100,6 +100,11 @@ func _draw_over() -> void:
 		var at := Vector2(48 + i * 32, y - 9)
 		_over.draw_texture_rect(PickupView.icon(chips[i][0]), Rect2(at, Vector2(28, 28)), false)
 		_over.draw_rect(Rect2(at + Vector2(2, 30), Vector2(24.0 * clampf(chips[i][1], 0.0, 1.0), 3)), PickupView.INFO[chips[i][0]][1])
+	if f.borrowed != "":
+		# A patch found on the map: it lasts all round, so its line stays full.
+		var at := Vector2(48 + chips.size() * 32, y - 9)
+		_over.draw_texture_rect(Content.icon(f.borrowed), Rect2(at, Vector2(28, 28)), false)
+		_over.draw_rect(Rect2(at + Vector2(2, 30), Vector2(24, 3)), PickupView.INFO.gift[1])
 
 const PALE := Color("bcd8f5")
 

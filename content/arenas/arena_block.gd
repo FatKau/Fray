@@ -16,11 +16,14 @@ class_name ArenaBlock extends Node2D
 @export var ghost := false:
 	set(v): ghost = v; queue_redraw()
 ## What it is made of. Empty is the usual rock.
-@export_enum("rock", "cloud", "asteroid", "steel", "plank", "box", "hedge", "fountain", "pool", "ship", "coral", "seabed") var look := "rock":
+@export_enum("rock", "cloud", "asteroid", "steel", "plank", "box", "hedge", "fountain", "pool", "ship", "ship deck", "ship hatch", "ship step", "ship yard", "ship nest", "ship wall", "ship box", "ship raft", "coral", "seabed") var look := "rock":
 	set(v): look = v; queue_redraw()
 var fade := 0.0                  # 0 untouched, up to 1 as it is about to go
 
 func _draw() -> void:
+	if look.begins_with("ship"):
+		ShipArt.part(self)
+		return
 	if look != "rock":
 		call("_draw_" + look)
 		return
@@ -177,45 +180,6 @@ func _draw_fountain() -> void:
 		var k := fposmod(t * 0.8 + i / 14.0, 1.0)
 		var way := 1.0 if i % 2 else -1.0
 		draw_circle(Vector2(mid + way * k * size.x * 0.4, -66.0 - 90.0 * k * (0.75 - k)  + 40.0 * k), 6.0, Color(Style.CYAN, 0.9 - k * 0.4))
-
-## The back half of a pirate ship: hull, broken end, mast and sail.
-func _draw_ship() -> void:
-	var wood := Color("5a3048")
-	var mast := 0.0
-	draw_set_transform(Vector2(size.x * 0.47, 0), 0.0, Vector2.ONE * 1.5)
-	draw_rect(Rect2(mast - 13, -640, 26, 640), Color("8a4f55"))
-	var sail := PackedVector2Array()
-	for i in 13:
-		var k := i / 12.0
-		sail.append(Vector2(mast - 235 - 46.0 * sin(k * PI), -30.0 - 560.0 * k))
-	for i in 13:
-		var k := i / 12.0
-		sail.append(Vector2(mast + 250.0 - 95.0 * sin(k * PI), -610.0 + 545.0 * k))
-	draw_colored_polygon(sail, Color("221a3c"))
-	sail.append(sail[0])
-	draw_polyline(sail, Style.PINK, 5.0)
-	var skull := Vector2(mast - 25, -375)
-	var bone := Style.LIGHT
-	for way in [-1.0, 1.0]:
-		draw_line(skull + Vector2(-105 * way, 105), skull + Vector2(105 * way, 185), bone, 20.0)
-		for end in [Vector2(-105 * way, 105), Vector2(105 * way, 185)]:
-			for up in [-11, 11]: draw_circle(skull + end + Vector2(0, up), 14.0, bone)
-	draw_circle(skull, 82.0, bone)
-	draw_rect(Rect2(skull + Vector2(-44, 45), Vector2(88, 62)), bone)
-	for x in [-32, 32]: draw_circle(skull + Vector2(x, 4), 21.0, Color("221a3c"))
-	for x in [-22, 0, 22]: draw_line(skull + Vector2(x, 74), skull + Vector2(x, 107), Color("221a3c"), 5.0)
-	draw_set_transform(Vector2.ZERO)
-	var side := PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), Vector2(size.x - 36, size.y), Vector2(26, size.y),
-		Vector2(-24, size.y * 0.78), Vector2(30, size.y * 0.6), Vector2(-34, size.y * 0.42), Vector2(18, size.y * 0.25), Vector2(-46, 26)])
-	draw_colored_polygon(side, wood)
-	for k in [0.3, 0.5, 0.7, 0.88]: draw_line(Vector2(24, size.y * k), Vector2(size.x - 36 * k, size.y * k), Color("3d1f38"), 6.0)
-	for x in [0.1, 0.27, 0.44, 0.61, 0.78, 0.93]:
-		draw_circle(Vector2(size.x * x, 150), 46.0, Color("d9a066"))
-		draw_circle(Vector2(size.x * x, 150), 34.0, Style.INK)
-	side.append(side[0])
-	draw_polyline(side, Style.GOLD, 4.0)
-	draw_rect(Rect2(-6, 0, size.x + 12, 18), Color("8a4f55"))
-	draw_rect(Rect2(-6, 0, size.x + 12, 8), Style.LIGHT)
 
 ## A fountain seen from above.
 func _draw_pool() -> void:
