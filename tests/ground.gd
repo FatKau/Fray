@@ -386,6 +386,19 @@ func office() -> void:
 				ok(f.alive and f.pos.y + f.half.y < 501.0 and absf(f.pos.x - 700.0) < 250.0, "a %s on the head leaves you in the room: %s" % [kind, f.pos])
 			ouch[kind] = maxf(ouch.get(kind, 0.0), f.stats.max_hp - f.hp)
 	ok(ouch.trophy > 0.0 and ouch.trophy < 35.0 and ouch.sofa > ouch.trophy, "light things hurt less: %s" % ouch)
+	# Shoved sideways by one thing, in under another that is already down to their ears.
+	s = world("Office Hours")
+	var box: SimCrate = of.call(s, "boxes")
+	var tall: SimCrate = of.call(s, "cabinet")
+	s.crates.assign([box, tall])
+	var low := put(s, 700.0, 500.0)
+	tall.pos = Vector2(700.0 - low.half.x - tall.half.x + 8.0, 500.0 - tall.half.y)
+	box.pos = Vector2(700.0 + low.half.x + box.half.x + 2.0, low.pos.y - low.half.y + 10.0 - box.half.y)
+	s._index()
+	s._collide(low)
+	ok(low.pos.y + low.half.y < 500.5, "a box on the ears does not press you into the floor: feet at %.1f" % (low.pos.y + low.half.y))
+	run(s, 30)
+	ok(low.alive and absf(low.pos.x - 700.0) < 250.0, "nor out of the building, to %s" % low.pos)
 	# A wrecked office, put back to halfway through, is wrecked the same way again.
 	s = world("Office Hours")
 	var wreck := func(from: int) -> void:
