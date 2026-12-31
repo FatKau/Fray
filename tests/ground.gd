@@ -394,7 +394,24 @@ func razors() -> void:
 	run(s, 60)
 	ok(f.hp == f.stats.max_hp and f.grounded, "there is room to stand on the top")
 	run(s, 30, press(0.0, 0.0, SimInput.JUMP))
-	ok(f.hp < f.stats.max_hp and f.alive, "but not to jump")
+	ok(not f.alive, "but jumping into the razor kills at the usual health")
+	for id in Content.classes():
+		s = Sim.new(Content.match_config([{"name": "", "class_id": id, "team": 0, "handicap": 100}, {"name": "", "class_id": "cosy", "team": 1, "handicap": 100}], {"opening_pick": false, "powerups": "off", "arenas": [maps["Razor Dune"]]}))
+		s._set_phase(Sim.Phase.FIGHT)
+		f = put(s, 0, -420.0)
+		run(s, 40, press(0.0, 0.0, SimInput.JUMP))
+		ok(not f.alive, id + " dies on a razor")
+	s = world("Razor Dune")
+	f = put(s, 0, -420.0)
+	f.stats.max_hp *= 1.6
+	f.hp = f.stats.max_hp
+	var fast := 0.0
+	for t in 40:
+		run(s, 1, press(0.0, 0.0, SimInput.JUMP))
+		fast = maxf(fast, f.vel.length())
+	ok(f.alive and f.hp < f.stats.max_hp * 0.5 and fast > 1500.0, "with much more, thrown clear at %.0f px/s" % fast)
+	s = world("Razor Dune")
+	f = put(s, 0, -420.0)
 	put(s, -300, -227.0)
 	for t in 80:
 		f.hazard_t = 60

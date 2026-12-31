@@ -1424,7 +1424,14 @@ func _step_ground() -> void:
 			var r := _ducked(f)
 			# The gaps between the blades forgive a brush with the very tips.
 			if f.alive and w.pos.distance_to(w.pos.clamp(r.position, r.end)) < w.radius * 0.95:
-				_hazard(f, Tuning.RAZOR_HIT, (f.pos - w.pos).normalized() * Tuning.RAZOR_KNOCK)
+				# As deadly as spikes: only health above the usual gets anyone through it.
+				var hp := f.hp + f.shield
+				_hazard(f, _base_hp(f))
+				if not f.alive or f.hp + f.shield >= hp: continue
+				f.vel = (f.pos - w.pos).normalized() * Tuning.RAZOR_KNOCK * (1.0 - 0.5 * f.stats.knock_resist)
+				f.hurt_t = 30
+				f.jump_cut = false
+				f.grounded = false
 
 ## Loose blocks go along with what they stand on, and so does whatever is on top of them.
 func _ride(moved: Array, carried: Dictionary) -> void:
