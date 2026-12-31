@@ -1,61 +1,149 @@
 class_name Lovers extends Node2D
-## Two people who came down here to be alone. Caught, they spring apart; left in peace, they go back to it.
-## A recording in content/hub/voices/lovers is played along with their line.
+## Two people who came down here to be alone. They stroll about the room together and stop to kiss. Anyone who comes across
+## them finds them kissing; come close and they spring apart, then wander off somewhere quieter.
+## A recording in content/hub/voices/lovers is played along with their line. The Lair keeps them from one rebuild to the next.
 const LINE := "How did you find us down here???"
-var found := false             # someone is behind the racks with them
+const FROM := -540.0           # their stretch of the floor: clear of the lift and the end wall
+const TO := 980.0
+const PACE := 62.0             # px a second
+const SIGHT := 430.0           # someone this close is about to find them, so they had better be kissing
+const NEAR := 150.0            # and this close, they notice
+const LINGER := 1.4            # seconds the kiss lasts with someone right there
+enum { KISS, STROLL, CAUGHT }
+var visitors: Array = []       # where the players are along the floor
+var doing := KISS
 var words := ""
-var bubble := Node2D.new()     # added in front of the racks
 var _him := Sprite2D.new()
 var _her := Sprite2D.new()
-var _apart := 0.0              # 0 kissing, 1 caught
-var _calm := 0.0               # seconds until they dare again
-var _show := 0.0
+var _feet: Array[Sprite2D] = []           # two of his, then two of hers
+var _bubble := Node2D.new()
+var _left := 6.0               # seconds more of this
+var _kissed := 0.0
+var _shy := 0.0                # seconds before they can be caught again
+var _seen := false
+var _goal := 0.0
+var _way := 1.0
+var _apart := 30.0             # how far each is from the middle
+var _hop := 1.0                # 0 to 1 through the jump they give
 var _t := 0.0
 var _voice := AudioStreamPlayer.new()
+var _rng := RandomNumberGenerator.new()
+
+func _init() -> void:
+	_rng.randomize()
+	position = Vector2(_rng.randf_range(0.0, TO), 300)
 
 func _ready() -> void:
 	texture_filter = TEXTURE_FILTER_NEAREST
+	for i in 4:
+		var s := Sprite2D.new()
+		s.texture = load("res://themes/neon/folk/%s/foot.png" % ("wizard" if i < 2 else "sage"))
+		s.scale = Vector2(0.4, 0.4)
+		add_child(s)
+		_feet.append(s)
 	for s in [_him, _her]:
 		s.scale = Vector2(0.5, 0.5)
 		add_child(s)
-	_her.flip_h = true
 	add_child(_voice)
 	var heard := Folk.recordings("lovers").values()
 	if not heard.is_empty(): _voice.stream = heard[0]
-	bubble.draw.connect(func(): if _show > 0.0: Folk.speech(bubble, words, _show, Style.PINK))
+	_bubble.position = Vector2(0, -140)
+	_bubble.z_index = 6
+	_bubble.draw.connect(func(): if doing == CAUGHT: Folk.speech(_bubble, words, _left, Style.PINK))
+	add_child(_bubble)
 	_pose("kiss")
 
 func _pose(mood: String) -> void:
 	_him.texture = load("res://themes/neon/folk/lovers/him_%s.png" % mood)
 	_her.texture = load("res://themes/neon/folk/lovers/her_%s.png" % mood)
 
+func kiss() -> void:
+	doing = KISS
+	_kissed = 0.0
+	_left = _rng.randf_range(4.0, 8.0)
+	_pose("kiss")
+
+func stroll() -> void:
+	doing = STROLL
+	words = ""
+	_goal = _spot()
+	_pose("stroll")
+
+func _caught(side: float) -> void:
+	doing = CAUGHT
+	words = LINE
+	_left = 4.0
+	_hop = 0.0
+	if side != 0.0: _way = side
+	_pose("caught")
+	if _voice.stream != null: _voice.play()
+
+## The best of a few places: a fair walk from here, and away from company.
+func _spot() -> float:
+	var best := position.x
+	var most := -INF
+	for i in 6:
+		var at := _rng.randf_range(FROM, TO)
+		var room := minf(absf(at - position.x), 500.0)
+		for v in visitors: room = minf(room, absf(at - v))
+		if room > most:
+			most = room
+			best = at
+	return best
+
 func _process(dt: float) -> void:
 	_t += dt
-	_show = maxf(0.0, _show - dt)
-	_calm = 3.0 if found else maxf(0.0, _calm - dt)
-	if found and words == "":
-		words = LINE
-		_show = 4.0
-		_pose("caught")
-		if _voice.stream != null: _voice.play()
-	elif _calm == 0.0 and words != "":
-		words = ""
-		_pose("kiss")
-	_apart = move_toward(_apart, 1.0 if words != "" else 0.0, dt * (7.0 if words != "" else 1.5))
-	var hop := sin(_apart * PI) * 16.0 if words != "" else 0.0
-	var sway := sin(_t * 2.2) * 0.03 * (1.0 - _apart)
-	for k in [[_him, -1.0], [_her, 1.0]]:
-		k[0].position = Vector2(k[1] * lerpf(30.0, 58.0, _apart), -36.0 - hop)
-		k[0].rotation = -k[1] * (0.09 * (1.0 - _apart)) + sway
-	bubble.position = position + Vector2(0, -175)
-	bubble.queue_redraw()
+	_left -= dt
+	_shy = maxf(0.0, _shy - dt)
+	var closest := INF
+	var side := 0.0
+	for v in visitors:
+		if absf(v - position.x) < closest:
+			closest = absf(v - position.x)
+			side = signf(v - position.x)
+	var came := closest < SIGHT and not _seen
+	_seen = closest < SIGHT
+	match doing:
+		KISS:
+			_kissed += dt
+			if came: _left = maxf(_left, 4.0)
+			if closest < NEAR and _shy == 0.0:
+				if _kissed > LINGER: _caught(side)
+			elif _left <= 0.0: stroll()
+		STROLL:
+			_way = signf(_goal - position.x) if _goal != position.x else _way
+			position.x = move_toward(position.x, _goal, PACE * dt)
+			if position.x == _goal or _shy == 0.0 and (came or closest < NEAR): kiss()
+		CAUGHT:
+			if _left <= 0.0:
+				_shy = 8.0
+				stroll()
+	_stand(dt)
+	_bubble.queue_redraw()
 	queue_redraw()
 
-## Now and then a small heart drifts up over the racks: the only hint.
+func _stand(dt: float) -> void:
+	_apart = move_toward(_apart, [30.0, 36.0, 58.0][doing], dt * (200.0 if doing == CAUGHT else 60.0))
+	_hop = minf(1.0, _hop + dt * 5.0)
+	var walking := doing == STROLL
+	for i in 2:
+		var s := i * 2.0 - 1.0
+		var body: Sprite2D = [_him, _her][i]
+		var step := _t * 9.0 + i * 0.9
+		body.flip_h = i == 1 if doing == KISS else _way < 0.0
+		body.position = Vector2(s * _apart, -44.0 - sin(_hop * PI) * 16.0 - (absf(sin(step)) * 3.0 if walking else 0.0))
+		body.rotation = -s * 0.09 + sin(_t * 2.2) * 0.03 if doing == KISS else 0.0
+		for k in 2:
+			var foot := _feet[i * 2 + k]
+			var turn := step + k * PI
+			foot.flip_h = body.flip_h
+			foot.position = Vector2(s * _apart + (k * 2.0 - 1.0) * 10.0, -6.0 - sin(_hop * PI) * 16.0)
+			if walking: foot.position += Vector2(-cos(turn) * 6.0 * _way, -maxf(0.0, sin(turn)) * 6.0)
+
+## Small hearts drift up while they kiss.
 func _draw() -> void:
-	if words != "": return
-	var k := fposmod(_t / 5.0, 1.0)
-	if k > 0.4: return
-	var at := Vector2(snappedf(sin(_t * 2.0) * 8.0, 3), snappedf(-330.0 - k * 200.0, 3))
+	if doing != KISS: return
+	var k := fposmod(_t / 1.8, 1.0)
+	var at := Vector2(snappedf(sin(_t * 2.0) * 8.0, 3), snappedf(-125.0 - k * 80.0, 3))
 	for r in [[-9, -6, 6, 6], [3, -6, 6, 6], [-12, 0, 24, 6], [-9, 6, 18, 3], [-6, 9, 12, 3], [-3, 12, 6, 3]]:
-		draw_rect(Rect2(at + Vector2(r[0], r[1]), Vector2(r[2], r[3])), Color(Style.PINK, sin(k / 0.4 * PI)))
+		draw_rect(Rect2(at + Vector2(r[0], r[1]), Vector2(r[2], r[3])), Color(Style.PINK, sin(k * PI)))
