@@ -12,6 +12,8 @@ var _next := Vector2.INF
 var _berth := Vector2.INF     # the same on board a ship, measured from the ship
 # When a while passes with nobody getting hurt, stop holding position and go and find them.
 const PATIENCE := 360           # ticks
+const LEEWAY := 0.4            # seconds to spare when running from spikes
+const CLEAR := 90.0            # how far past their end it waits, or one hit knocks it back under
 var _calm := 0
 var _health := 0.0
 var _was := Vector2.ZERO
@@ -156,6 +158,18 @@ func frame(sim: Sim) -> SimInput:
 		if f.class_id == "pincushion": move = _dash(sim, f, target, move)
 		elif f.class_id == "cosy" and _wants_glide(sim, f, target): move.y = -1.0
 
+	# Out from under spikes that come all the way down, and not in under them while they do.
+	var out := _way_out(sim, f, f.pos.x)
+	if out != 0.0:
+		move = Vector2(out, 0)
+		jump = f.wall == out and f.grounded
+		_jump_held = 0
+		_taps.clear()
+	elif move.x != 0.0 and _way_out(sim, f, f.pos.x + signf(move.x) * 140.0) == -signf(move.x):
+		move.x = 0.0
+		_taps.clear()
+
+	if jump and _no_headroom(sim, f): jump = false
 	if _jump_held > 0:
 		_jump_held -= 1
 		if _jump_held > 0: btn |= SimInput.JUMP
@@ -222,6 +236,36 @@ func _keep_up(sim: Sim, f: SimFighter, goal: Vector2) -> Vector2:
 			d = f.pos.distance_to(p)
 			best = p
 	return best
+
+## Which way to run from spikes on their way down, or 0 while there is time. Squatting will do if they stop high enough.
+func _way_out(sim: Sim, f: SimFighter, x: float) -> float:
+	for b in sim._fixed:
+		if not b.has("mover") or b.rect.end.y > f.pos.y or x < b.rect.position.x - CLEAR or x > b.rect.end.x + CLEAR: continue
+		var m: Dictionary = sim.arena().blocks[b.mover]
+		if m.spikes <= 0.0 or m.spike_side != "bottom" or m.move.kind != "lift": continue
+		# The floor it comes down to, and how much of someone squatting there is in the way.
+		var ground := INF
+		for o in sim._fixed:
+			if o.rect.position.x < x and o.rect.end.x > x and o.rect.position.y > f.pos.y: ground = minf(ground, o.rect.position.y)
+		if ground == INF: continue
+		var tall := f.half.y * 2.0
+		if maxf(m.rect.end.y, m.rect.end.y + m.move.travel.y) + m.spikes < ground - tall * (1.0 - Tuning.CROUCH_DUCK): continue
+		var left: float = x - b.rect.position.x + CLEAR
+		var right: float = b.rect.end.x + CLEAR - x
+		var way := -1.0 if left < right else 1.0
+		if not _floor(sim, Vector2(x + way * (minf(left, right) + 40.0), f.pos.y)): way = -way
+		var need := ceili(((left if way < 0.0 else right) / f.stats.speed + LEEWAY) / Tuning.TICK)
+		for t in range(0, need + 6, 6):
+			if Ground.block_at(m, sim.ground_t + t, sim.cuts[b.mover]).end.y + m.spikes > ground - tall: return way
+	return 0.0
+
+## Whether a jump now would end on the spikes overhead.
+func _no_headroom(sim: Sim, f: SimFighter) -> bool:
+	return sim._fixed.any(func(b):
+		if not b.has("mover") or b.rect.end.y > f.pos.y or absf(f.pos.x - b.rect.get_center().x) > b.rect.size.x * 0.5 + CLEAR: return false
+		var m: Dictionary = sim.arena().blocks[b.mover]
+		if m.spikes <= 0.0 or m.spike_side != "bottom": return false
+		return Ground.block_at(m, sim.ground_t + 20, sim.cuts[b.mover]).end.y + m.spikes > f.pos.y - f.half.y - 250.0)
 
 func _spikes_low(sim: Sim, f: SimFighter) -> bool:
 	if not f.grounded: return false

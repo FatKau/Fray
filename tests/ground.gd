@@ -87,7 +87,50 @@ func lift() -> void:
 		s = world("Pendulum Works")
 		f = put(s, 420, 500.0)
 		run(s, 240, press(0.0, 1.0) if squat else null)
-		ok((f.hp == f.stats.max_hp) == squat, "spikes reach people standing under them, not squatting: %s %s" % [squat, f.hp])
+		ok(not f.alive, "its spikes come right down to the floor, squatting: %s %s" % [squat, f.hp])
+	var plate := func(w: Sim) -> Dictionary: return w._fixed.filter(func(b): return b.has("mover"))[0]
+	s = world("Pendulum Works")
+	var lowest := -INF
+	for t in 500:
+		run(s, 1)
+		lowest = maxf(lowest, plate.call(s).rect.end.y + 56.0)
+	ok(absf(lowest - 500.0) < 2.0, "the tips just touch it, %.1f" % lowest)
+	# From the very middle: whoever runs within a second and a quarter of it starting down gets out, the slowest too.
+	for id in Content.classes():
+		s = Sim.new(Content.match_config([{"name": "", "class_id": id, "team": 0, "handicap": 100}, {"name": "", "class_id": "cosy", "team": 1, "handicap": 100}], {"arenas": [maps["Pendulum Works"]], "arena": 0, "opening_pick": false, "powerups": "off", "seed": 5}))
+		s._set_phase(Sim.Phase.FIGHT)
+		f = put(s, 0, 500.0)
+		run(s, 75)
+		run(s, 120, press(1.0))
+		ok(f.alive and f.hp == f.stats.max_hp, "%s gets out from under it, setting off 75 ticks in" % id)
+	# Bots run from it, squat only where it stops high enough, and wait outside while it is down.
+	for travel in [364.0, 300.0]:
+		var low: Dictionary = maps["Pendulum Works"].duplicate(true)
+		low.blocks.filter(func(o): return o.has("move"))[0].move.travel.y = travel
+		maps["Low"] = low
+		for x in [-300.0, 0.0, 200.0, 700.0]:
+			s = world("Low")
+			f = put(s, x, 500.0)
+			s.fighters[1].pos.x = x - 400.0
+			var bot := Bot.new(0, 0.6, 3)
+			var squats := 0
+			for t in 330:
+				s.fighters[1].hp = s.fighters[1].stats.max_hp
+				s.fighters[1].hazard_t = 9
+				# Its ball is another matter.
+				f.hazard_t = 9 if s.arena().pendulums.any(func(o): return Ground.ball_at(o, s.ground_t).distance_to(f.pos) < 200.0) else 0
+				var i := bot.frame(s)
+				if f.grounded and i.my > 60: squats += 1
+				s.step([i, still()])
+			ok(f.alive and f.hp == f.stats.max_hp, "a bot at %d keeps clear of spikes going down %d: %s %s" % [x, travel, f.hp, f.pos])
+			ok(travel > 300.0 or x != 0.0 or squats > 0, "it still squats where that works")
+	maps.erase("Low")
+	# Someone tougher than the spikes is thrown clear, not held under them.
+	s = world("Pendulum Works")
+	f = put(s, 200, 500.0)
+	f.shield = 60.0
+	run(s, 500)
+	ok(f.alive and f.pos.x > 500.0, "with a shield, out from under it: %s %s" % [f.hp, f.pos])
 	s = world("Pendulum Works")
 	f = s.fighters[0]
 	f.pos = Ground.ball_at(s.arena().pendulums[0], s.ground_t + 20)
