@@ -15,6 +15,7 @@ func _init() -> void:
 	spike_line()
 	razor_dune()
 	coral_reef()
+	office_hours()
 	quit()
 
 func start(title: String, scenery: String, bounds: Rect2) -> void:
@@ -303,3 +304,52 @@ func coral_reef() -> void:
 	starts([Vector2(-900, -316), Vector2(900, -316), Vector2(-700, 370), Vector2(700, 370)])
 	powerups([Vector2(0, -60), Vector2(0, -420), Vector2(-1200, 100), Vector2(1200, 100), Vector2(0, 980), Vector2(-620, 1310), Vector2(620, 1310)])
 	save("38_coral_reef")
+
+func item(kind: String, x: float, floor_: float) -> void:
+	var i := ArenaItem.new()
+	i.kind = kind
+	i.hung = kind == "lamp"
+	add(i, kind.capitalize(), Vector2(x, floor_ - i.size.y))
+
+## An office high over the city. Everything in it that is not nailed down can be shot to pieces, and the lamps shot loose.
+func office_hours() -> void:
+	start("Office Hours", "office", Rect2(-1500, -700, 3000, 1300))
+	block(Vector2(-2400, 500), Vector2(4800, 900), "carpet")
+	block(Vector2(-2400, -1600), Vector2(4800, 900), "wall")
+	for x in [-2400, 1500]: block(Vector2(x, -700), Vector2(900, 1200), "wall")
+	for p in [[-900, 260, 420], [480, 260, 420], [-260, 20, 520], [-1420, 40, 340], [1080, 40, 340]]: block(Vector2(p[0], p[1]), Vector2(p[2], 28), "plank", true)
+	for side in [-1, 1]:
+		var at := func(kind: String, x: float, floor_: float) -> void: item(kind, x if side > 0 else -x - ArenaItem.KINDS[kind][0].x, floor_)
+		at.call("boxes", 150, 500)
+		at.call("boxes", 154, 430)
+		at.call("shredder", 275, 500)
+		at.call("bin", 342, 500)
+		at.call("chair", 408, 500)
+		at.call("desk", 490, 500)
+		at.call("desk", 740, 500)
+		at.call("computer", 520, 416)
+		at.call("phone", 596, 416)
+		at.call("paper", 652, 416)
+		at.call("trophy", 780, 416)
+		at.call("computer", 875, 416)
+		at.call("chair", 1000, 500)
+		at.call("cabinet", 1090, 500)
+		at.call("trophy", 1101, 330)
+		at.call("books", 500, 260)
+		at.call("extinguisher", 780, 260)
+		at.call("plant", 830, 260)
+		at.call("fan", 110, 20)
+		at.call("plant", 190, 20)
+		at.call("tank", 1100, 40)
+		at.call("whiteboard", 1240, 40)
+		at.call("lamp", 250, -230)
+		at.call("lamp", 940, -230)
+	item("sofa", -110, 500)
+	item("coffee", -30, 20)
+	item("vending", -1485, 500)
+	item("cooler", -1370, 500)
+	item("printer", 1310, 500)
+	item("plant", 1440, 500)
+	starts([Vector2(-1230, 500), Vector2(-690, 260), Vector2(690, 260), Vector2(1230, 500)])
+	powerups([Vector2(0, -120), Vector2(0, 340), Vector2(-1200, 160), Vector2(1200, 160), Vector2(-690, 80), Vector2(690, 80)])
+	save("39_office_hours")

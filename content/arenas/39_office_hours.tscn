@@ -1,0 +1,440 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://content/arenas/arena.gd" id="1_3ruw6"]
+[ext_resource type="Script" path="res://content/arenas/arena_scenery.gd" id="2_yefmd"]
+[ext_resource type="Script" path="res://content/arenas/arena_block.gd" id="3_tola5"]
+[ext_resource type="Script" path="res://content/arenas/arena_item.gd" id="4_nga33"]
+[ext_resource type="Script" path="res://content/arenas/arena_spawn.gd" id="5_k5mge"]
+[ext_resource type="Script" path="res://content/arenas/arena_powerup.gd" id="6_clh1w"]
+
+[node name="Arena" type="Node2D" unique_id=1950946251]
+script = ExtResource("1_3ruw6")
+title = "Office Hours"
+bounds = Rect2(-1500, -700, 3000, 1300)
+
+[node name="Scenery1" type="Node2D" parent="." unique_id=174493453]
+script = ExtResource("2_yefmd")
+kind = "office"
+
+[node name="Block2" type="Node2D" parent="." unique_id=1606990128]
+position = Vector2(-2400, 500)
+script = ExtResource("3_tola5")
+size = Vector2(4800, 900)
+look = "carpet"
+
+[node name="Block3" type="Node2D" parent="." unique_id=1356052929]
+position = Vector2(-2400, -1600)
+script = ExtResource("3_tola5")
+size = Vector2(4800, 900)
+look = "wall"
+
+[node name="Block4" type="Node2D" parent="." unique_id=642431563]
+position = Vector2(-2400, -700)
+script = ExtResource("3_tola5")
+size = Vector2(900, 1200)
+look = "wall"
+
+[node name="Block5" type="Node2D" parent="." unique_id=1179733781]
+position = Vector2(1500, -700)
+script = ExtResource("3_tola5")
+size = Vector2(900, 1200)
+look = "wall"
+
+[node name="Block6" type="Node2D" parent="." unique_id=1257075989]
+position = Vector2(-900, 260)
+script = ExtResource("3_tola5")
+size = Vector2(420, 28)
+one_way = true
+look = "plank"
+
+[node name="Block7" type="Node2D" parent="." unique_id=1626525943]
+position = Vector2(480, 260)
+script = ExtResource("3_tola5")
+size = Vector2(420, 28)
+one_way = true
+look = "plank"
+
+[node name="Block8" type="Node2D" parent="." unique_id=289158268]
+position = Vector2(-260, 20)
+script = ExtResource("3_tola5")
+size = Vector2(520, 28)
+one_way = true
+look = "plank"
+
+[node name="Block9" type="Node2D" parent="." unique_id=1746073159]
+position = Vector2(-1420, 40)
+script = ExtResource("3_tola5")
+size = Vector2(340, 28)
+one_way = true
+look = "plank"
+
+[node name="Block10" type="Node2D" parent="." unique_id=292151078]
+position = Vector2(1080, 40)
+script = ExtResource("3_tola5")
+size = Vector2(340, 28)
+one_way = true
+look = "plank"
+
+[node name="Boxes11" type="Node2D" parent="." unique_id=1228420434]
+position = Vector2(-230, 430)
+script = ExtResource("4_nga33")
+kind = "boxes"
+size = Vector2(80, 70)
+
+[node name="Boxes12" type="Node2D" parent="." unique_id=1028133130]
+position = Vector2(-234, 360)
+script = ExtResource("4_nga33")
+kind = "boxes"
+size = Vector2(80, 70)
+
+[node name="Shredder13" type="Node2D" parent="." unique_id=1957888326]
+position = Vector2(-331, 426)
+script = ExtResource("4_nga33")
+kind = "shredder"
+size = Vector2(56, 74)
+
+[node name="Bin14" type="Node2D" parent="." unique_id=792688301]
+position = Vector2(-386, 446)
+script = ExtResource("4_nga33")
+kind = "bin"
+size = Vector2(44, 54)
+
+[node name="Chair15" type="Node2D" parent="." unique_id=837792207]
+position = Vector2(-470, 400)
+script = ExtResource("4_nga33")
+kind = "chair"
+size = Vector2(62, 100)
+
+[node name="Desk16" type="Node2D" parent="." unique_id=32112494]
+position = Vector2(-730, 416)
+script = ExtResource("4_nga33")
+size = Vector2(240, 84)
+
+[node name="Desk17" type="Node2D" parent="." unique_id=114725887]
+position = Vector2(-980, 416)
+script = ExtResource("4_nga33")
+size = Vector2(240, 84)
+
+[node name="Computer18" type="Node2D" parent="." unique_id=1163351527]
+position = Vector2(-590, 352)
+script = ExtResource("4_nga33")
+kind = "computer"
+size = Vector2(70, 64)
+
+[node name="Phone19" type="Node2D" parent="." unique_id=1583302997]
+position = Vector2(-644, 384)
+script = ExtResource("4_nga33")
+kind = "phone"
+size = Vector2(48, 32)
+
+[node name="Paper20" type="Node2D" parent="." unique_id=1763724808]
+position = Vector2(-722, 368)
+script = ExtResource("4_nga33")
+kind = "paper"
+size = Vector2(70, 48)
+
+[node name="Trophy21" type="Node2D" parent="." unique_id=496889720]
+position = Vector2(-822, 358)
+script = ExtResource("4_nga33")
+kind = "trophy"
+size = Vector2(42, 58)
+
+[node name="Computer22" type="Node2D" parent="." unique_id=1030615538]
+position = Vector2(-945, 352)
+script = ExtResource("4_nga33")
+kind = "computer"
+size = Vector2(70, 64)
+
+[node name="Chair23" type="Node2D" parent="." unique_id=361301905]
+position = Vector2(-1062, 400)
+script = ExtResource("4_nga33")
+kind = "chair"
+size = Vector2(62, 100)
+
+[node name="Cabinet24" type="Node2D" parent="." unique_id=1381590705]
+position = Vector2(-1154, 330)
+script = ExtResource("4_nga33")
+kind = "cabinet"
+size = Vector2(64, 170)
+
+[node name="Trophy25" type="Node2D" parent="." unique_id=1146539400]
+position = Vector2(-1143, 272)
+script = ExtResource("4_nga33")
+kind = "trophy"
+size = Vector2(42, 58)
+
+[node name="Books26" type="Node2D" parent="." unique_id=2081076047]
+position = Vector2(-590, 204)
+script = ExtResource("4_nga33")
+kind = "books"
+size = Vector2(90, 56)
+
+[node name="Extinguisher27" type="Node2D" parent="." unique_id=400962330]
+position = Vector2(-814, 196)
+script = ExtResource("4_nga33")
+kind = "extinguisher"
+size = Vector2(34, 64)
+
+[node name="Plant28" type="Node2D" parent="." unique_id=835824135]
+position = Vector2(-884, 164)
+script = ExtResource("4_nga33")
+kind = "plant"
+size = Vector2(54, 96)
+
+[node name="Fan29" type="Node2D" parent="." unique_id=1695801816]
+position = Vector2(-170, -84)
+script = ExtResource("4_nga33")
+kind = "fan"
+size = Vector2(60, 104)
+
+[node name="Plant30" type="Node2D" parent="." unique_id=262065108]
+position = Vector2(-244, -76)
+script = ExtResource("4_nga33")
+kind = "plant"
+size = Vector2(54, 96)
+
+[node name="Tank31" type="Node2D" parent="." unique_id=553411249]
+position = Vector2(-1220, -38)
+script = ExtResource("4_nga33")
+kind = "tank"
+size = Vector2(120, 78)
+
+[node name="Whiteboard32" type="Node2D" parent="." unique_id=1108917286]
+position = Vector2(-1390, -84)
+script = ExtResource("4_nga33")
+kind = "whiteboard"
+size = Vector2(150, 124)
+
+[node name="Lamp33" type="Node2D" parent="." unique_id=1030053633]
+position = Vector2(-360, -300)
+script = ExtResource("4_nga33")
+kind = "lamp"
+size = Vector2(110, 70)
+hung = true
+
+[node name="Lamp34" type="Node2D" parent="." unique_id=251630766]
+position = Vector2(-1050, -300)
+script = ExtResource("4_nga33")
+kind = "lamp"
+size = Vector2(110, 70)
+hung = true
+
+[node name="Boxes35" type="Node2D" parent="." unique_id=380687871]
+position = Vector2(150, 430)
+script = ExtResource("4_nga33")
+kind = "boxes"
+size = Vector2(80, 70)
+
+[node name="Boxes36" type="Node2D" parent="." unique_id=1055595615]
+position = Vector2(154, 360)
+script = ExtResource("4_nga33")
+kind = "boxes"
+size = Vector2(80, 70)
+
+[node name="Shredder37" type="Node2D" parent="." unique_id=1888912746]
+position = Vector2(275, 426)
+script = ExtResource("4_nga33")
+kind = "shredder"
+size = Vector2(56, 74)
+
+[node name="Bin38" type="Node2D" parent="." unique_id=1127930946]
+position = Vector2(342, 446)
+script = ExtResource("4_nga33")
+kind = "bin"
+size = Vector2(44, 54)
+
+[node name="Chair39" type="Node2D" parent="." unique_id=320575341]
+position = Vector2(408, 400)
+script = ExtResource("4_nga33")
+kind = "chair"
+size = Vector2(62, 100)
+
+[node name="Desk40" type="Node2D" parent="." unique_id=1323339739]
+position = Vector2(490, 416)
+script = ExtResource("4_nga33")
+size = Vector2(240, 84)
+
+[node name="Desk41" type="Node2D" parent="." unique_id=1830294647]
+position = Vector2(740, 416)
+script = ExtResource("4_nga33")
+size = Vector2(240, 84)
+
+[node name="Computer42" type="Node2D" parent="." unique_id=890664381]
+position = Vector2(520, 352)
+script = ExtResource("4_nga33")
+kind = "computer"
+size = Vector2(70, 64)
+
+[node name="Phone43" type="Node2D" parent="." unique_id=2042459568]
+position = Vector2(596, 384)
+script = ExtResource("4_nga33")
+kind = "phone"
+size = Vector2(48, 32)
+
+[node name="Paper44" type="Node2D" parent="." unique_id=1225123691]
+position = Vector2(652, 368)
+script = ExtResource("4_nga33")
+kind = "paper"
+size = Vector2(70, 48)
+
+[node name="Trophy45" type="Node2D" parent="." unique_id=1610492474]
+position = Vector2(780, 358)
+script = ExtResource("4_nga33")
+kind = "trophy"
+size = Vector2(42, 58)
+
+[node name="Computer46" type="Node2D" parent="." unique_id=1102196947]
+position = Vector2(875, 352)
+script = ExtResource("4_nga33")
+kind = "computer"
+size = Vector2(70, 64)
+
+[node name="Chair47" type="Node2D" parent="." unique_id=2111470109]
+position = Vector2(1000, 400)
+script = ExtResource("4_nga33")
+kind = "chair"
+size = Vector2(62, 100)
+
+[node name="Cabinet48" type="Node2D" parent="." unique_id=1505275886]
+position = Vector2(1090, 330)
+script = ExtResource("4_nga33")
+kind = "cabinet"
+size = Vector2(64, 170)
+
+[node name="Trophy49" type="Node2D" parent="." unique_id=1050054395]
+position = Vector2(1101, 272)
+script = ExtResource("4_nga33")
+kind = "trophy"
+size = Vector2(42, 58)
+
+[node name="Books50" type="Node2D" parent="." unique_id=1917650646]
+position = Vector2(500, 204)
+script = ExtResource("4_nga33")
+kind = "books"
+size = Vector2(90, 56)
+
+[node name="Extinguisher51" type="Node2D" parent="." unique_id=1933071744]
+position = Vector2(780, 196)
+script = ExtResource("4_nga33")
+kind = "extinguisher"
+size = Vector2(34, 64)
+
+[node name="Plant52" type="Node2D" parent="." unique_id=1832163513]
+position = Vector2(830, 164)
+script = ExtResource("4_nga33")
+kind = "plant"
+size = Vector2(54, 96)
+
+[node name="Fan53" type="Node2D" parent="." unique_id=1275963978]
+position = Vector2(110, -84)
+script = ExtResource("4_nga33")
+kind = "fan"
+size = Vector2(60, 104)
+
+[node name="Plant54" type="Node2D" parent="." unique_id=1157172891]
+position = Vector2(190, -76)
+script = ExtResource("4_nga33")
+kind = "plant"
+size = Vector2(54, 96)
+
+[node name="Tank55" type="Node2D" parent="." unique_id=652558004]
+position = Vector2(1100, -38)
+script = ExtResource("4_nga33")
+kind = "tank"
+size = Vector2(120, 78)
+
+[node name="Whiteboard56" type="Node2D" parent="." unique_id=1786981930]
+position = Vector2(1240, -84)
+script = ExtResource("4_nga33")
+kind = "whiteboard"
+size = Vector2(150, 124)
+
+[node name="Lamp57" type="Node2D" parent="." unique_id=77797374]
+position = Vector2(250, -300)
+script = ExtResource("4_nga33")
+kind = "lamp"
+size = Vector2(110, 70)
+hung = true
+
+[node name="Lamp58" type="Node2D" parent="." unique_id=562789106]
+position = Vector2(940, -300)
+script = ExtResource("4_nga33")
+kind = "lamp"
+size = Vector2(110, 70)
+hung = true
+
+[node name="Sofa59" type="Node2D" parent="." unique_id=1055827245]
+position = Vector2(-110, 420)
+script = ExtResource("4_nga33")
+kind = "sofa"
+size = Vector2(220, 80)
+
+[node name="Coffee60" type="Node2D" parent="." unique_id=896171125]
+position = Vector2(-30, -50)
+script = ExtResource("4_nga33")
+kind = "coffee"
+size = Vector2(60, 70)
+
+[node name="Vending61" type="Node2D" parent="." unique_id=1676792101]
+position = Vector2(-1485, 310)
+script = ExtResource("4_nga33")
+kind = "vending"
+size = Vector2(100, 190)
+
+[node name="Cooler62" type="Node2D" parent="." unique_id=1574433197]
+position = Vector2(-1370, 376)
+script = ExtResource("4_nga33")
+kind = "cooler"
+size = Vector2(50, 124)
+
+[node name="Printer63" type="Node2D" parent="." unique_id=194377878]
+position = Vector2(1310, 390)
+script = ExtResource("4_nga33")
+kind = "printer"
+size = Vector2(120, 110)
+
+[node name="Plant64" type="Node2D" parent="." unique_id=845903614]
+position = Vector2(1440, 404)
+script = ExtResource("4_nga33")
+kind = "plant"
+size = Vector2(54, 96)
+
+[node name="Spawn65" type="Node2D" parent="." unique_id=190473335]
+position = Vector2(-1230, 500)
+script = ExtResource("5_k5mge")
+
+[node name="Spawn66" type="Node2D" parent="." unique_id=1501962421]
+position = Vector2(-690, 260)
+script = ExtResource("5_k5mge")
+
+[node name="Spawn67" type="Node2D" parent="." unique_id=1078484843]
+position = Vector2(690, 260)
+script = ExtResource("5_k5mge")
+
+[node name="Spawn68" type="Node2D" parent="." unique_id=807542735]
+position = Vector2(1230, 500)
+script = ExtResource("5_k5mge")
+
+[node name="Powerup69" type="Node2D" parent="." unique_id=2003701718]
+position = Vector2(0, -120)
+script = ExtResource("6_clh1w")
+
+[node name="Powerup70" type="Node2D" parent="." unique_id=52441071]
+position = Vector2(0, 340)
+script = ExtResource("6_clh1w")
+
+[node name="Powerup71" type="Node2D" parent="." unique_id=1601663270]
+position = Vector2(-1200, 160)
+script = ExtResource("6_clh1w")
+
+[node name="Powerup72" type="Node2D" parent="." unique_id=1831423813]
+position = Vector2(1200, 160)
+script = ExtResource("6_clh1w")
+
+[node name="Powerup73" type="Node2D" parent="." unique_id=739941199]
+position = Vector2(-690, 80)
+script = ExtResource("6_clh1w")
+
+[node name="Powerup74" type="Node2D" parent="." unique_id=9599710]
+position = Vector2(690, 80)
+script = ExtResource("6_clh1w")

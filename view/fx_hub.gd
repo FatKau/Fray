@@ -92,6 +92,7 @@ static func jolt(e: Dictionary) -> float:
 		"land": return clampf(e.get("speed", 0.0) / 1000.0, 0.3, 2.0)
 		"bump": return 1.3
 		"crate_land": return 2.5
+		"smash": return 3.0
 		"explode": return clampf(e.get("radius", 110.0) / 9.0, 4.0, 20.0)
 		"burst": return 18.0
 		"fall": return 8.0
@@ -107,6 +108,10 @@ func _placeholder(e: Dictionary, c: Color) -> void:
 			Puff.ring(self, e.pos, Style.LIGHT, 130.0)
 			Puff.spawn(self, e.pos, Style.PINK, 26, 900)
 			Puff.spawn(self, e.pos, Style.CYAN, 22, 620, Vector2.UP)
+		"smash":
+			var n := clampi(int(e.half.x * e.half.y / 160.0), 8, 26)
+			Puff.spawn(self, e.pos, ItemArt.SCRAPS.get(e.kind, Style.GOLD), n, 620, Vector2.UP)
+			Puff.spawn(self, e.pos, Style.LIGHT, n / 2, 420, Vector2.UP)
 		"bubble_pop":
 			Puff.ring(self, e.pos, Style.CYAN, e.radius)
 			Puff.spawn(self, e.pos, Style.LIGHT, 14, 420, Vector2.UP)

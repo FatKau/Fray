@@ -313,5 +313,6 @@ func _clear(sim: Sim, a: Vector2, b: Vector2) -> bool:
 		for w in sim._fixed + sim._curves:
 			if not w.one_way and w.rect.has_point(p): return false
 		for c in sim.crates:
-			if c.rect().has_point(p): return false
+			# Furniture is no cover for long: shoot it to bits.
+			if c.hp <= 0.0 and c.rect().has_point(p): return false
 	return true

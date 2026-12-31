@@ -55,6 +55,7 @@ func _init() -> void:
 	safe()
 	sea()
 	shark()
+	office()
 	same_again()
 	print("ground: %d failed" % fails)
 	quit(1 if fails else 0)
@@ -527,6 +528,120 @@ func shark() -> void:
 	f = put(s, 620, 1370.0)
 	run(s, 240)
 	ok(f.alive and f.grounded and absf(s.shark.pos.x - f.pos.x) < 500.0 and s.shark.prey == -1, "it circles below whoever stands on the last ledge")
+
+## Office Hours: everything breaks, chairs roll, lamps come down.
+func office() -> void:
+	var s := world("Office Hours")
+	run(s, 300)
+	var many := s.crates.size()
+	ok(many > 50 and s.crates.all(func(c): return c.hp > 0.0 and (c.hung or c.grounded)), "plenty of furniture, all of it standing: %d" % many)
+	ok(s.crates.all(func(c): return c.pos.distance_to(c.home) < 1.0), "and where it was put: %s" % [s.crates.filter(func(c): return c.pos.distance_to(c.home) >= 1.0).map(func(c): return c.kind)])
+	for a in s.crates: for b in s.crates: if a.id < b.id: ok(not a.rect().grow(-0.5).intersects(b.rect()), "the %s is inside the %s" % [a.kind, b.kind])
+	for c in s.crates: ok(not s._fixed.any(func(b): return b.rect.grow(-0.5).intersects(c.rect())), "the %s is inside the building" % c.kind)
+	var of := func(s: Sim, kind: String) -> SimCrate:
+		var all := s.crates.filter(func(c): return c.kind == kind and c.pos.x > 0.0)
+		return all[0] if all.size() else s.crates.filter(func(c): return c.kind == kind)[0]
+	# One shot leaves a mark on anything, and enough of them break it.
+	for kind in ArenaItem.KINDS:
+		s = world("Office Hours")
+		ok(s.crates.any(func(c): return c.kind == kind), "there is a " + kind)
+		var c: SimCrate = of.call(s, kind)
+		var shots := 0
+		while not c.broken and shots < 10:
+			s._strike(c, 35.0, Vector2.RIGHT)
+			shots += 1
+			ok(c.broken or c.hp < ArenaItem.KINDS[kind][1], kind + " shows the damage")
+		ok(c.broken and shots > 1, "%s breaks, after %d shots" % [kind, shots])
+		ok(s.events.any(func(e): return e.type == "smash" and e.kind == kind), kind + " goes to pieces")
+		run(s, 1)
+		ok(not c in s.crates and s.crates.size() == many - 1, kind + " is gone, and only that")
+	# With a real gun, and what stood on it drops.
+	s = world("Office Hours")
+	var desk: SimCrate = of.call(s, "desk")
+	var pc: SimCrate = of.call(s, "computer")
+	var y := pc.pos.y
+	for c in s.crates.duplicate(): if c.kind in ["chair", "bin"]: s._smash(c)
+	put(s, desk.pos.x - 220.0, 500.0)
+	for t in 400:
+		if not desk in s.crates: break
+		run(s, 1, SimInput.make(Vector2.ZERO, Vector2(1, 0.05), SimInput.SHOOT if t % 20 < 10 else 0))
+	ok(not desk in s.crates, "bullets break a desk")
+	run(s, 60)
+	ok(pc.pos.y > y + 60.0, "and the computer on it drops")
+	# Chairs roll, shot or run into.
+	for shoved in [false, true]:
+		s = world("Office Hours")
+		var chair: SimCrate = of.call(s, "chair")
+		var way := -1.0      # out over the open floor
+		for c in s.crates.duplicate(): if c.kind in ["bin", "shredder", "boxes"]: s._smash(c)
+		var x := chair.pos.x
+		if shoved:
+			for c in s.crates.duplicate(): if c != chair: s._smash(c)
+			var f := put(s, x + 90.0, 500.0)
+			run(s, 25, press(way))
+			ok(x - chair.pos.x > 60.0 and f.hp == f.stats.max_hp, "running into a chair sends it off, %.0f px" % (x - chair.pos.x))
+			x = chair.pos.x
+			run(s, 30)
+			ok(chair.pos.x < x - 30.0, "and it rolls on, %.0f px" % (x - chair.pos.x))
+		else:
+			s._strike(chair, 35.0, Vector2(way, 0))
+			run(s, 60)
+			ok(chair.pos.x < x - 40.0, "a shot sends a chair rolling, %.0f px" % (x - chair.pos.x))
+	s = world("Office Hours")
+	var lamp: SimCrate = of.call(s, "lamp")
+	s._unhang(lamp)
+	run(s, 8)
+	ok(lamp in s.crates and lamp.pos.y > lamp.home.y + 10.0, "a lamp comes down when its cord goes")
+	run(s, 90)
+	ok(not lamp in s.crates, "and shatters")
+	# Things coming down on people hurt by their weight, and never press anyone through the floor.
+	var ouch := {}
+	for kind in ["trophy", "boxes", "sofa"]:
+		for off in [-20.0, 0.0, 20.0]:
+			s = world("Office Hours")
+			var c: SimCrate = of.call(s, kind)
+			for o in s.crates.duplicate(): if o != c and not o.hung: s._smash(o)
+			var f := put(s, 700.0, 500.0)
+			c.pos = Vector2(700.0 + off, 300.0)
+			for t in 40:
+				run(s, 1, press(0.0, 0.0, SimInput.JUMP) if t % 9 == 0 else null)
+				ok(f.alive and f.pos.y + f.half.y < 501.0 and absf(f.pos.x - 700.0) < 250.0, "a %s on the head leaves you in the room: %s" % [kind, f.pos])
+			ouch[kind] = maxf(ouch.get(kind, 0.0), f.stats.max_hp - f.hp)
+	ok(ouch.trophy > 0.0 and ouch.trophy < 35.0 and ouch.sofa > ouch.trophy, "light things hurt less: %s" % ouch)
+	# Shoved sideways by one thing, in under another that is already down to their ears.
+	s = world("Office Hours")
+	var box: SimCrate = of.call(s, "boxes")
+	var tall: SimCrate = of.call(s, "cabinet")
+	s.crates.assign([box, tall])
+	var low := put(s, 700.0, 500.0)
+	tall.pos = Vector2(700.0 - low.half.x - tall.half.x + 8.0, 500.0 - tall.half.y)
+	box.pos = Vector2(700.0 + low.half.x + box.half.x + 2.0, low.pos.y - low.half.y + 10.0 - box.half.y)
+	s._index()
+	s._collide(low)
+	ok(low.pos.y + low.half.y < 500.5, "a box on the ears does not press you into the floor: feet at %.1f" % (low.pos.y + low.half.y))
+	run(s, 30)
+	ok(low.alive and absf(low.pos.x - 700.0) < 250.0, "nor out of the building, to %s" % low.pos)
+	# A wrecked office, put back to halfway through, is wrecked the same way again.
+	s = world("Office Hours")
+	var wreck := func(from: int) -> void:
+		for t in 150:
+			if t % 5 == 0: s._strike(s.crates[(from + t * 7) % s.crates.size()], 50.0, Vector2.from_angle(from + t))
+			run(s, 1)
+	wreck.call(0)
+	var back: Array = s.snapshot()
+	var left := s.crates.size()
+	ok(left < many, "some of it is in pieces: %d of %d left" % [left, many])
+	wreck.call(3)
+	var end := s.checksum()
+	s.load_snapshot(back)
+	ok(s.crates.size() == left, "what was there is there again")
+	wreck.call(3)
+	ok(s.checksum() == end, "and it breaks the same way")
+	for c in s.crates.duplicate(): for i in 6: if not c.broken: s._strike(c, 35.0, Vector2.RIGHT)
+	run(s, 1)
+	ok(s.crates.is_empty(), "nothing is unbreakable")
+	s._start_round()
+	ok(s.crates.size() == many and s.crates.all(func(c): return c.hp == ArenaItem.KINDS[c.kind][1]), "the next round has it all back")
 
 ## A match put back to an earlier moment plays out the same.
 func same_again() -> void:

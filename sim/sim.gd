@@ -198,6 +198,7 @@ func _step_world(frames: Array) -> void:
 	# Loose blocks need to know where the ground is now, not where it was.
 	if not crates.is_empty() and arena().blocks.any(func(b): return b.has("move")): _index()
 	_step_bubbles()
+	crates = crates.filter(func(c): return not c.broken)
 	for c in crates: _step_crate(c)
 	for c in crates:
 		if c.gone == 0 and c.pos.y >= arena().bounds.end.y + 300.0 and arena().get("restock", 0.0) > 0.0:
@@ -652,7 +653,10 @@ func _collide(f: SimFighter) -> void:
 			f.carry = b.get("belt", 0.0)
 			f.grounded = true
 		else:
-			f.pos.y = b.rect.end.y + f.half.y
+			var under: float = b.rect.end.y + f.half.y
+			# A loose block on your head never presses you into the floor: it pushes you out sideways instead.
+			if b.has("crate") and _fixed.any(func(w): return not w.one_way and w.rect.intersects(Rect2(Vector2(f.pos.x, under) - f.half, f.half * 2.0).grow(-0.1))): continue
+			f.pos.y = under
 		f.vel.y = 0.0
 	_collide_rounds(f, Vector2(old_x, old_bottom), was_grounded)
 	if hill < INF:
@@ -1117,6 +1121,7 @@ func _shot_wall(s: SimShot, d: Vector2) -> bool:
 	s.pos += d
 	for b in _blocks:
 		if b.one_way or not b.rect.grow(s.radius * 0.6).has_point(s.pos): continue
+		if b.has("crate") and b.crate.broken: continue
 		if s.drill > 0.0:
 			# Wall wears it down evenly, whichever way it is going: it leaves slower than it went in, and stops for
 			# good inside once the last of its drilling is spent.
@@ -1663,6 +1668,8 @@ func _load_crates() -> void:
 		c.pos = d.rect.position + c.half
 		c.hung = d.hung
 		c.stuff = d.get("stuff", "")
+		c.kind = d.get("kind", "")
+		c.hp = d.get("hp", 0.0)
 		c.home = c.pos
 		c.home_half = c.half
 		c.home_hung = c.hung
@@ -1733,6 +1740,11 @@ func _unhang(c: SimCrate) -> void:
 
 ## A shot or blast shoves a loose block. A hung one only minds its small block.
 func _strike(c: SimCrate, damage: float, dir: Vector2, by := -1) -> void:
+	if c.hp > 0.0:
+		c.hp -= damage
+		if c.hp <= 0.0:
+			_smash(c)
+			return
 	if c.hung: return
 	if c.stuff == "powder": Powder.light(self, c, damage, by)
 	c.vel += dir * damage * Tuning.CRATE_PUSH / c.mass()
@@ -1740,6 +1752,12 @@ func _strike(c: SimCrate, damage: float, dir: Vector2, by := -1) -> void:
 		c.lean += damage
 		if dir.x != 0.0: c.tip_dir = signf(dir.x)
 		if c.lean >= Tuning.TOPPLE_DAMAGE: _topple(c, signf(dir.x), Tuning.TOPPLE_SHOT * damage / Tuning.BASE.damage)
+
+## Furniture that has had enough goes to pieces, for the rest of the fight.
+func _smash(c: SimCrate) -> void:
+	if c.broken: return
+	c.broken = true
+	_ev("smash", c.pos, {"kind": c.kind, "half": c.half})
 
 func _topple(c: SimCrate, dir: float, push: float) -> void:
 	c.tip = 1
@@ -1769,7 +1787,7 @@ func _step_crate(c: SimCrate) -> void:
 		if o != c and o.tip == 0 and o.gone == 0: others.append({"rect": o.rect(), "one_way": false, "crate": o})
 	_work_free(c, others)
 	c.vel.y = minf(c.vel.y + Tuning.GRAVITY * _pull() * DT, Tuning.MAX_FALL)
-	c.vel.x = move_toward(c.vel.x, 0.0, (Tuning.CRATE_FRICTION if c.grounded else 60.0) * DT)
+	c.vel.x = move_toward(c.vel.x, 0.0, ((Tuning.CHAIR_FRICTION if c.kind == "chair" else Tuning.CRATE_FRICTION) if c.grounded else 60.0) * DT)
 	if absf(c.vel.x) > 50.0: c.stuck = 0.0
 	var moving := c.vel    # before walls and floors stop it
 	var dx := (c.vel.x + c.carry) * DT
@@ -1798,6 +1816,7 @@ func _step_crate(c: SimCrate) -> void:
 		else: continue
 		c.vel.y = 0.0
 	if c.grounded and fall > 500.0: _ev("crate_land", c.pos + Vector2(0, c.half.y))
+	if c.grounded and c.kind == "lamp" and fall > Tuning.BREAK_FALL: _smash(c)
 	_slip(c, others)
 	# A moving block hurts whoever it runs into, harder the faster it goes. Then they are pushed clear.
 	for f in fighters:
@@ -1806,7 +1825,7 @@ func _step_crate(c: SimCrate) -> void:
 		var speed := 0.0
 		if moving.y > 0.0 and into.y > 0.0: speed = moving.y
 		if signf(moving.x) == signf(into.x): speed = maxf(speed, absf(moving.x))
-		if speed > Tuning.CRATE_HURT_SPEED: _hurt(f, minf(Tuning.CRATE_HURT_MAX, speed * Tuning.CRATE_HURT), -1, "crush")
+		if speed > Tuning.CRATE_HURT_SPEED: _hurt(f, minf(Tuning.CRATE_HURT_MAX, speed * Tuning.CRATE_HURT) * c.heft(), -1, "crush")
 		_push_clear(f, c)
 
 ## Moves a fighter out of a block: to the nearer side, the other side or on top, wherever there is room.

@@ -16,7 +16,7 @@ class_name ArenaBlock extends Node2D
 @export var ghost := false:
 	set(v): ghost = v; queue_redraw()
 ## What it is made of. Empty is the usual rock.
-@export_enum("rock", "cloud", "asteroid", "steel", "plank", "box", "hedge", "fountain", "pool", "ship", "ship deck", "ship hatch", "ship step", "ship yard", "ship nest", "ship wall", "ship box", "ship raft", "coral", "seabed") var look := "rock":
+@export_enum("rock", "cloud", "asteroid", "steel", "plank", "box", "hedge", "fountain", "pool", "ship", "ship deck", "ship hatch", "ship step", "ship yard", "ship nest", "ship wall", "ship box", "ship raft", "coral", "seabed", "carpet", "wall") var look := "rock":
 	set(v): look = v; queue_redraw()
 var fade := 0.0                  # 0 untouched, up to 1 as it is about to go
 
@@ -212,6 +212,19 @@ func _draw_coral() -> void:
 		draw_circle(at, lerpf(3.0, 8.0, _lump(i + 7)), Color("e8698f") if i % 3 else Color("ffb07a"))
 	draw_rect(Rect2(0, 0, size.x, 9), Style.LIGHT)
 	draw_line(Vector2(0, 11), Vector2(size.x, 11), Style.CYAN, 4.0)
+
+## Carpet tiles, with the bare slab under them.
+func _draw_carpet() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color("2a2150"))
+	draw_rect(Rect2(0, 0, size.x, minf(size.y, 110.0)), Color("3a2f66"))
+	for i in int(size.x / 80.0): if i % 2: draw_rect(Rect2(i * 80.0, 14, 80, minf(size.y, 110.0) - 14), Color("443876"))
+	if size.y > 110.0: draw_rect(Rect2(0, 110, size.x, 6), Color("54458a"))
+	draw_rect(Rect2(0, 0, size.x, 9), Style.LIGHT)
+	draw_rect(Rect2(0, 9, size.x, 5), Style.CYAN)
+
+func _draw_wall() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color("2a2150"))
+	draw_rect(Rect2(Vector2.ZERO, size), Style.CYAN, false, 4.0)
 
 ## Sand with ripples, stones and shells.
 func _draw_seabed() -> void:

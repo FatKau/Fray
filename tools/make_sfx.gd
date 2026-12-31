@@ -59,6 +59,8 @@ const SOUNDS := {
 	"hurt_mitten": [0.4, 1.0, [["o", 700, 560, 0.0, 0.12, 0.9, 1.6], ["o", 620, 400, 0.13, 0.26, 1.0, 1.6], ["w", 2300, 1300, 0.02, 0.26, 0.16]]],
 	# Kitsune: a wounded little yelp that wilts.
 	"hurt_cosy": [0.42, 1.1, [["o", 380, 520, 0.0, 0.10, 0.85, 1.25], ["o", 520, 300, 0.08, 0.32, 1.0, 1.25]]],
+	# Furniture going to pieces: a splintering crack and bits coming down.
+	"smash": [0.6, 1.8, [["n", 8000, 900, 0.0, 0.16, 0.9], ["t", 240, 70, 0.0, 0.12, 0.6], ["n", 3000, 600, 0.06, 0.20, 0.5], ["t", 1500, 700, 0.02, 0.07, 0.25]]],
 	# Every gun has the same bark under its owner's own sound, and a small dry echo of it where the bullet lands.
 	"whoosh": [0.6, 1.0, [["l", 1700, 1700, 0.0, 1.6, 1.0]]],
 	"waterfall": [0.5, 1.0, [["r", 2200, 2200, 0.0, 6.1, 1.0]]],
