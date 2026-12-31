@@ -1,7 +1,8 @@
 class_name Achievements extends RefCounted
 ## Counts what the people at this computer do, and opens skins when a goal is reached.
 ## Unlocks are shared by everyone who plays here. Bots and the firing range don't count.
-static var path_ := "user://achievements.json"
+## Progress from before the goals were last set is still in achievements.json, unused.
+static var path_ := "user://progress.json"
 ## These keep the best value seen; everything else adds up.
 const BESTS := ["best_hit", "round_kills", "patches"]
 
@@ -18,6 +19,13 @@ func _init(humans: Array) -> void:
 
 static func skins() -> Dictionary: return Content.json("res://content/cosmetics/skins.json")
 
+## The outfits made for one character.
+static func outfits(class_id: String) -> Array:
+	return skins().keys().filter(func(id): return skins()[id]["class"] == class_id)
+
+static func fits(id: String, class_id: String) -> bool:
+	return id == "" or skins().has(id) and skins()[id]["class"] == class_id
+
 static func load_stats() -> Dictionary:
 	if not FileAccess.file_exists(path_): return {}
 	var d = JSON.parse_string(FileAccess.get_file_as_string(path_))
@@ -27,6 +35,21 @@ static func unlocked(id: String, stats: Dictionary) -> bool:
 	if id == "": return true
 	if not skins().has(id): return false
 	return stats.get(skins()[id].stat, 0.0) >= skins()[id].goal
+
+## The locked outfits closest to opening: [[id, how many so far, goal]].
+static func nearest(stats: Dictionary, n: int, class_id := "") -> Array:
+	var out := []
+	var said := {}
+	for id in skins():
+		var s: Dictionary = skins()[id]
+		if unlocked(id, stats) or class_id != "" and s["class"] != class_id: continue
+		out.append([id, float(stats.get(s.stat, 0.0)), float(s.goal)])
+	out.sort_custom(func(a, b): return a[1] / a[2] > b[1] / b[2])
+	return out.filter(func(o):
+		var how: String = skins()[o[0]].how
+		if said.has(how): return false
+		said[how] = true
+		return true).slice(0, n)
 
 ## Looks at one tick of events and returns the skins they opened.
 func step(sim: Sim, events: Array) -> Array:

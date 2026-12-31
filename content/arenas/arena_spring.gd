@@ -6,6 +6,7 @@ class_name ArenaSpring extends Node2D
 @export var launch := Vector2(0, -2000):
 	set(v): launch = v; queue_redraw()
 var _squash := 0.0
+var _art: Texture2D            # held on to: a picture nobody keeps is thrown away after drawing, and shows as a white box
 
 func bounce() -> void: _squash = 1.0
 
@@ -16,7 +17,8 @@ func _process(dt: float) -> void:
 
 func _draw() -> void:
 	var up := 1.0 + sin(_squash * PI * 3.0) * _squash * 0.8
-	var tex: Texture2D = Content.find("res://content/arenas/spring", [".png", ".svg"])
+	if _art == null: _art = Content.find("res://content/arenas/spring", [".png", ".svg"])
+	var tex := _art
 	if tex != null:
 		var h := tex.get_height() * 96.0 / tex.get_width() * up
 		draw_texture_rect(tex, Rect2(-48, -h, 96, h), false)

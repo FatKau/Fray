@@ -9,7 +9,7 @@
 [ext_resource type="Texture2D" path="res://content/arenas/backdrop_far.png" id="7"]
 [ext_resource type="Texture2D" path="res://content/arenas/backdrop_near.png" id="8"]
 
-[node name="Arena" type="Node2D"]
+[node name="Arena" type="Node2D" unique_id=1437583582]
 script = ExtResource("1")
 title = "Phase Grid"
 bounds = Rect2(-1700, -800, 3400, 1600)
@@ -17,230 +17,228 @@ block_texture = ExtResource("5")
 ledge_texture = ExtResource("6")
 backdrop = Array[Texture2D]([ExtResource("7"), ExtResource("8")])
 
-[node name="Pad1" type="Node2D" parent="."]
+[node name="Pad1" type="Node2D" parent="." unique_id=988692598]
 position = Vector2(-1570, 400)
 script = ExtResource("2")
 size = Vector2(260, 28)
 one_way = true
 fades = true
 
-[node name="Pad2" type="Node2D" parent="."]
+[node name="Pad2" type="Node2D" parent="." unique_id=1879759601]
 position = Vector2(-1090, 400)
 script = ExtResource("2")
 size = Vector2(260, 28)
 one_way = true
 fades = true
 
-[node name="Pad3" type="Node2D" parent="."]
+[node name="Pad3" type="Node2D" parent="." unique_id=1363503524]
 position = Vector2(-610, 400)
 script = ExtResource("2")
 size = Vector2(260, 28)
 one_way = true
 fades = true
 
-[node name="Pad4" type="Node2D" parent="."]
+[node name="Pad4" type="Node2D" parent="." unique_id=1926984079]
 position = Vector2(-130, 400)
 script = ExtResource("2")
 size = Vector2(260, 28)
 one_way = true
 fades = true
 
-[node name="Pad5" type="Node2D" parent="."]
+[node name="Pad5" type="Node2D" parent="." unique_id=406424360]
 position = Vector2(350, 400)
 script = ExtResource("2")
 size = Vector2(260, 28)
 one_way = true
 fades = true
 
-[node name="Pad6" type="Node2D" parent="."]
+[node name="Pad6" type="Node2D" parent="." unique_id=2028806270]
 position = Vector2(830, 400)
 script = ExtResource("2")
 size = Vector2(260, 28)
 one_way = true
 fades = true
 
-[node name="Pad7" type="Node2D" parent="."]
+[node name="Pad7" type="Node2D" parent="." unique_id=864505446]
 position = Vector2(1310, 400)
 script = ExtResource("2")
 size = Vector2(260, 28)
 one_way = true
 fades = true
 
-[node name="Pad8" type="Node2D" parent="."]
+[node name="Pad8" type="Node2D" parent="." unique_id=1552815497]
 position = Vector2(-1570, 40)
 script = ExtResource("2")
 size = Vector2(260, 28)
-one_way = true
 fades = true
 
-[node name="Pad9" type="Node2D" parent="."]
+[node name="Pad9" type="Node2D" parent="." unique_id=1238571484]
 position = Vector2(-1090, 40)
 script = ExtResource("2")
 size = Vector2(260, 28)
 one_way = true
 fades = true
 
-[node name="Pad10" type="Node2D" parent="."]
+[node name="Pad10" type="Node2D" parent="." unique_id=1222218893]
 position = Vector2(-610, 40)
 script = ExtResource("2")
 size = Vector2(260, 28)
 one_way = true
 fades = true
 
-[node name="Pad11" type="Node2D" parent="."]
+[node name="Pad11" type="Node2D" parent="." unique_id=1566845355]
 position = Vector2(-130, 40)
 script = ExtResource("2")
 size = Vector2(260, 28)
 one_way = true
 fades = true
 
-[node name="Pad12" type="Node2D" parent="."]
+[node name="Pad12" type="Node2D" parent="." unique_id=1775788367]
 position = Vector2(350, 40)
 script = ExtResource("2")
 size = Vector2(260, 28)
 one_way = true
 fades = true
 
-[node name="Pad13" type="Node2D" parent="."]
+[node name="Pad13" type="Node2D" parent="." unique_id=27391600]
 position = Vector2(830, 40)
 script = ExtResource("2")
 size = Vector2(260, 28)
 one_way = true
 fades = true
 
-[node name="Pad14" type="Node2D" parent="."]
+[node name="Pad14" type="Node2D" parent="." unique_id=2062864107]
 position = Vector2(1310, 40)
 script = ExtResource("2")
 size = Vector2(260, 28)
-one_way = true
 fades = true
 
-[node name="Pad15" type="Node2D" parent="."]
+[node name="Pad15" type="Node2D" parent="." unique_id=844375105]
 position = Vector2(-1330, 220)
 script = ExtResource("2")
 size = Vector2(260, 28)
 one_way = true
 fades = true
 
-[node name="Pad16" type="Node2D" parent="."]
+[node name="Pad16" type="Node2D" parent="." unique_id=185635724]
 position = Vector2(-850, 220)
 script = ExtResource("2")
 size = Vector2(260, 28)
 one_way = true
 fades = true
 
-[node name="Pad17" type="Node2D" parent="."]
+[node name="Pad17" type="Node2D" parent="." unique_id=976172121]
 position = Vector2(-370, 220)
 script = ExtResource("2")
 size = Vector2(260, 28)
 one_way = true
 fades = true
 
-[node name="Pad18" type="Node2D" parent="."]
+[node name="Pad18" type="Node2D" parent="." unique_id=614680039]
 position = Vector2(110, 220)
 script = ExtResource("2")
 size = Vector2(260, 28)
 one_way = true
 fades = true
 
-[node name="Pad19" type="Node2D" parent="."]
+[node name="Pad19" type="Node2D" parent="." unique_id=1728543319]
 position = Vector2(590, 220)
 script = ExtResource("2")
 size = Vector2(260, 28)
 one_way = true
 fades = true
 
-[node name="Pad20" type="Node2D" parent="."]
+[node name="Pad20" type="Node2D" parent="." unique_id=973070366]
 position = Vector2(1070, 220)
 script = ExtResource("2")
 size = Vector2(260, 28)
 one_way = true
 fades = true
 
-[node name="Pad21" type="Node2D" parent="."]
+[node name="Pad21" type="Node2D" parent="." unique_id=834744749]
 position = Vector2(-1330, -140)
 script = ExtResource("2")
 size = Vector2(260, 28)
 one_way = true
 fades = true
 
-[node name="Pad22" type="Node2D" parent="."]
+[node name="Pad22" type="Node2D" parent="." unique_id=315621821]
 position = Vector2(-850, -140)
 script = ExtResource("2")
 size = Vector2(260, 28)
 one_way = true
 fades = true
 
-[node name="Pad23" type="Node2D" parent="."]
+[node name="Pad23" type="Node2D" parent="." unique_id=431114855]
 position = Vector2(-370, -140)
 script = ExtResource("2")
 size = Vector2(260, 28)
 one_way = true
 fades = true
 
-[node name="Pad24" type="Node2D" parent="."]
+[node name="Pad24" type="Node2D" parent="." unique_id=1514546731]
 position = Vector2(110, -140)
 script = ExtResource("2")
 size = Vector2(260, 28)
 one_way = true
 fades = true
 
-[node name="Pad25" type="Node2D" parent="."]
+[node name="Pad25" type="Node2D" parent="." unique_id=735392149]
 position = Vector2(590, -140)
 script = ExtResource("2")
 size = Vector2(260, 28)
 one_way = true
 fades = true
 
-[node name="Pad26" type="Node2D" parent="."]
+[node name="Pad26" type="Node2D" parent="." unique_id=1047287748]
 position = Vector2(1070, -140)
 script = ExtResource("2")
 size = Vector2(260, 28)
 one_way = true
 fades = true
 
-[node name="Pad27" type="Node2D" parent="."]
+[node name="Pad27" type="Node2D" parent="." unique_id=276242335]
 position = Vector2(-850, -320)
 script = ExtResource("2")
 size = Vector2(260, 28)
 one_way = true
 fades = true
 
-[node name="Pad28" type="Node2D" parent="."]
+[node name="Pad28" type="Node2D" parent="." unique_id=1329753449]
 position = Vector2(590, -320)
 script = ExtResource("2")
 size = Vector2(260, 28)
 one_way = true
 fades = true
 
-[node name="Spawn1" type="Node2D" parent="."]
+[node name="Spawn1" type="Node2D" parent="." unique_id=893029330]
 position = Vector2(-1440, 40)
 script = ExtResource("3")
 
-[node name="Spawn2" type="Node2D" parent="."]
+[node name="Spawn2" type="Node2D" parent="." unique_id=550496616]
 position = Vector2(1440, 40)
 script = ExtResource("3")
 
-[node name="Spawn3" type="Node2D" parent="."]
-position = Vector2(-720, -320)
+[node name="Spawn3" type="Node2D" parent="." unique_id=1110659368]
+position = Vector2(-1440, 400)
 script = ExtResource("3")
 
-[node name="Spawn4" type="Node2D" parent="."]
-position = Vector2(720, -320)
+[node name="Spawn4" type="Node2D" parent="." unique_id=1444097948]
+position = Vector2(1440, 400)
 script = ExtResource("3")
 
-[node name="Powerup1" type="Node2D" parent="."]
+[node name="Powerup1" type="Node2D" parent="." unique_id=205005689]
 position = Vector2(0, 340)
 script = ExtResource("4")
 
-[node name="Powerup2" type="Node2D" parent="."]
+[node name="Powerup2" type="Node2D" parent="." unique_id=279010452]
 position = Vector2(0, -20)
 script = ExtResource("4")
 
-[node name="Powerup3" type="Node2D" parent="."]
+[node name="Powerup3" type="Node2D" parent="." unique_id=1719769118]
 position = Vector2(-240, -200)
 script = ExtResource("4")
 
-[node name="Powerup4" type="Node2D" parent="."]
+[node name="Powerup4" type="Node2D" parent="." unique_id=599694272]
 position = Vector2(240, -200)
 script = ExtResource("4")

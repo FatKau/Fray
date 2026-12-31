@@ -1,26 +1,36 @@
 class_name Sandbox extends Control
 ## Practice overlay: damage readouts, shot paths come from the match view, and a menu to try any class and patch.
 ## Offline only, so unlike the other views it changes the simulation directly.
-signal change_class(class_id: String)
+signal change_class(who: int, class_id: String)
 const GAP := 150               # ticks without damage before a new count starts
-const COLS := 4
+const STEADY := ["zone", "burn", "poison", "decay", "fray"]   # damage that comes a little every tick
+const LULL := 20               # ticks without any before its number lets go
+const BESIDE := Vector2(95, -30)   # where that number sits, clear of the ones that shots throw up
+const COLS := 5
+const TALL := 39.0             # height of a row, so every skill fits
 const HEAD := 4                # menu entries before the patches
 var view: MatchView
-var dev: LocalInput
+var dev: LocalInput              # whoever has the menu
+var _crew: Array
+var _ids_of: Array               # each player's fighter id
+var _who := 0                    # which of the crew the menu is changing
 var open := false
 var motion := Dummy.Motion.WALK
 var tally := {}                # fighter id -> {total, hits, last, from, till, note}
 var _floats := []
+var _steady := {}              # fighter id -> the one number its steady damage adds up in
 var _over := Node2D.new()
 var _cursor := 0
 var _prev: SimInput
 var _ids: Array
 var _living := 0               # how many of _ids are still in matches; the rest are the graveyard
 
-func setup(v: MatchView, d: LocalInput, cards: Array, motion_: int) -> void:
+func setup(v: MatchView, crew: Array, ids: Array, motion_: int) -> void:
 	view = v
+	_crew = crew
+	_ids_of = ids
+	dev = crew[0].dev
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	dev = d
 	theme = load(Content.asset("res://content/ui/theme.tres"))
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -35,17 +45,29 @@ func setup(v: MatchView, d: LocalInput, cards: Array, motion_: int) -> void:
 	view._hud.visible = false
 	view.stepped.connect(_on_step)
 	set_motion(motion_)
-	set_cards(cards)
+	for k in crew.size():
+		pick(k)
+		set_cards(crew[k].get("cards", []))
+	pick(0)
 
-func me() -> SimFighter: return view.sim.fighters[0]
+func me() -> SimFighter: return view.sim.fighters[_ids_of[_who]]
+
+## Hands the menu to one of the players.
+func pick(k: int) -> void:
+	_who = k
+	dev = _crew[k].dev
 
 func set_motion(m: int) -> void:
 	motion = m as Dummy.Motion
 	view.sources[3].motion = motion
 
 func set_cards(cards: Array) -> void:
+	# A change of size grows from the feet: grown from the middle, you sink through the floor and fall out.
+	var feet := me().pos.y + me().half.y
 	me().cards = cards.duplicate()
 	view.sim._recompute(me())
+	me().pos.y = feet - me().half.y - 1.0
+	me().vel = Vector2.ZERO
 	me().hp = me().stats.max_hp
 	me().ammo = int(me().stats.ammo)
 	me().reload_t = 0
@@ -58,31 +80,33 @@ static func gun(s: Dictionary) -> Dictionary:
 	var hit: float = s.damage * (1.0 + s.bulk * maxf(0.0, s.max_hp - 100.0))
 	var clip: float = hit * int(s.pellets) * (n + s.last_shot)
 	return {"hit": hit, "pellets": int(s.pellets), "ammo": n, "empty": empty, "clip": clip, "dps": clip / (empty + s.reload),
-		"reach": s.shot_speed * s.shot_speed / (Tuning.SHOT_GRAVITY / s.range)}
+		"reach": s.shot_speed * s.shot_speed / ((Tuning.FEELS[Tweaks.values().feel].shot_pull) / s.range)}
 
 func _on_step(events: Array) -> void:
 	var sim := view.sim
 	for e in events:
-		if e.type == "damage" and e.id != 0: _count(e, sim.tick)
+		if e.type == "damage" and e.id in [1, 2, 3]: _count(e, sim.tick)
 		elif e.type == "burst" and tally.has(e.id):
 			var t: Dictionary = tally[e.id]
 			t.note = "Burst in %.1f s" % ((t.till - t.from) / 60.0)
+	for id in _steady.keys():
+		if sim.tick - _steady[id].till > LULL: _steady.erase(id)      # it floats off like the others
+		else:
+			_steady[id].t = -1
+			_steady[id].pos = sim.fighters[id].pos + BESIDE
 	for f in _floats: f.t += 1
 	_floats = _floats.filter(func(f): return f.t < 55)
 
 func _count(e: Dictionary, tick: int) -> void:
 	var t: Dictionary = tally.get(e.id, {})
 	if t.is_empty() or tick - t.till > GAP or t.note != "":
-		t = {"total": 0.0, "hits": 0, "last": 0.0, "from": tick, "till": tick, "note": "", "burn": 0.0}
+		t = {"total": 0.0, "hits": 0, "last": 0.0, "from": tick, "till": tick, "note": ""}
 		tally[e.id] = t
 	t.total += e.amount
 	t.till = tick
-	if e.kind in ["burn", "poison"]:
-		# Scorch ticks 60 times a second: show it in half-second lumps.
-		t.burn += e.amount
-		if tick % 30 == 0:
-			_float(e.pos, t.burn, Color("ffb35c"))
-			t.burn = 0.0
+	if e.kind in STEADY:
+		_add_steady(e, tick)
+		t.last = _steady[e.id].sum
 		return
 	t.hits += 1
 	t.last = e.amount
@@ -90,6 +114,23 @@ func _count(e: Dictionary, tick: int) -> void:
 
 func _float(at: Vector2, amount: float, c: Color) -> void:
 	_floats.append({"pos": at + Vector2(randf_range(-30, 30), -50), "text": _num(amount), "c": c, "t": 0})
+
+## Clouds, fire and poison hurt 60 times a second: one number beside the target counts it all up.
+func _add_steady(e: Dictionary, tick: int) -> void:
+	if not _steady.has(e.id):
+		_steady[e.id] = {"pos": e.pos + BESIDE, "sum": 0.0, "t": 0, "till": tick}
+		_floats.append(_steady[e.id])
+	var n: Dictionary = _steady[e.id]
+	n.sum += e.amount
+	n.till = tick
+	n.text = "%d" % maxi(1, roundi(n.sum))
+	n.c = _steady_colour(e)
+
+func _steady_colour(e: Dictionary) -> Color:
+	if e.kind == "zone":
+		for z in view.sim.zones:
+			if z.owner == e.by and z.kind in ["toxic", "tesla", "saw", "horizon"] and z.pos.distance_to(e.pos) < z.radius + 60.0: return ZoneView.LOOK[z.kind]
+	return {"burn": Color("ffb35c"), "poison": Color("7fe08a")}.get(e.kind, Color("fff2de"))
 
 static func _num(v: float) -> String:
 	return "%d" % roundi(v) if v >= 9.95 or is_equal_approx(v, roundf(v)) else "%.1f" % v
@@ -103,7 +144,7 @@ func readout(id: int) -> String:
 func _draw_world() -> void:
 	var font := get_theme_font("font", "Label")
 	var sim := view.sim
-	for id in range(1, sim.fighters.size()):
+	for id in [1, 2, 3]:
 		var f := sim.fighters[id]
 		if not f.alive: continue
 		# The two still dummies stand close together, so their readouts sit at different heights.
@@ -127,9 +168,18 @@ func _unhandled_input(ev: InputEvent) -> void:
 	var tab: bool = (ev is InputEventKey and ev.keycode == KEY_TAB) or (ev is InputEventJoypadButton and ev.button_index == JOY_BUTTON_Y)
 	var esc: bool = (ev is InputEventKey and ev.keycode == KEY_ESCAPE) or (ev is InputEventJoypadButton and ev.button_index == JOY_BUTTON_START)
 	if open and (tab or esc): _toggle()
-	elif tab and view.running: _toggle()
+	elif tab and view.running:
+		pick(_asker(ev))
+		_toggle()
 	else: return
 	get_viewport().set_input_as_handled()
+
+## Whose button that was: their menu opens.
+func _asker(ev: InputEvent) -> int:
+	for k in _crew.size():
+		var d: LocalInput = _crew[k].dev
+		if (ev is InputEventKey and d.kind != "pad") or (ev is InputEventJoypadButton and d.kind == "pad" and d.pad == ev.device): return k
+	return _who
 
 func _toggle() -> void:
 	open = not open
@@ -162,7 +212,7 @@ func press(i: int, dir: int) -> void:
 	match i:
 		0:
 			var all := Content.classes().keys()
-			change_class.emit(all[posmod(all.find(me().class_id) + dir, all.size())])
+			change_class.emit(_who, all[posmod(all.find(me().class_id) + dir, all.size())])
 		1: set_motion(posmod(motion + dir, Dummy.LABELS.size()))
 		2: set_cards([])
 		3: _toggle()
@@ -187,15 +237,19 @@ func _move(dx: int, dy: int) -> void:
 		var row := (_cursor - HEAD) / COLS
 		if dx > 0 and _cursor >= HEAD and (_cursor - HEAD) % COLS == COLS - 1 and row < dead: _cursor = first + row
 		else: _cursor = posmod(_cursor + dx, first)
-	elif dy > 0: _cursor = _cursor + COLS if _cursor + COLS < first else _cursor % COLS
-	else: _cursor = _cursor - COLS if _cursor >= COLS else mini(first - 1, first - 1 - posmod(first - 1 - _cursor, COLS))
+		return
+	# The commands sit on a row of their own above the grid.
+	var col := (_cursor - HEAD) % COLS if _cursor >= HEAD else _cursor
+	if _cursor < HEAD: _cursor = HEAD + col if dy > 0 else HEAD + col + (_living - 1 - col) / COLS * COLS
+	elif _cursor + dy * COLS >= HEAD and _cursor + dy * COLS < first: _cursor += dy * COLS
+	else: _cursor = mini(col, HEAD - 1)
 
 func _cell(i: int) -> Rect2:
 	var w := minf(440.0, (size.x - 60.0) / (COLS + 1))
 	var left := size.x * 0.5 - w * (COLS + 1) * 0.5
 	if i >= HEAD + _living:
-		return Rect2(left + w * COLS + 20, 150 + (1 + i - HEAD - _living) * 52 + 16, w - 10, 46)
-	return Rect2(left + (i % COLS) * w, 150 + (i / COLS) * 52 + (16 if i >= HEAD else 0), w - 10, 46)
+		return Rect2(left + w * COLS + 20, 146 + (1 + i - HEAD - _living) * TALL + 12, w - 10, TALL - 4)
+	return Rect2(left + (i - HEAD if i >= HEAD else i) % COLS * w, 146 + ((i - HEAD) / COLS + 1 if i >= HEAD else 0) * TALL + (12 if i >= HEAD else 0), w - 10, TALL - 4)
 
 func _text(s: String, at: Vector2, width: float, size_: int, c: Color, align := HORIZONTAL_ALIGNMENT_CENTER) -> void:
 	var font := get_theme_font("font", "Label")
@@ -208,12 +262,12 @@ func _draw() -> void:
 	if not open:
 		_text("Firing range", Vector2(0, 50), size.x, 34, Content.accent())
 		_text(gun_line(g), Vector2(0, 86), size.x, 24, Color("fff2de"))
-		_text("Tab or Y: classes, patches and targets     Esc: pause or leave", Vector2(0, size.y - 24), size.x, 24, Color("cdbad6"))
+		_text("%s: classes, patches and targets     %s: pause or leave" % [Prompts.btn("menu"), Prompts.btn("start")], Vector2(0, size.y - 24), size.x, 24, Color("cdbad6"))
 		return
 	draw_rect(Rect2(Vector2.ZERO, size), Color("1d1226e8"))
 	_text("Try things out", Vector2(0, 80), size.x, 46, Content.accent())
-	_text("Jump or click adds, block or right-click removes, Tab or Y closes", Vector2(0, 122), size.x, 24, Color("cdbad6"))
-	var top := ["Class: " + Content.classes()[me().class_id].name, "Target " + Dummy.LABELS[motion], "Remove all patches", "Back to the range"]
+	_text("%s or click adds, %s removes, %s closes" % [Prompts.btn("jump", dev), Prompts.btn("block", dev), Prompts.btn("menu", dev)], Vector2(0, 122), size.x, 24, Color("cdbad6"))
+	var top := [("Class: " if _crew.size() == 1 else "P%d class: " % (_who + 1)) + Content.classes()[me().class_id].name, "Target " + Dummy.LABELS[motion], "Remove all patches", "Back to the range"]
 	for i in HEAD + _ids.size():
 		var r := _cell(i)
 		var on := i == _cursor
@@ -231,15 +285,14 @@ func _draw() -> void:
 		draw_rect(r, tint.darkened(0.35) if have else Color("33223f"))
 		draw_rect(Rect2(r.position, Vector2(8, r.size.y)), tint)
 		if on: draw_rect(r, Color("fff2de"), false, 4.0)
-		if pic != null: draw_texture_rect(pic, Rect2(r.position + Vector2(14, 3), Vector2(40, 40)), false)
-		_text(s, r.position + Vector2(20 if pic == null else 66, 32), r.size.x - (28 if pic == null else 74), 24, Color("fff2de"), HORIZONTAL_ALIGNMENT_LEFT)
+		if pic != null: draw_texture_rect(pic, Rect2(r.position + Vector2(13, 2), Vector2(31, 31)), false)
+		_text(s, r.position + Vector2(20 if pic == null else 52, 25), r.size.x - (28 if pic == null else 58), 21, Color("fff2de"), HORIZONTAL_ALIGNMENT_LEFT)
 	if _ids.size() > _living:
 		var g0 := _cell(HEAD + _living)
 		_text("Graveyard", g0.position + Vector2(0, -20), g0.size.x, 28, Color("8f86a8"))
 	if _cursor >= HEAD:
 		var id: String = _ids[_cursor - HEAD]
-		var with := view.sim.links(id, me()).map(func(o): return Content.classes()[o].name if Content.classes().has(o) else Content.patches()[o].name)
-		_text(Content.patches()[id].text + (".  Works with " + ", ".join(with) if with.size() else ""), Vector2(0, size.y - 130), size.x, 28, Color("fff2de"))
+		_text(Content.patches()[id].text, Vector2(0, size.y - 130), size.x, 28, Color("fff2de"))
 	_text(gun_line(g), Vector2(0, size.y - 70), size.x, 26, Content.accent())
 
 static func gun_line(g: Dictionary) -> String:

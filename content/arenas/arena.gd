@@ -9,12 +9,19 @@ class_name Arena extends Node2D
 @export var ledge_texture: Texture2D
 ## Back to front. They tile sideways and scroll with the camera.
 @export var backdrop: Array[Texture2D] = []
+## Pull on fighters and loose blocks: 1 is normal, 0.5 is moon-like.
+@export var gravity := 1.0
+## Sideways drift in the air, in px a second. It blows one way, then the other.
+@export var wind := 0.0
+## Seconds until a loose block that dropped off the map comes back. 0 never.
+@export var restock := 0.0
 
 func to_data() -> Dictionary:
-	var d := {"title": title, "bounds": bounds, "blocks": [], "spawns": [], "powerups": [], "springs": [], "portals": [], "crates": []}
+	var d := {"title": title, "bounds": bounds, "blocks": [], "spawns": [], "powerups": [], "springs": [], "portals": [], "crates": [], "ghosts": [], "gravity": gravity, "wind": wind, "restock": restock}
 	for n in find_children("*", "Node2D", true, false):
 		var at: Vector2 = _offset(n)
-		if n is ArenaBlock: d.blocks.append({"rect": Rect2(at, n.size), "one_way": n.one_way, "fades": n.fades})
+		if n is ArenaBlock and n.ghost: d.ghosts.append({"rect": Rect2(at, n.size), "one_way": false})
+		elif n is ArenaBlock: d.blocks.append({"rect": Rect2(at, n.size), "one_way": n.one_way, "fades": n.fades, "belt": n.belt, "pulse": n.pulse})
 		elif n is ArenaSpawn: d.spawns.append(at)
 		elif n is ArenaPowerup: d.powerups.append(at)
 		elif n is ArenaSpring: d.springs.append({"pos": at, "launch": n.launch})

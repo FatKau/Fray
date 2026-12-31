@@ -1,0 +1,143 @@
+extends SceneTree
+## The garden: gate flames answer to players, the Mirror Pool changes character and outfit, and the lobby loops.
+## godot --path . -s tests/garden.gd [-- <folder for pictures>]
+var bad := 0
+func _init() -> void: run.call_deferred()
+
+func ok(b: bool, what: String) -> void:
+	print(("  ok    " if b else "  FAIL  ") + what)
+	if not b: bad += 1
+
+class Hand extends LocalInput:
+	var at := Vector2.ZERO
+	var held := 0
+	func connected() -> bool: return true
+	func frame(_menu := false, _from := Vector2.ZERO, _mouse := Vector2.ZERO) -> SimInput: return SimInput.make(at, Vector2.RIGHT, held)
+
+func shot(name_: String) -> void:
+	var a := OS.get_cmdline_user_args()
+	if a.is_empty(): return
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(a[0] + "/" + name_ + ".png")
+
+func press(h: Hand, dir: Vector2, held := 0) -> void:
+	h.at = dir
+	h.held = held
+	for i in 3: await process_frame
+	h.at = Vector2.ZERO
+	h.held = 0
+	for i in 3: await process_frame
+
+func run() -> void:
+	Achievements.path_ = "user://test_achievements.json"
+	Lobby.prefs_path = "user://test_characters.json"
+	if FileAccess.file_exists(Lobby.prefs_path): DirAccess.remove_absolute(Lobby.prefs_path)
+	root.size = Vector2i(1600, 900)
+	var m = load("res://view/main.tscn").instantiate()
+	root.add_child(m)
+	await process_frame
+	var hub = m.lobby
+	var hands := []
+	for i in 4:
+		var h := Hand.new("mouse")
+		hands.append(h)
+		hub._devices.append(h)
+		hub.join(h)
+	hub._build()
+	ok(hub.opts.jumps == 2, "double jump is on to begin with")
+	hub._change_opt(2, 1)
+	ok(hub.opts.jumps == 1, "and can be switched off")
+	hub._change_opt(2, 1)
+	var f: Array = hub.view.sim.fighters
+	var garden: Garden = hub.view._world.get_child(0)
+	await create_timer(1.0).timeout
+	ok(garden._heat.ffa < 0.03 and garden._heat.teams < 0.03, "both gates start unlit")
+	await shot("garden_off")
+	var last := 0.0
+	for n in 4:
+		f[n].pos = Vector2(1520 + n * 90, 550)
+		await create_timer(1.6).timeout
+		ok(garden._heat.ffa > last + 0.8, "%d at the gate: %.2f" % [n + 1, garden._heat.ffa])
+		last = garden._heat.ffa
+		if n in [0, 3]: await shot("garden_ffa%d" % (n + 1))
+	for n in 4: f[n].pos = Vector2(2420 + n * 90, 550)
+	await create_timer(1.6).timeout
+	ok(garden._heat.ffa < 0.1 and garden._heat.teams > 3.5, "the flame follows them to the temple")
+	await shot("garden_teams")
+	for n in 4: f[n].pos = Vector2(3270 + n * 80, 70)
+	await create_timer(1.6).timeout
+	ok(f.slice(0, 4).all(func(o): return hub._venue_at(o).get("id", "") == "range"), "the pagoda is the firing range")
+	await shot("garden_range")
+	# The pool.
+	for n in 4: f[n].pos = Vector2(-1040 + n * 145, 420)
+	await create_timer(1.8).timeout
+	ok(f.slice(0, 4).all(func(o): return hub._venue_at(o).get("id", "") in ["skin", "class"]), "everyone stands on the water")
+	await shot("garden_pool")
+	var s: Dictionary = hub.slots[0]
+	var was: int = s["class"]
+	await press(hands[0], Vector2.DOWN)
+	ok(s.skin != "" and s["class"] == was, "the left half changes the outfit only: " + s.skin)
+	f[0].pos.x = Garden.nearest(-620.0, f[0].pos.x)
+	for i in 5: await process_frame
+	await press(hands[0], Vector2.DOWN)
+	ok(s["class"] == posmod(was + 1, 4), "the right half changes the class")
+	await create_timer(1.2).timeout
+	await shot("garden_mirror")
+	# All the way round, both ways, without a single jump.
+	for n in 4: f[n].pos = Vector2(n * 60, 430)
+	await create_timer(0.8).timeout
+	for way in [Vector2.RIGHT, Vector2.LEFT]:
+		var gone := 0.0
+		var seen := {}
+		var x: float = f[0].pos.x
+		var jump := 0.0
+		var rise := 0.0
+		var y: float = f[0].pos.y
+		var air := 0
+		for h in hands: h.at = way
+		for i in 860:
+			await physics_frame
+			var d: float = Garden.nearest(f[0].pos.x, x) - x
+			jump = maxf(jump, absf(d))
+			gone += d
+			x = f[0].pos.x
+			rise = maxf(rise, absf(f[0].pos.y - y))
+			y = f[0].pos.y
+			if not f[0].grounded: air += 1
+			seen[hub._venue_at(f[0]).get("id", "")] = true
+			if absf(gone) > Garden.LAP * 1.1: break
+			if way == Vector2.RIGHT and i % 60 == 0: await shot("lap_%02d" % (i / 60))
+		for h in hands: h.at = Vector2.ZERO
+		ok(gone * way.x > Garden.LAP and jump < 60.0, "a lap to the %s: %.0f px, longest step %.0f" % ["right" if way.x > 0 else "left", gone, jump])
+		ok(rise < 7.0 and air == 0, "the steps are smooth: %.1f px at most in a tick, %d ticks off the ground" % [rise, air])
+		ok(["skin", "class", "menu", "ffa", "teams"].all(func(v): return seen.has(v)), "passes every place: %s" % [seen.keys()])
+		ok(absf(f[0].pos.x - hub.view._cam.position.x) < 900.0 and absf(hub.view._cam.position.x - Garden.MIDDLE) < Garden.LAP * 0.6, "the camera comes round too")
+	# Four players spread evenly are all still on screen, as near each other as the ring allows.
+	for n in 4: f[n].pos = Vector2(-1400 + n * 1300, 380)
+	await create_timer(2.5).timeout
+	var xs: Array = f.slice(0, 4).map(func(o): return o.pos.x)
+	ok(xs.max() - xs.min() < 4050.0, "spread out, they span %.0f px" % (xs.max() - xs.min()))
+	await shot("garden_spread")
+	f[1].pos.x = f[0].pos.x + 4900.0
+	f[2].pos.x = f[0].pos.x + 100.0
+	f[3].pos.x = f[0].pos.x + 200.0
+	for i in 4: await physics_frame
+	ok(absf(f[1].pos.x - f[0].pos.x) < 700.0, "someone nearly a lap ahead is really just behind")
+	# The pagoda's stones, with one plain jump each, for the slowest character.
+	hub.view.sim.config.jumps = 1
+	f[0].class_id = "duffel"
+	hub.view.sim._recompute(f[0])
+	for n in range(1, 4): f[n].pos = Vector2(3320, 430)
+	for hop in [[Vector2(3055, 440), 360.0], [Vector2(3070, 315), 245.0], [Vector2(3110, 200), 130.0]]:
+		f[0].pos = Vector2(Garden.nearest(hop[0].x, hub.view._cam.position.x), hop[0].y)
+		f[0].vel = Vector2.ZERO
+		for i in 25: await physics_frame
+		hands[0].held = SimInput.JUMP
+		hands[0].at = Vector2(0.6, 0) if hop[1] == 130.0 else Vector2.ZERO
+		for i in 50: await physics_frame
+		hands[0].held = 0
+		hands[0].at = Vector2.ZERO
+		for i in 25: await physics_frame
+		ok(f[0].pos.y + f[0].half.y < hop[1] + 3.0, "a plain jump reaches the stone at %d: feet at %.0f" % [hop[1], f[0].pos.y + f[0].half.y])
+	print("garden: %d failed" % bad)
+	quit(1 if bad else 0)

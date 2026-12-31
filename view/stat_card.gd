@@ -6,6 +6,7 @@ const ROWS := [["Health", "max_hp", 10.0], ["Damage", "damage", 10.0], ["Move sp
 	["Shots", "ammo", 1.0], ["Reload", "reload", 1.0], ["Size", "size", 0.1]]
 var _title := ""
 var _blurb := ""
+var dev: LocalInput              # whose card this is, so it can name their buttons
 var _stats := {}
 var _bars := {}
 var _glass := ColorRect.new()
@@ -27,7 +28,7 @@ func _ready() -> void:
 func show_fighter(f: SimFighter) -> void:
 	var c: Dictionary = Content.classes()[f.class_id]
 	_title = c.name
-	_blurb = "%s. %s" % [c.role, c.blurb]
+	_blurb = "%s. %s" % [c.role, Prompts.blurb(c.blurb, dev)]
 	_stats = f.stats
 
 func _process(dt: float) -> void:
@@ -58,5 +59,5 @@ func _draw_ink() -> void:
 			# A part of a bar is drawn as part of one.
 			box.size.x *= clampf(units - k, 0.0, 1.0)
 			if box.size.x > 0.3: _ink.draw_rect(box, col)
-		var shown := "%.1fs" % v if r[1] == "reload" else "%d%%" % roundi(v * 100.0) if r[1] == "size" else str(roundi(v))
+		var shown := "%.1fs" % v if r[1] == "reload" else "%d%%" % roundi(v * 100.0) if r[1] == "size" else str(roundi(snappedf(v, 10.0))) if r[1] == "speed" else str(roundi(v))
 		_text(shown, Vector2(316, y), 20, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 44)

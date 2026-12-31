@@ -36,7 +36,7 @@ func check(m: Dictionary) -> void:
 	var best := [0, INF]
 	for i in m.spawns.size():
 		var hit := {}
-		for speed in [Tuning.BASE.shot_speed, Tuning.BASE.shot_speed * 1.1]:
+		for speed in [Tuning.FEELS.default.shot_speed, Tuning.FEELS.default.shot_speed * 1.1]:
 			for deg in range(0, 360, 1):
 				var j := trace(m, i, Vector2.from_angle(deg_to_rad(deg)) * speed)
 				if j >= 0: hit[j] = hit.get(j, []) + [deg]
@@ -50,7 +50,7 @@ func trace(m: Dictionary, from: int, vel: Vector2) -> int:
 	var dt := 1.0 / 120.0
 	var ported := false
 	for t in 600:
-		vel.y += Tuning.SHOT_GRAVITY * dt
+		vel.y += Tuning.FEELS.default.shot_pull * dt
 		at += vel * dt
 		if at.y > m.bounds.end.y: return -1
 		for r in solid: if r.has_point(at): return -1

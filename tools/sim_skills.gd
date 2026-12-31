@@ -8,7 +8,7 @@ func _init() -> void:
 	var until := Time.get_ticks_msec() + int(a[1]) * 1000
 	var all := Content.patches()
 	var classes := Content.classes().keys()
-	var ids := all.keys()
+	var ids := all.keys().filter(func(id): return not all[id].get("grave", false))     # retired ones are never offered
 	var held := {}             # id -> [rounds held, wins, wins expected by chance]
 	var rounds := 0
 	var next := int(a[0]) * 7
@@ -26,7 +26,7 @@ func _init() -> void:
 		# A payoff does nothing alone, so everyone gets what feeds it.
 		var base := []
 		if c.get("payoff", false):
-			for o in ids:
+			for o in all:
 				if o != id and c.wants.any(func(t): return t in all[o].get("gives", [])):
 					base.append(o)
 					break

@@ -43,6 +43,7 @@ func run() -> void:
 	await wait(0.4)
 	await shot(out + "_pick")
 	var v: MatchView = m.match_view
+	v.replays = false
 	var n := 0
 	while v.sim.phase != Sim.Phase.MATCH_END and n < 3:
 		for i in 30: v.advance()

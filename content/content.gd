@@ -82,18 +82,33 @@ static func find(base: String, exts: Array) -> Resource:
 		if ResourceLoader.exists(base + e): return load(base + e)
 	return null
 
+const LEVELS := "user://levels/"      # levels made in the game: they stay when the game is closed, moved or updated
+
+static func my_levels() -> Array:
+	if not DirAccess.dir_exists_absolute(LEVELS): return []
+	var out := []
+	for f in DirAccess.get_files_at(LEVELS): if f.ends_with(".tscn"): out.append(LEVELS + f)
+	return out
+
+## Every map: the game's own, then the players'. A changed copy of one of the game's stands in for it.
 static func arena_paths() -> Array:
 	var out := []
 	for f in ResourceLoader.list_directory("res://content/arenas"):
 		if f.ends_with(".tscn"): out.append("res://content/arenas/" + f)
 	out.sort()
+	for p in my_levels():
+		var own: String = "res://content/arenas/" + p.get_file()
+		if own in out: out[out.find(own)] = p
+		else: out.append(p)
 	return out
 
 static func arena_data() -> Array:
 	if not _cache.has("arenas"):
 		var out := []
 		for p in arena_paths():
-			out.append(_read_arena(p))
+			var d := _read_arena(p)
+			# A level still being built is not played until everyone has somewhere to start.
+			if d.spawns.size() >= 4: out.append(d)
 		_cache["arenas"] = out
 	return _cache["arenas"]
 
@@ -120,3 +135,6 @@ static func match_config(players: Array, options := {}) -> Dictionary:
 	if FileAccess.file_exists(BALANCE): c.strength = json(BALANCE).get("strength", {})
 	c.merge(options, true)
 	return c
+
+## Call after a map file changes, so the next match reads it afresh.
+static func forget_arenas() -> void: _cache.erase("arenas")

@@ -23,14 +23,19 @@ func _init() -> void:
 	sd = maxf(sqrt(sd), 0.001)
 	var strength := {}
 	for id in ids: strength[id] = snappedf((edge[id] - mean) / sd, 0.01)
-	# Strongest are rarest.
-	var tiers := [["legendary", 4], ["mythical", 6], ["rare", 9], ["uncommon", 11], ["common", 99]]
+	# Strongest are rarest. Retired skills are never offered, so they take up no place and keep what they had.
+	var had: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/patches/patches.json"))
+	var live := ids.filter(func(id): return not had[id].get("grave", false))
+	# Shares of the pool, so the mix stays the same however many skills there are.
+	var n := live.size() / 43.0
+	var tiers := [["legendary", roundi(4 * n)], ["mythical", roundi(6 * n)], ["rare", roundi(9 * n)], ["uncommon", roundi(11 * n)], ["common", 999]]
 	var rarity := {}
 	var k := 0
 	for t in tiers:
 		for i in t[1]:
-			if k < ids.size(): rarity[ids[k]] = t[0]
+			if k < live.size(): rarity[live[k]] = t[0]
 			k += 1
+	for id in had: if not rarity.has(id): rarity[id] = had[id].get("rarity", "common")
 	var file := "res://content/patches/patches.json"
 	var text := FileAccess.get_file_as_string(file)
 	if not "--keep-rarity" in OS.get_cmdline_user_args():
@@ -53,7 +58,7 @@ func _init() -> void:
 		var id: String = ids[i]
 		var t: Array = total[id]
 		md += "| %d | %s | %s | %s | %d | %d | %d | %+.1f | %+.2f |\n" % [i + 1, neon.get(id, {}).get("name", id), base[id].name,
-			base[id].get("rarity", "common"), t[0], t[1], t[0] - t[1], edge[id] * 100.0, strength[id]]
+			base[id].get("rarity", "common") + (" (retired)" if base[id].get("grave", false) else ""), t[0], t[1], t[0] - t[1], edge[id] * 100.0, strength[id]]
 	FileAccess.open("res://SKILL_BALANCE.md", FileAccess.WRITE).store_string(md)
 	print(rounds, " rounds")
 	quit()

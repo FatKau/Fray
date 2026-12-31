@@ -17,14 +17,6 @@ const MAPS := {
 		"pair": [[-1600, 420, 900, 200], [-590, 480, 140], [-1180, 290, 80, 130], [-330, 300, 50, 130], [-1500, 200, 320], [-1060, 10, 320]],
 		"spawns": [[-1450, 420], [-110, 560]], "springs": [[-780, 420, 1180, -1700]],
 		"powerups": [[0, -160]], "powerup_pairs": [[-520, 430], [-1340, 150]]},
-	# Each drawer hides a teleporter to the high shelf on the far side. Shots go through too.
-	"03_sewing_box": {"title": "Sewing Box",
-		"solo": [[-1600, 560, 3200, 120], [-60, 260, 120, 300], [-220, -110, 440, 50]],
-		"pair": [[-1600, -450, 90, 1010], [-760, 350, 420, 50], [-390, 400, 50, 160], [-1510, -150, 300, 50], [-1080, 370, 80, 190],
-			[-1180, 330, 300], [-640, 130, 380], [-1150, 90, 320]],
-		"spawns": [[-1420, 560], [-620, 560]],
-		"portals": [[-450, 500, "a"], [1400, -210, "a"], [450, 500, "b"], [-1400, -210, "b"]],
-		"powerups": [[0, -160], [0, 210]], "powerup_pairs": [[-990, 40]]},
 }
 # The sandbox. Starts in order: you, two dummies side by side, the moving target. Not part of the map rotation.
 const SANDBOX := {"title": "Firing Range", "bounds": Rect2(-1700, -800, 3400, 1600),

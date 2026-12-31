@@ -44,7 +44,10 @@ func finish(m: Main) -> void:
 func run() -> void:
 	Main.use_garden = false
 	Records.path_ = "user://test_ui.json"
+	Lobby.prefs_path = "user://test_ui_characters.json"
+	if FileAccess.file_exists(Lobby.prefs_path): DirAccess.remove_absolute(Lobby.prefs_path)
 	Achievements.path_ = "user://test_achievements.json"
+	Ratings.path_ = "user://test_ratings.json"
 	DirAccess.remove_absolute(Records.path_)
 	var m: Main = load("res://view/main.tscn").instantiate()
 	root.add_child(m)
@@ -66,35 +69,51 @@ func run() -> void:
 	await key(KEY_ESCAPE)
 	await key(KEY_SPACE)
 	ok(m.lobby.slots[0] != null, "space joins")
+	# Class, outfit, then the name.
+	for i in 2: await key(KEY_S)
 	await key(KEY_SPACE)
 	await type_name("wasd")
 	ok(m.lobby.slots[0].name == "wasd", "typed a name, got " + str(m.lobby.slots[0].name))
 	await key(KEY_SLASH)
+	for i in 2: await key(KEY_DOWN)
 	await key(KEY_SLASH)
 	await type_name("sew")
 	ok(m.lobby.slots[1] != null and m.lobby.slots[1].name == "sew", "second keyboard player named")
-	ok(m.lobby.slots[0].row == 0, "typing leaves the other player's menu alone")
+	ok(m.lobby.slots[0].row == 2, "typing leaves the other player's menu alone")
 	m.lobby.opts.merge({"bots": 0, "rounds": 1, "opening": false}, true)
 	ok(m.lobby.is_ranked(), "two named players are ranked")
-	await key(KEY_W)
+	for i in 3: await key(KEY_W)
 	await key(KEY_SPACE)
-	await key(KEY_UP)
+	for i in 3: await key(KEY_UP)
 	await key(KEY_SLASH)
 	ok(m.lobby.slots.slice(0, 2).all(func(s): return s.ready), "both ready")
 	await create_timer(1.6).timeout
 	ok(m.match_view != null, "match starts")
 	if m.match_view != null:
 		var v := m.match_view
+		v.replays = false
 		await key(KEY_ESCAPE)
 		ok(not v.running, "pauses")
 		await key(KEY_ESCAPE)
 		ok(v.running, "resumes")
 		while v.sim.phase == Sim.Phase.COUNTDOWN: v.advance()
-		v.sim._hurt(v.sim.fighters[1], 9999.0, 0, "shot")
+		# A real shot, so that everything that watches the match sees it land.
+		var shot := SimShot.new()
+		shot.owner = 0
+		shot.team = v.sim.fighters[0].team
+		shot.pos = v.sim.fighters[1].pos
+		shot.vel = Vector2(200, 0)
+		shot.life = 60
+		shot.damage = 9999.0
+		shot.radius = 8.0
+		v.sim.fighters[1].block_t = 0
+		v.sim.shots.append(shot)
 		while v.sim.phase != Sim.Phase.MATCH_END: v.advance()
 		await create_timer(1.8).timeout
 		var d := Records.load_all()
-		ok(d.wasd.wins == 1 and d.sew.vs.wasd.l == 1 and d.wasd.elo == 1016.0, "result saved")
+		ok(d.wasd.wins == 1 and d.sew.vs.wasd.l == 1 and roundi(d.wasd.elo) == 1362 and roundi(d.sew.elo) == 1038, "result saved, both new: 162 up and down")
+		ok(d.wasd.stats.kills == 1 and d.wasd.stats.won == 1 and d.sew.stats.deaths == 1 and d.sew.stats.lost == 1 and d.wasd.stats.rounds_won >= 1, "and what they did")
+		ok(v.sim.config.fair, "with the same skill odds for both")
 		await key(KEY_SPACE)
 		await frames(5)
 		ok(m.lobby != null and m.lobby.slots[0].name == "wasd", "back to lobby with the same players")
@@ -141,16 +160,33 @@ func run() -> void:
 		var b := m.sandbox
 		var v := m.match_view
 		v.sources[0] = Dummy.new(0)
-		var shoot := SimInput.make(Vector2.ZERO, Vector2.from_angle(PI + 0.12), SimInput.SHOOT)
-		for i in 60:
-			var fr := [shoot if i == 0 else SimInput.new()]
+		var shoot := SimInput.make(Vector2.ZERO, Vector2.from_angle(PI + 0.19), SimInput.SHOOT)
+		for i in 100:
+			var fr := [shoot if i == 40 else SimInput.new()]
 			for k in range(1, 4): fr.append(SimInput.new())
 			v.sim.step(fr)
 			v.stepped.emit(v.sim.events)
 		ok(b.tally.has(1) and b.tally[1].total > 10.0, "dummy shows damage: " + b.readout(1))
+		# Standing in a toxic cloud: one number counting up, however long it lasts, and it lets go afterwards.
+		b._floats.clear()
+		var t: SimFighter = v.sim.fighters[1]
+		t.hp = 100.0
+		var haze := Powers.zone(v.sim, v.sim.fighters[0], "toxic", t.pos, 125.0, 1.0, 25.0)
+		await frames(3)
+		ok(v._world.find_children("*", "ToxicCloud", true, false).size() == 1, "a toxic cloud is drawn")
+		var most := 0
+		for i in 60:
+			v.sim.step([SimInput.new(), SimInput.new(), SimInput.new(), SimInput.new()])
+			v.stepped.emit(v.sim.events)
+			most = maxi(most, b._floats.size())
+		ok(most == 1 and absf(b._floats[0].text.to_float() - 25.0) <= 1.0 and haze.life <= 0, "its damage is one number: %d shown, %s" % [most, b._floats[0].text])
+		for i in 90:
+			v.sim.step([SimInput.new(), SimInput.new(), SimInput.new(), SimInput.new()])
+			v.stepped.emit(v.sim.events)
+		ok(b._floats.is_empty(), "the number floats off when the cloud is gone")
 		v.sources[0] = b.dev
 		v.sim._hurt(v.sim.fighters[1], 999.0, 0, "shot")
-		for i in 70: v.advance()
+		for i in Tuning.RESPAWN + 10: v.advance()
 		ok(v.sim.fighters[1].alive and v.sim.phase == Sim.Phase.FIGHT, "dummies come back and practice goes on")
 		await key(KEY_TAB)
 		ok(b.open and not v.running, "menu opens and pauses")

@@ -28,5 +28,5 @@ static func chime(parent: Node) -> void:
 
 ## Sized and centred for a fighter.
 static func on_fighter(view: Node2D, scale_ := 1.0) -> void:
-	var size_ := Vector2(170, 190) * scale_
-	play(view, Rect2(-size_ * 0.5, size_))
+	var size_ := Vector2(120, 130) * scale_
+	play(view, Rect2(-size_ * 0.5, size_), 0.35)

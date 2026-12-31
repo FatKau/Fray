@@ -4,6 +4,7 @@ var id: int
 var skill: float               # 0 easy .. 1 sharp
 var _rng := RandomNumberGenerator.new()
 var _err := 0.0
+var _shy := false             # holding fire for a moment; weak bots do it often
 var _strafe := 1.0
 var _jump_held := 0
 var _wait := 0
@@ -26,7 +27,8 @@ func frame(sim: Sim) -> SimInput:
 	if sim.phase == Sim.Phase.PICK: return _pick(sim, f)
 	if not f.alive or sim.phase == Sim.Phase.MATCH_END: return SimInput.new()
 	if sim.tick % 24 == 0:
-		_err = _rng.randfn(0.0, lerpf(0.2, 0.03, skill))
+		_err = _rng.randfn(0.0, lerpf(0.35, 0.03, skill))
+		_shy = _rng.randf() < (1.0 - skill) * 0.5
 		if _rng.randf() < 0.15: _strafe = -_strafe
 
 	var target := sim._nearest(f.pos, sim.rivals(f.team), INF, [])
@@ -76,12 +78,12 @@ func frame(sim: Sim) -> SimInput:
 				move.x = _strafe
 				jump = jump or f.grounded
 		var speed: float = f.stats.shot_speed
-		var pull: float = Tuning.SHOT_GRAVITY / f.stats.range
+		var pull: float = sim.feel().shot_pull / f.stats.range
 		var t := dist / speed
 		var at := target.pos + target.vel * t * skill * 0.8
 		at.y -= 0.5 * pull * t * t
 		aim = (at - f.pos).normalized().rotated(_err)
-		if see and dist < minf(1300.0, speed * speed / pull * 0.8) and sim.phase == Sim.Phase.FIGHT: btn |= SimInput.SHOOT
+		if see and not _shy and dist < minf(1300.0, speed * speed / pull * 0.8) and sim.phase == Sim.Phase.FIGHT: btn |= SimInput.SHOOT
 
 	# Hop whatever is in the way.
 	if f.grounded and move.x != 0.0 and _calm > 90:
@@ -105,6 +107,7 @@ func frame(sim: Sim) -> SimInput:
 	for s in sim.shots:
 		if s.team != f.team and s.pos.distance_to(f.pos) < 190.0 and s.vel.dot(f.pos - s.pos) > 0.0 \
 				and _rng.randf() < 0.05 + 0.25 * skill: btn |= SimInput.BLOCK
+	if f.block_cd == 0 and sim.phase == Sim.Phase.FIGHT and sim.off_edge(f) and _rng.randf() < 0.02 + 0.12 * skill: btn |= SimInput.BLOCK
 	if sim.phase == Sim.Phase.FIGHT and target != null:
 		if f.class_id == "pincushion": move = _dash(sim, f, target, move)
 		elif f.class_id == "cosy" and _wants_glide(sim, f, target): move.y = -1.0
@@ -147,7 +150,7 @@ func _incoming(sim: Sim, f: SimFighter, near: float) -> bool:
 
 func _pick(sim: Sim, f: SimFighter) -> SimInput:
 	_wait += 1
-	if f.stage == 0 or f.stage == 3 or _wait % 20 != 0: return SimInput.new()
+	if not f.stage in [1, 2] or _wait % 20 != 0: return SimInput.new()
 	# Take the patch that fits the build best.
 	if f.stage == 1:
 		var fit := f.hand.map(func(c): return sim.links(c, f).size())
@@ -162,7 +165,7 @@ func _spring(sim: Sim, f: SimFighter, goal: Vector2) -> Vector2:
 	return Vector2.INF
 
 func _floor(sim: Sim, at: Vector2) -> bool:
-	for b in sim.arena().blocks:
+	for b in sim._blocks:
 		var r: Rect2 = b.rect
 		if at.x > r.position.x and at.x < r.end.x and r.end.y > at.y: return true
 	return false
@@ -170,8 +173,9 @@ func _floor(sim: Sim, at: Vector2) -> bool:
 func _nearest_floor(sim: Sim, at: Vector2) -> Vector2:
 	var best := Vector2.ZERO
 	var d := INF
-	for b in sim.arena().blocks:
+	for b in sim._blocks:
 		var r: Rect2 = b.rect
+		if r.size.x < 90.0: continue
 		var p := Vector2(clampf(at.x, r.position.x + 40.0, r.end.x - 40.0), r.position.y)
 		# Prefer floors below; higher ones cost a jump.
 		var c := at.distance_to(p) + (300.0 if p.y < at.y else 0.0)

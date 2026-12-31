@@ -2,13 +2,31 @@
 
 2 to 4 player same-sofa arena shooter. Godot 4.8, GDScript. Open `project.godot` and press F5.
 
+On Windows, `play_latest.bat` downloads the newest version into `Fray Latest` in your user folder, opens it in Godot, and updates it each time you run it. It works from the desktop too.
+
 | | Move | Aim | Jump | Shoot | Block |
 |---|---|---|---|---|---|
 | Keyboard + mouse | WASD | Mouse | Space or W | Left click | Right click or Shift |
 | Arrow keys | Arrows | Arrows | / | . | , |
-| Controller | Left stick | Right stick | A or LB | RT, RB or X | LT or B |
+| Controller | Left stick | Right stick | A or LB | RT or RB | LT or B |
 
-Down + jump drops through a ribbon ledge. Holding down falls faster. Esc or Start pauses, F11 is full screen. F3 shows or hides the map name (dev mode, on by default).
+Shinobi dashes with a double tap, or with square (X on Xbox) on a controller.
+
+Triangle (Y on Xbox), T or M on the arrow keys taunts: a smug grin and a laugh, nothing more.
+
+On Windows, PS5 controllers get adaptive triggers: each gun has its own pull, set in `input/triggers.gd`. A small helper does it, `input/triggers/triggers.exe`, built from the `triggers.cs` beside it with `build.ps1`.
+
+There is a hatch in the floor under the lobby's Firing Range. Press down on it to reach the lair, where the level computer builds, names and saves levels with a controller, mouse or keyboard. F2 opens the same editor from the garden or a paused match. Every piece has its picture in the list, and with a mouse the piece you choose follows the pointer until you click to put it down. New levels are kept in `user://levels`, apart from the game, and join the map setting and the random maps once they have four starts. Changes to the game's own maps are saved straight into `content/arenas`, and Restore original undoes that. Ghost pieces hold up loose blocks but let players and shots through. A hanging block falls when the small block above it is shot.
+
+When a round ends, tap block to give the level up to five stars, or ignore the card. The average shows under the map name, in the lobby's map setting and in the level editor's list, and is saved on this computer.
+
+A finished match shows the winning blow again in slow motion. Jump or Esc skips it.
+
+Blocking when you are off the side of the map or below its floors throws you back to safe ground, unhurt. If block is still recharging, you fall.
+
+Every character has twelve outfits of its own, chosen at the Mirror Pool (press down in its left half for outfits, its right half for classes) or in the panel menu. Three are open from the start and the rest are earned. They are listed in `content/cosmetics/skins.json` and drawn by `tools/make_outfits.gd`.
+
+Down + jump drops through a ribbon ledge. Holding down falls faster. Esc or Start pauses, F11 is full screen. The pause screen, and "Movement and bullets" in the lobby's settings, switch between the Default movement (measured from ROUNDS) and the Classic one, and have sliders for move speed, jump height, bullet speed and bullet distance. F3 shows or hides the map name (dev mode, on by default).
 
 Hold towards a wall to hang on it for about 1.7 seconds. Jump while holding to hop straight up it, or let go (or push away) and jump to leap off. Either gives you an air jump back. Holding down lets go.
 
@@ -44,4 +62,4 @@ In the lobby, jump joins and confirms, block goes back or leaves your seat, Esc 
 Only `Sim.step(frames)` changes the game. Randomness comes from `Sim.rand()`. Every variable in a `SimBase` class is
 saved in snapshots automatically. `Sim.snapshot()` and `load_snapshot()` are what a host would send. Player input is four integers.
 
-Records are saved in `user://records.json` (Project > Open User Data Folder).
+Profiles are saved in `user://records.json`: totals for every match, and a Glicko rating that only ranked matches change (everyone named, no bots, normal health and damage). Outfit progress is in `user://progress.json`. Project > Open User Data Folder shows both.

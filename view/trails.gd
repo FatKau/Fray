@@ -11,7 +11,7 @@ func record(sim: Sim, colours: Array) -> void:
 	for s in sim.shots:
 		live[s.id] = true
 		if not _paths.has(s.id):
-			var c: Color = colours[s.owner]
+			var c: Color = colours[s.owner].lightened(0.2)
 			if s.burn > 0.0: c = c.lerp(Color("ff8a3d"), 0.7)
 			if s.slow > 0.0: c = c.lerp(Color("bfe9ff"), 0.7)
 			_paths[s.id] = {"points": [s.pos], "powers": [s.damage], "marks": [], "colour": c, "gone": 0.0, "vel": s.vel,
@@ -42,7 +42,7 @@ func _diamond(at: Vector2, r: float, c: Color) -> void:
 func _draw() -> void:
 	for p in _paths.values():
 		var fade: float = 1.0 - p.gone / LINGER
-		var c := Color(p.colour, 0.55 * fade)
+		var c := Color(p.colour, 0.7 * fade)
 		# Heavier shots leave a thicker line.
 		var width := clampf(p.radius * 0.42, 3.0, 9.0)
 		var points: Array = p.points

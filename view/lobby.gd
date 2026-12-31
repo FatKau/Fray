@@ -1,13 +1,13 @@
 class_name Lobby extends Control
 ## Join, set up each player and the match. Everything works from any device.
 signal start(players: Array, options: Dictionary, sources: Array, colours: Array)
-signal practice(device: LocalInput, class_id: String, colour: Color, skin: String)
+signal practice(crew: Array)           # every seated player, the one who asked first
 
 const MODES := ["ffa", "2v2"]
 const POWER := ["off", "normal", "lots"]
 const HANDICAPS := ["off", "elo", "score"]
 var slots: Array = []          # null or a Dictionary per seat
-var opts := {"mode": 0, "rounds": 5, "jumps": 1, "power": 1, "opening": true, "map": -1, "bots": 1, "skill": 1, "handicap": 0, "bo2": false}
+var opts := {"mode": 0, "rounds": 5, "jumps": 2, "power": 1, "opening": true, "map": -1, "bots": 1, "skill": 1, "handicap": 0, "bo2": false}
 var records := {}
 var progress := {}            # achievement counts, for which skins are open
 var _devices: Array[LocalInput] = [LocalInput.new("mouse"), LocalInput.new("arrows")]
@@ -26,7 +26,7 @@ static func _device_key(d: LocalInput) -> String: return "%s%d" % [d.kind, d.pad
 
 func remember() -> void:
 	var all: Dictionary = Content.json(prefs_path) if FileAccess.file_exists(prefs_path) else {}
-	for s in humans(): all[_device_key(s.device)] = {"class": s["class"], "skin": s.skin}
+	for s in humans(): all[_device_key(s.device)] = {"class": s["class"], "skin": s.skin, "kept": s.get("kept", {}), "name": s.name}
 	var file := FileAccess.open(prefs_path, FileAccess.WRITE)
 	if file != null: file.store_string(JSON.stringify(all))
 
@@ -89,14 +89,14 @@ func _ready() -> void:
 	_opts_label.mouse_filter = MOUSE_FILTER_IGNORE
 	v.add_child(_opts_label)
 	_foot = _label("", "Heading", v)
-	_label("Block: go back or leave your seat     Tab or Y: sky garden     Esc or controller Back: quit", "", v)
+	_label("%s: go back or leave your seat     %s: sky garden     %s: quit" % [Prompts.btn("block"), Prompts.btn("menu"), Prompts.btn("back")], "", v)
 	_build_sheet()
 
 ## Seats, records and devices. Whatever is held down now does not count as a press.
 func _setup() -> void:
 	records = Records.load_all()
 	progress = Achievements.load_stats()
-	_maps = Content.arena_data().map(func(a): return a.title)
+	_maps = Content.arena_data().map(func(a): return a.title + Ratings.tag(a.path))
 	if slots.is_empty(): slots = [null, null, null, null]
 	for s in slots:
 		if s == null: continue
@@ -165,6 +165,11 @@ func join(d: LocalInput) -> Dictionary:
 		var last: Dictionary = Content.json(prefs_path).get(_device_key(d), {})
 		slots[i]["class"] = posmod(int(last.get("class", i)), 4)
 		slots[i].skin = last.get("skin", "")
+		slots[i]["kept"] = last.get("kept", {})
+		# Still the same person as last time, unless someone else is already playing under that name.
+		var known: String = last.get("name", "")
+		if records.has(known) and not humans().any(func(o): return o.name == known): slots[i].name = known
+		if not Achievements.fits(slots[i].skin, _class_of(slots[i])): slots[i].skin = ""
 	return slots[i]
 
 func _handle(d: LocalInput) -> void:
@@ -203,10 +208,10 @@ func _handle(d: LocalInput) -> void:
 		"name":
 			if dx != 0: _cycle_name(s, dx)
 			if ok: s.edit = "A" if d.kind == "pad" else ""
-		"class": if dx != 0: s["class"] = posmod(s["class"] + dx, 4)
+		"class": if dx != 0: change_class(s, posmod(s["class"] + dx, 4))
 		"skin":
 			if dx != 0:
-				var all := [""] + Achievements.skins().keys()
+				var all := [""] + Achievements.outfits(_class_of(s))
 				s.skin = all[posmod(all.find(s.skin) + dx, all.size())]
 		"team": if dx != 0: s.team = 1 - s.team
 		"handicap": s.handicap = clampi(s.handicap + dx * 10, 50, 200)
@@ -214,12 +219,20 @@ func _handle(d: LocalInput) -> void:
 		"practice":
 			if ok:
 				set_process(false)
-				practice.emit(d, Content.classes().keys()[s["class"]], Content.COLOURS[slots.find(s)], worn(s))
+				practice.emit(crew(s))
 		"ready": if ok: s.ready = true
+
+## Everyone seated, for the firing range, with `first` at the front.
+func crew(first: Dictionary) -> Array:
+	var who := [first]
+	for s in slots:
+		if s != null and s != first: who.append(s)
+	return who.map(func(s): return {"dev": s.device, "class_id": Content.classes().keys()[s["class"]], "colour": Content.COLOURS[slots.find(s)], "skin": worn(s)})
 
 func _cycle_name(s: Dictionary, dx: int) -> void:
 	var free := [""] + records.keys().filter(func(n): return n == s.name or not slots.any(func(o): return o != null and o.name == n))
 	s.name = free[posmod(free.find(s.name) + dx, free.size())]
+	remember()
 
 func _edit_pad(s: Dictionary, dx: int, dy: int, ok: bool, back: bool) -> void:
 	var e: String = s.edit
@@ -250,6 +263,7 @@ func _finish_name(s: Dictionary) -> void:
 	if not records.has(n):
 		records[n] = Records.fresh()
 		Records.save_all(records)
+	remember()
 
 func _change_opt(i: int, d: int) -> void:
 	match i:
@@ -268,12 +282,22 @@ func _change_opt(i: int, d: int) -> void:
 			for o in who: o.handicap = clampi(o.handicap + d * 10, 50, 200)
 	for s in humans(): s.row = mini(s.row, rows(s).size() - 1)
 
+static func _class_of(s: Dictionary) -> String: return Content.classes().keys()[s["class"]]
+
+## Outfits are made for one character, so each keeps the one it last wore.
+static func change_class(s: Dictionary, to: int) -> void:
+	if not s.has("kept"): s["kept"] = {}
+	s.kept[_class_of(s)] = s.skin
+	s["class"] = to
+	s.skin = s.kept.get(_class_of(s), "")
+	if not Achievements.fits(s.skin, _class_of(s)): s.skin = ""
+
 func option_text() -> Array:
 	return [["Mode", "2v2 teams" if teams() else "Free-for-all"], ["Rounds to win", str(opts.rounds)], ["Double jump", "On" if opts.jumps > 1 else "Off"],
 		["Power-ups", POWER[opts.power].capitalize()], ["Opening pick", "On" if opts.opening else "Off"],
 		["Map", "Random" if opts.map < 0 else _maps[opts.map]],
 		["Bots", "Fill to 4" if teams() else str(opts.bots)], ["Bot skill", ["Easy", "Fair", "Sharp"][opts.skill]],
-		["Skill handicap", ["Off", "By Elo", "By score"][opts.get("handicap", 0)]]]
+		["Skill handicap", "Off in ranked games" if opts.get("handicap", 0) > 0 and is_ranked() else ["Off", "By Elo", "By score"][opts.get("handicap", 0)]]]
 
 func _refresh(dt: float) -> void:
 	for i in 4:
@@ -298,7 +322,7 @@ func _refresh(dt: float) -> void:
 			p["extra"] = s.skin
 			p.skin.dress(s.skin)
 		if s == null:
-			p.text.text = "\n\n\n\n\n[center]Press jump to join\n\n[font_size=22][color=#cdbad6]Space, / or controller A[/color][/font_size][/center]"
+			p.text.text = "\n\n\n\n\n[center]Press jump to join\n\n[font_size=22][color=#cdbad6]Space, / or %s[/color][/font_size][/center]" % Prompts.btn("jump", null if Prompts.is_pad() else LocalInput.new("pad"))
 			continue
 		p.skin.animate("win" if s.ready else "idle", Vector2.ZERO, Vector2(0.96, 0.28 if not s.ready else -0.28), dt)
 		p.text.text = "\n\n\n\n\n\n\n\n" + _slot_text(s, i)
@@ -316,6 +340,7 @@ func is_ranked() -> bool: return why_unranked() == ""
 func why_unranked() -> String:
 	if total() > humans().size(): return "bots are playing"
 	if humans().any(func(s): return s.name == ""): return "guests are playing, name everyone to keep records"
+	if humans().any(func(s): return s.handicap != 100): return "someone's health and damage is not 100%"
 	return ""
 
 func shown_name(s: Dictionary, i: int) -> String:
@@ -347,7 +372,7 @@ func _refresh_sheet() -> void:
 		var on: bool = who.any(func(s): return s.opt == i)
 		var text := "%s     %s" % [rows_[i][0], "◀ %s ▶" % rows_[i][1] if on else rows_[i][1]]
 		lines.append("[bgcolor=#ff4fd833][color=#%s]  %s  [/color][/bgcolor]" % [Content.accent().to_html(false), text] if on else "[color=#e8ddff]%s[/color]" % text)
-	lines.append_array(["", "[font_size=20][color=#cdbad6]Up and down to choose, left and right to change, block to close[/color][/font_size]"])
+	lines.append_array(["", "[font_size=20][color=#cdbad6]Up and down to choose, left and right to change, %s to close[/color][/font_size]" % Prompts.btn("block", who[0].device)])
 	_sheet_text.text = "[center]%s[/center]" % "\n".join(lines)
 
 func _slot_text(s: Dictionary, i: int) -> String:
@@ -359,7 +384,7 @@ func _slot_text(s: Dictionary, i: int) -> String:
 		match r[k]:
 			"name": t = shown_name(s, i) if s.edit == null else s.edit + "_"
 			"class": t = "[font_size=40]%s[/font_size]" % c.name
-			"skin": t = "No skin" if s.skin == "" else Achievements.skins()[s.skin].name + ("" if Achievements.unlocked(s.skin, progress) else " (locked)")
+			"skin": t = "No outfit" if s.skin == "" else Achievements.skins()[s.skin].name + ("" if Achievements.unlocked(s.skin, progress) else " (locked)")
 			"team": t = "Team " + ["A", "B"][s.team]
 			"handicap": t = "Health and damage %d%%" % s.handicap
 			"options": t = "Settings"
@@ -369,15 +394,15 @@ func _slot_text(s: Dictionary, i: int) -> String:
 		if on and r[k] in ["name", "class", "skin", "team", "handicap"] and not s.ready and s.edit == null: t = "◀ " + t + " ▶"
 		if on: t = "[bgcolor=#ff4fd833]  %s  [/bgcolor]" % t
 		lines.append("[color=%s]%s[/color]" % ["#" + Content.accent().to_html(false) if on else "#fff2de", t])
-	var note := "%s. %s" % [c.role, c.blurb]
-	if s.edit != null: note = "Type a name, then Enter" if s.device.kind != "pad" else "Up/down letter, right adds, left removes, A saves"
+	var note := "%s. %s" % [c.role, Prompts.blurb(c.blurb, s.device)]
+	if s.edit != null: note = "Type a name, then Enter" if s.device.kind != "pad" else "Up/down letter, right adds, left removes, %s saves" % Prompts.btn("jump", s.device)
 	elif s.in_opts: note = "In the settings menu"
 	elif r[s.row] == "name": note = "Jump to add a new name"
 	elif r[s.row] == "skin": note = _skin_note(s.skin)
 	elif r[s.row] == "practice": note = "Try guns and patches on dummies"
 	elif s.name != "":
 		var d: Dictionary = records[s.name]
-		note = "Elo %d, won %d, lost %d" % [roundi(d.elo), d.wins, d.losses]
+		note = "Elo %s, won %d, lost %d" % [Records.shown(d), d.wins, d.losses]
 		for o in humans():
 			if o != s and o.name != "":
 				var v := Records.versus(records, s.name, o.name)
@@ -392,17 +417,17 @@ func _skin_note(id: String) -> String:
 	var all := Achievements.skins()
 	if id == "":
 		var open := all.keys().filter(func(k): return Achievements.unlocked(k, progress)).size()
-		return "%d of %d skins unlocked" % [open, all.size()]
+		return "%d of %d outfits unlocked, 12 for each character" % [open, all.size()]
 	if Achievements.unlocked(id, progress): return "Unlocked: " + all[id].how
 	return "%s\n%d of %d so far" % [all[id].how, int(progress.get(all[id].stat, 0)), int(all[id].goal)]
 
 ## Who the "By Elo" handicap helps: +1 is 400 Elo or more below the table's average.
-## Guests count as 1000 and bots are rated by their difficulty.
+## Guests count as new players and bots are rated by their difficulty.
 func _favour(players: Array, bot_skill: float) -> void:
 	var elo := players.map(func(p):
 		if records.has(p.name): return float(records[p.name].elo)
 		if p.name.begins_with("Bot "): return 700.0 + bot_skill * 600.0
-		return 1000.0)
+		return Records.START)
 	var mean := 0.0
 	for e in elo: mean += e / elo.size()
 	for i in players.size(): players[i]["favour"] = clampf((mean - elo[i]) / 400.0, -1.0, 1.0)
@@ -411,7 +436,7 @@ func _launch() -> void:
 	var players := []
 	var sources := []
 	var colours := []
-	var skill: float = [0.25, 0.6, 0.95][opts.skill]
+	var skill: float = [0.1, 0.35, 0.95][opts.skill]
 	for i in 4:
 		if slots[i] == null: continue
 		var s: Dictionary = slots[i]
@@ -425,5 +450,5 @@ func _launch() -> void:
 		sources.append(Bot.new(sources.size(), skill, randi()))
 		colours.append(Content.COLOURS[i])
 	_favour(players, skill)
-	start.emit(players, {"seed": randi(), "skill_handicap": HANDICAPS[opts.get("handicap", 0)], "mode": MODES[opts.mode], "rounds_to_win": opts.rounds, "jumps": opts.jumps,
+	start.emit(players, {"seed": randi(), "skill_handicap": "off" if is_ranked() else HANDICAPS[opts.get("handicap", 0)], "mode": MODES[opts.mode], "rounds_to_win": opts.rounds, "jumps": opts.jumps,
 		"powerups": POWER[opts.power], "opening_pick": opts.opening, "arena": opts.map, "halves": 2 if opts.get("bo2", false) else 1, "ranked": is_ranked()}, sources, colours)
