@@ -100,8 +100,8 @@ func pendulum_works() -> void:
 	start("Pendulum Works", "factory", Rect2(-1300, -900, 2600, 1500))
 	block(Vector2(-1300, 500), Vector2(2600, 140), "steel")
 	var m := mover(ArenaMover.Motion.LIFT, Vector2(-500, 30), Vector2(1000, 50), "steel")
-	m.travel = Vector2(0, 300)
-	m.period = 6.8
+	m.travel = Vector2(0, 364)      # until the tips touch the floor
+	m.period = 8.2
 	m.spikes = 56.0
 	add(ArenaPendulum.new(), "Pendulum", Vector2(0, -930))
 	starts([Vector2(-1150, 500), Vector2(-750, 500), Vector2(750, 500), Vector2(1150, 500)])
