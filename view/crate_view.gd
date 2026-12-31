@@ -6,12 +6,16 @@ const DUSK := Color("6a2fb0")
 const GLASS := Color("1d0f45")
 const SHADOW := Color("8f7bd0")
 var crate: SimCrate
+var roof := -INF                  # how high the cord of a hanging lamp goes
 var _drawn := []
 var _t := 0.0
 
 func _process(dt: float) -> void:
 	_t += dt
-	var state := [crate.half, crate.tip, crate.angle, crate.lean, crate.hung, int(_t * 8.0) if crate.hung else 0]
+	if crate.kind != "":
+		queue_redraw()      # screens flicker and water bubbles
+		return
+	var state := [crate.half, crate.tip, crate.angle, crate.lean, crate.hung, int(_t * 8.0) if crate.hung else 0, crate.fuse]
 	if state != _drawn:
 		_drawn = state
 		queue_redraw()
@@ -28,8 +32,14 @@ func _draw() -> void:
 		# Hit but still up: it sags a little, to show it is about to go.
 		var angle := crate.tip_dir * crate.lean / Tuning.TOPPLE_DAMAGE * 0.12
 		base = Transform2D(angle, Vector2(0, h.y) - Vector2(0, h.y).rotated(angle))
+	if crate.kind != "":
+		_item(base)
+		return
 	if crate.hung: _cables(h)
 	draw_set_transform_matrix(base)
+	if crate.stuff != "":
+		ShipArt.cargo(self, crate)
+		return
 	if crate.home_half.y >= crate.home_half.x * 2.0:
 		# Once it has fallen it is the same column on its side.
 		if h.x > h.y:
@@ -38,6 +48,23 @@ func _draw() -> void:
 		_column(h)
 	elif h.x >= h.y * 2.0: _rail(h)
 	else: _cube(h)
+
+func _item(base: Transform2D) -> void:
+	if crate.hung:
+		# One cord up to the ceiling, and the small block that lets go when it is shot.
+		draw_line(Vector2(0, -crate.half.y), Vector2(0, maxf(roof - crate.pos.y, -crate.half.y - 900.0)), Style.GOLD, 5.0)
+		var r := Rect2(crate.peg - SimCrate.PEG * 0.5, SimCrate.PEG)
+		draw_rect(r, GLASS)
+		draw_rect(r, Style.GOLD, false, 4.0)
+		draw_rect(r.grow(-9.0), HOT.lerp(Style.LIGHT, 0.25 + 0.25 * sin(_t * 4.0)))
+	var h := crate.home_half
+	# Once it has fallen over it is the same thing on its side.
+	if crate.half != h: base = base * Transform2D(crate.tip_dir * PI * 0.5, Vector2.ZERO)
+	draw_set_transform_matrix(base)
+	ItemArt.draw(self, crate.kind, h, _t, crate.hung)
+	var full: float = ArenaItem.KINDS[crate.kind][1]
+	if crate.hp < full: ItemArt.cracks(self, h, 1.0 - crate.hp / full)
+	draw_rect(Rect2(-h, h * 2.0).grow(1.0), Color(Style.GOLD, 0.2), false, 2.0)
 
 ## Two cables from its corners meet at the small block it hangs from: one shot there and it falls.
 func _cables(h: Vector2) -> void:

@@ -1,7 +1,7 @@
 @tool
 class_name ArenaScenery extends Node2D
 ## Painted surroundings for one map, in place of the city skyline: something behind the fight and, on some maps, in front.
-@export_enum("stream", "sky", "factory", "storm", "belt", "sea", "garden", "lawn", "desert", "reef") var kind := "sky"
+@export_enum("stream", "sky", "factory", "storm", "belt", "sea", "garden", "lawn", "desert", "reef", "office") var kind := "sky"
 ## Stream and sea: how high the water stands. Fighters sink behind it.
 @export var water := 615.0
 var _t := 0.0
@@ -35,7 +35,7 @@ func _process(dt: float) -> void:
 	_t += dt
 	var cam := get_viewport().get_camera_2d()
 	# Far things follow the view, so they seem to move less.
-	if cam != null: _back.position = cam.position * {"belt": 0.8, "sky": 0.6, "storm": 0.6, "factory": 0.35, "garden": 0.5, "lawn": 0.0, "desert": 0.55, "reef": 0.35}.get(kind, 0.25)
+	if cam != null: _back.position = cam.position * {"belt": 0.8, "sky": 0.6, "storm": 0.6, "factory": 0.35, "garden": 0.5, "lawn": 0.0, "desert": 0.55, "reef": 0.35, "office": 0.0}.get(kind, 0.25)
 	_back.queue_redraw()
 	_front.queue_redraw()
 
@@ -59,6 +59,7 @@ func _draw_back() -> void:
 		"lawn": _lawn()
 		"desert": _desert()
 		"reef": _reef()
+		"office": _office()
 		"sky":
 			for i in 14: _puff(Vector2(_along(i, 14.0 + 10.0 * _r(i + 50)), lerpf(-900.0, 900.0, _r(i + 20))), lerpf(70.0, 170.0, _r(i + 30)), Color("8f8fc6").lerp(Color("b9b2e0"), _r(i + 60)))
 		"storm":
@@ -113,6 +114,49 @@ func _desert() -> void:
 			_back.draw_colored_polygon(PackedVector2Array([at, at + Vector2(wide * 0.5, 210), at + Vector2(wide, 420), at + Vector2(wide * 0.2, 420), at + Vector2(-30, 200)]), c.darkened(0.25))
 	# Sand on the wind.
 	for i in 60: _back.draw_rect(Rect2(_along(i, 260.0 + 200.0 * _r(i + 11)), lerpf(-900.0, 900.0, _r(i + 21)), 26, 4), Color(1.0, 0.85, 0.65, 0.35))
+
+## One long window on the city at night, with the wall round it. The city is far off, so it follows the view.
+func _office() -> void:
+	var cam := get_viewport().get_camera_2d()
+	var far := cam.position.x if cam != null else 0.0
+	var pane := Rect2(-1330, -560, 2660, 700)
+	_back.draw_polygon(PackedVector2Array([pane.position, Vector2(pane.end.x, pane.position.y), pane.end, Vector2(pane.position.x, pane.end.y)]),
+		PackedColorArray([Color("1a1450"), Color("1a1450"), Color("a04a90"), Color("a04a90")]))
+	_back.draw_circle(Vector2(620.0 + far * 0.7, -360), 80.0, Color("f0d8f0"))
+	for row in 3:
+		var c := [Color("5a3a86"), Color("3c2a6c"), Color("231a4c")][row] as Color
+		var x := -2000.0
+		var n := row * 50
+		while x < 2000.0:
+			var w := 110.0 + 130.0 * _r(n)
+			var top := lerpf(-430.0, -120.0, _r(n + 9)) + row * 70.0
+			var at := x + far * (0.6 - row * 0.15)
+			if at < pane.end.x and at + w > pane.position.x:
+				_back.draw_rect(Rect2(at, top, w, pane.end.y - top), c)
+				if n % 4 == 0: _back.draw_rect(Rect2(at + w * 0.5 - 3, top - 70, 6, 70), c)
+				for i in int(w / 28.0) - 1:
+					for k in int((pane.end.y - top) / 34.0):
+						var on := _r(n * 31 + i * 7 + k * 13)
+						if on > 0.52: _back.draw_rect(Rect2(at + 16 + i * 28.0, top + 16 + k * 34.0, 13, 17), [Color("ffd98a"), Color("7df9ff"), Color("ff9ad8")][int(on * 40.0) % 3].lerp(c, 0.55 - row * 0.15))
+			x += w + 14.0
+			n += 1
+	var wall := Color("35295f")
+	for r in [Rect2(-WIDE, -1900, WIDE * 2.0, 1340), Rect2(-WIDE, 140, WIDE * 2.0, 1700), Rect2(-WIDE, -570, WIDE - 1330, 720), Rect2(1330, -570, WIDE - 1330, 720)]: _back.draw_rect(r, wall)
+	for i in 7: _back.draw_rect(Rect2(-1330 + i * 443.3 - 9, -560, 18, 700), Color("6a5a9e"))
+	_back.draw_rect(Rect2(-1350, -578, 2700, 24), Color("6a5a9e"))
+	_back.draw_rect(Rect2(-1370, 134, 2740, 28), Color("8a7ac0"))
+	# A skirting board, pinned-up notes, and a clock that keeps real time.
+	_back.draw_rect(Rect2(-WIDE, 462, WIDE * 2.0, 38), Color("54458a"))
+	for i in 16:
+		var at := Vector2(-1290.0 + i * 168.0 + 50.0 * _r(i), 205.0 + 70.0 * _r(i + 4))
+		_back.draw_rect(Rect2(at, Vector2(46, 56) if i % 3 else Vector2(90, 60)), [Color("ffd98a"), Color("9adcf0"), Color("f0a8d0"), Color("c8c0f0")][i % 4].darkened(0.25))
+		for k in 3: _back.draw_rect(Rect2(at + Vector2(7, 12 + k * 13), Vector2(30, 4)), Color("4a3a72"))
+	var now := Time.get_time_dict_from_system()
+	var mid := Vector2(0, -635)
+	_back.draw_circle(mid, 50.0, Color("8a7ac0"))
+	_back.draw_circle(mid, 42.0, Color("f4ecff"))
+	_back.draw_line(mid, mid + Vector2.from_angle(TAU * (now.hour % 12 + now.minute / 60.0) / 12.0 - PI * 0.5) * 22.0, Color("2b2444"), 7.0)
+	_back.draw_line(mid, mid + Vector2.from_angle(TAU * now.minute / 60.0 - PI * 0.5) * 34.0, Color("2b2444"), 4.0)
 
 ## The colour of the water at a height in the world: sunlit at the top, next to nothing far down.
 func _water(y: float) -> Color:

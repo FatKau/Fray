@@ -159,6 +159,9 @@ func go() -> void:
 	await tap(Vector2.UP)
 	for i in 4: await process_frame
 	ok(m.lobby is Hub and m.lobby.humans().size() == 1, "the lift goes back up")
+	m.open_lair()
+	await process_frame
+	ok(m.lobby._lovers.both(), "the couple are back on the next visit")
 	for p in Content.my_levels(): if not p in before: DirAccess.remove_absolute(p)
 	DirAccess.remove_absolute(LevelEditor.KEEP + "zz_test_level.tscn")
 	Content.forget_arenas()
@@ -210,6 +213,35 @@ func couple(lair: Lair, f: SimFighter) -> void:
 	await shot("found")
 	for i in 150: l._process(1.0 / 30.0)
 	ok(l.doing == Lovers.STROLL and l.words == "", "and they wander off")
+	l.position.x = 300.0
+	l.stroll()
+	f.pos.x = 100.0
+	var shoot := func(i: int) -> void:
+		var s := SimShot.new()
+		s.pos = l.body(i).get_center() - Vector2(110, 0)
+		s.vel = Vector2(1900, 0)
+		s.life = 60
+		s.damage = 60.0
+		s.radius = 8.0
+		s.hit = [101 - i]
+		lair.view.sim.shots.append(s)
+	shoot.call(1)
+	for i in 10: await physics_frame
+	ok(l.both() and l.hp[1] < 50.0, "one shot hurts her, %s" % [l.hp])
+	shoot.call(1)
+	for i in 10: await physics_frame
+	ok(not l.alive(1) and l.alive(0) and not l._her.visible and l._him.visible and l.doing == Lovers.STROLL, "two kill her, and he runs")
+	await shot("alone")
+	for i in 300: l._process(1.0 / 30.0)
+	ok(l.doing == Lovers.STROLL and l.words == "", "alone, he neither kisses nor speaks")
+	shoot.call(0)
+	for i in 10: await physics_frame
+	shoot.call(0)
+	for i in 10: await physics_frame
+	ok(not l.alive(0) and not l._him.visible, "and he can go the same way")
+	lair._build()
+	await process_frame
+	ok(not lair._lovers.alive(0), "someone joining does not bring them back")
 
 func rules() -> void:
 	var idle := SimInput.make(Vector2.ZERO, Vector2.RIGHT, 0)

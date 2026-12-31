@@ -61,6 +61,8 @@ func _build() -> void:
 	view.setup(Content.match_config(players, {"sandbox": true, "opening_pick": false, "powerups": "off", "jumps": opts.jumps, "tweaks": Tweaks.values(),
 		"healers": range(players.size()), "arenas": [room()]}), sources, colours)
 	home.add_child(view)
+	view.stepped.connect(func(_e): _hit_lovers())
+	_lovers.fx = view._fx
 	view._arena.visible = false
 	_art = LairArt.new()
 	_art.add_child(_lovers)
@@ -70,6 +72,33 @@ func _build() -> void:
 		if was.has(sources[i]): view.sim.fighters[i].pos = was[sources[i]]
 		elif at_desk: view.sim.fighters[i].pos = Vector2(LairArt.DESK.x - 60 + i * 40, 298.0 - view.sim.fighters[i].half.y)
 	view._cam.position = view.sim.fighters[0].pos + Vector2(0, -150)
+
+## Shots and blasts reach the two who are down here, as they do everyone in the garden.
+func _hit_lovers() -> void:
+	var sim := view.sim
+	var blasts := sim.events.filter(func(e): return e.type == "explode")
+	for s in sim.shots:
+		for i in 2:
+			if s.dead or not _lovers.alive(i) or 100 + i in s.hit: continue
+			var box: Rect2 = _lovers.body(i).grow(s.radius)
+			if not Hub._crosses(s.pos - s.vel * Sim.DT, s.pos, box) and not box.has_point(s.pos): continue
+			var dir: Vector2 = s.vel.normalized()
+			s.hit.append(100 + i)
+			_lovers.hurt(i, s.damage, dir)
+			view._fx.play({"type": "hit", "pos": s.pos, "dir": dir, "damage": s.damage}, Style.PINK)
+			if s.explode > 0.0:
+				var seen := sim.events.size()
+				sim._explode(s, -1)
+				for e in sim.events.slice(seen):
+					view._on_event(e)
+					if e.type == "explode": blasts.append(e)
+			if s.pierce > 0: s.pierce -= 1
+			else: s.dead = true
+	for e in blasts:
+		for i in 2:
+			var box: Rect2 = _lovers.body(i)
+			var d: float = e.pos.distance_to(e.pos.clamp(box.position, box.end))
+			if _lovers.alive(i) and d < e.radius: _lovers.hurt(i, Tuning.BASE.damage * lerpf(0.7, 0.3, d / e.radius), (box.get_center() - e.pos).normalized())
 
 func close_options() -> bool:
 	if _keys != null: return true

@@ -17,6 +17,7 @@ var cuts: Array = []           # per block: 0, or the tick its ropes gave way
 var worn: Array = []           # per block: damage its ropes have taken
 var guns: Array = []           # per cannon: where it points
 var balls: Array = []          # cannonballs in the air: [place, velocity]
+var gifts: Array = []          # per gift on the map: ticks until it is there again, 0 while it is
 var bubbles: Array = []        # air bubbles: [spot, ticks left, ticks since it came up]. Below zero it is waiting to come up
 var shark := {}                # pos, vel, way it patrols, prey (fighter or -1), turn and bite (ticks left), heard. Empty where there is none
 var _curves: Array = []        # curved ground as columns, for bots
@@ -129,6 +130,7 @@ func _recompute(f: SimFighter) -> void:
 	s.jumps = float(config.jumps)
 	var sources: Array = [config.classes[f.class_id]]
 	for c in f.cards: sources.append(config.patches[c])
+	if f.borrowed != "": sources.append(config.patches[f.borrowed])
 	for src in sources:
 		for k in src.get("add", {}):
 			s[k] = (1.0 + s[k]) * (1.0 + src.add[k]) - 1.0 if k in Tuning.COMPOUNDING else s[k] + src.add[k]
@@ -193,7 +195,10 @@ func _set_phase(p: Phase) -> void:
 func _step_world(frames: Array) -> void:
 	_step_fades()
 	_step_ground()
+	# Loose blocks need to know where the ground is now, not where it was.
+	if not crates.is_empty() and arena().blocks.any(func(b): return b.has("move")): _index()
 	_step_bubbles()
+	crates = crates.filter(func(c): return not c.broken)
 	for c in crates: _step_crate(c)
 	for c in crates:
 		if c.gone == 0 and c.pos.y >= arena().bounds.end.y + 300.0 and arena().get("restock", 0.0) > 0.0:
@@ -280,6 +285,7 @@ func _facing(spots: Array) -> Array:
 	return best if fair.is_empty() else fair[randi_to(fair.size())]
 
 func _spawn(f: SimFighter, at: Vector2) -> void:
+	f.borrowed = ""
 	_recompute(f)
 	f.pos = at - Vector2(0, f.half.y)
 	f.vel = Vector2.ZERO
@@ -641,13 +647,16 @@ func _collide(f: SimFighter) -> void:
 	f.grounded = false
 	for b in blocks:
 		if not b.rect.intersects(f.rect().grow_individual(-0.1, 0, -0.1, 0)): continue
-		if b.one_way and (f.vel.y < 0.0 or f.drop_t > 0 or old_bottom > b.rect.position.y + 0.5): continue
+		if b.one_way and (f.vel.y < 0.0 or f.drop_t > 0 or old_bottom > b.rect.position.y + 0.5 + b.get("rise", 0.0)): continue
 		if f.vel.y >= 0.0 and (b.one_way or f.pos.y < b.rect.get_center().y):
 			f.pos.y = b.rect.position.y - f.half.y
 			f.carry = b.get("belt", 0.0)
 			f.grounded = true
 		else:
-			f.pos.y = b.rect.end.y + f.half.y
+			var under: float = b.rect.end.y + f.half.y
+			# A loose block on your head never presses you into the floor: it pushes you out sideways instead.
+			if b.has("crate") and _fixed.any(func(w): return not w.one_way and w.rect.intersects(Rect2(Vector2(f.pos.x, under) - f.half, f.half * 2.0).grow(-0.1))): continue
+			f.pos.y = under
 		f.vel.y = 0.0
 	_collide_rounds(f, Vector2(old_x, old_bottom), was_grounded)
 	if hill < INF:
@@ -1112,6 +1121,7 @@ func _shot_wall(s: SimShot, d: Vector2) -> bool:
 	s.pos += d
 	for b in _blocks:
 		if b.one_way or not b.rect.grow(s.radius * 0.6).has_point(s.pos): continue
+		if b.has("crate") and b.crate.broken: continue
 		if s.drill > 0.0:
 			# Wall wears it down evenly, whichever way it is going: it leaves slower than it went in, and stops for
 			# good inside once the last of its drilling is spent.
@@ -1120,7 +1130,7 @@ func _shot_wall(s: SimShot, d: Vector2) -> bool:
 			s.vel *= sqrt(maxf(0.0, 1.0 - bored / s.drill))
 			s.drill -= bored
 			if s.drill > 0.0: return false
-		if b.has("crate"): _strike(b.crate, s.damage, s.vel.normalized())
+		if b.has("crate"): _strike(b.crate, s.damage, s.vel.normalized(), s.owner)
 		if b.has("mover"): _wear(b.mover, s.damage)
 		if s.bounce > 0: s.pos -= d
 		_shot_stop(s, -d.normalized(), Vector2(-s.vel.x, s.vel.y) if d.x != 0.0 else Vector2(s.vel.x, -s.vel.y))
@@ -1208,7 +1218,7 @@ func _blast(at: Vector2, radius: float, damage: float, by: int, skip: int, burn:
 	for c in crates:
 		var near: float = at.distance_to(at.clamp(c.rect().position, c.rect().end))
 		if c.hung and c.gone == 0 and at.distance_to(c.pos + c.peg) < radius + SimCrate.PEG.x * 0.5: _unhang(c)
-		if near < radius: _strike(c, damage * 1.5, (c.pos - at).normalized())
+		if near < radius: _strike(c, damage * 1.5, (c.pos - at).normalized(), by)
 	for b in _blocks:
 		if b.has("mover") and at.distance_to(at.clamp(b.rect.position, b.rect.end)) < radius: _wear(b.mover, damage * 1.5)
 	var caught: Array = rivals(fighters[by].team)
@@ -1343,6 +1353,7 @@ func _step_ground() -> void:
 	balls = balls.filter(func(b): return b[0].y < a.bounds.end.y + 300.0)
 	ground_t += 1
 	var carried := {}
+	var moved := []      # what goes along with loose blocks on it: [where it was, how far it went]
 	var curved: Array = a.get("rounds", [])
 	for n in curved.size():
 		if not curved[n].has("bob"): continue
@@ -1361,6 +1372,7 @@ func _step_ground() -> void:
 		# Gone round to the far side: nobody goes with it.
 		if by.length() > 500.0: continue
 		var closes: bool = b.move.kind == "close"
+		if not closes: moved.append([was, by])
 		for f in fighters:
 			if not f.alive: continue
 			if f.back_t > 0:
@@ -1374,6 +1386,7 @@ func _step_ground() -> void:
 			elif not now.intersects(r.grow(-1.0 if closes else -0.01)): pass
 			elif cuts[i] > 0: _hazard(f, Tuning.DROP_HIT)
 			elif closes: _snag(f, now, i)
+			elif b.one_way: pass      # jumped up through
 			else: _push_out(f, now)
 		if b.get("spikes", 0.0) > 0.0:
 			var teeth := Rect2(now.position.x + 10.0, now.end.y, now.size.x - 20.0, b.spikes)
@@ -1397,6 +1410,7 @@ func _step_ground() -> void:
 				f.hurt_t = 30
 				f.jump_cut = false
 				f.grounded = false
+	_ride(moved, carried)
 	for p in a.get("pendulums", []):
 		var ball := Ground.ball_at(p, ground_t)
 		var way := signf(ball.x - Ground.ball_at(p, ground_t - 1).x)
@@ -1411,6 +1425,26 @@ func _step_ground() -> void:
 			# The gaps between the blades forgive a brush with the very tips.
 			if f.alive and w.pos.distance_to(w.pos.clamp(r.position, r.end)) < w.radius * 0.95:
 				_hazard(f, Tuning.RAZOR_HIT, (f.pos - w.pos).normalized() * Tuning.RAZOR_KNOCK)
+
+## Loose blocks go along with what they stand on, and so does whatever is on top of them.
+func _ride(moved: Array, carried: Dictionary) -> void:
+	if moved.is_empty() or crates.is_empty(): return
+	var stack := crates.filter(func(c): return not c.hung and c.gone == 0)
+	stack.sort_custom(func(p, q): return p.pos.y + p.half.y > q.pos.y + q.half.y if p.pos.y + p.half.y != q.pos.y + q.half.y else p.id < q.id)
+	for c in stack:
+		var was: Rect2 = c.rect()
+		for m in moved:
+			if absf(was.end.y + c.lift - m[0].position.y) > 1.5 or was.end.x <= m[0].position.x or was.position.x >= m[0].end.x: continue
+			c.pos += m[1]
+			moved.append([was, m[1], c])
+			break
+	for f in fighters:
+		if not f.alive or f.back_t > 0 or not f.grounded or carried.has(f.id): continue
+		for m in moved:
+			if m.size() < 3 or absf(f.pos.y + f.half.y - m[0].position.y) > 2.0 or f.pos.x + f.half.x <= m[0].position.x or f.pos.x - f.half.x >= m[0].end.x: continue
+			f.pos += m[1]
+			carried[f.id] = true
+			break
 
 # --- Under the sea -----------------------------------------------------------
 
@@ -1562,11 +1596,17 @@ func _wear(i: int, damage: float) -> void:
 	cuts[i] = maxi(1, ground_t)
 	_ev("crate_drop", Ground.block_at(arena().blocks[i], ground_t).get_center())
 
-func cannon_at(n: int) -> Vector2:
-	var c: Dictionary = arena().cannons[n]
-	if c.slope >= 0: return c.pos + _rounds[c.slope].pos - arena().rounds[c.slope].pos
+func cannon_at(n: int, t := -1.0) -> Vector2:
+	return _aboard(arena().cannons[n], t)
+
+func gift_at(n: int, t := -1.0) -> Vector2: return _aboard(arena().gifts[n], t) - Vector2(0, 46)
+
+## Where something fixed to a moving part of the map is, now or at another moment: the view asks for those in between.
+func _aboard(c: Dictionary, t: float) -> Vector2:
+	if t < 0.0: t = ground_t
+	if c.slope >= 0: return c.pos + Ground.round_at(arena().rounds[c.slope], t).pos - arena().rounds[c.slope].pos
 	if c.on < 0: return c.pos
-	return c.pos + Ground.block_at(arena().blocks[c.on], ground_t).position - arena().blocks[c.on].rect.position
+	return c.pos + Ground.block_at(arena().blocks[c.on], t).position - arena().blocks[c.on].rect.position
 
 ## Ticks until it fires next.
 func cannon_wait(n: int) -> int:
@@ -1594,13 +1634,14 @@ func _step_ball(b: Array) -> void:
 	for k in steps:
 		b[0] += b[1] * DT / steps
 		var at: Vector2 = b[0]
-		if not _fixed.any(func(o): return not o.one_way and o.rect.grow(12.0).has_point(at)) \
+		if not _blocks.any(func(o): return not o.one_way and o.rect.grow(12.0).has_point(at)) \
 				and not fighters.any(func(f): return f.alive and f.rect().grow(24.0).has_point(at)): continue
 		_ev("explode", at, {"radius": Tuning.CANNON_BLAST})
 		for f in fighters:
 			var r := f.rect()
 			var d := at.distance_to(at.clamp(r.position, r.end))
 			if f.alive and d < Tuning.CANNON_BLAST: _hazard(f, Tuning.CANNON_HIT * lerpf(1.0, 0.5, d / Tuning.CANNON_BLAST), (f.pos - at).normalized() * 700.0)
+		for c in crates: if c.gone == 0 and at.distance_to(at.clamp(c.rect().position, c.rect().end)) < Tuning.CANNON_BLAST: _strike(c, Tuning.CANNON_HIT, (c.pos - at).normalized())
 		b[0].y = INF      # spent
 		return
 
@@ -1616,6 +1657,7 @@ func _load_crates() -> void:
 	worn = fades.map(func(_n): return 0.0)
 	guns = arena().get("cannons", []).map(func(_n): return Vector2(0.7, -0.7))
 	balls = []
+	gifts = [] if config.powerups == "off" else arena().get("gifts", []).map(func(_n): return 0)
 	_load_bubbles()
 	_load_shark()
 	for d in arena().get("crates", []):
@@ -1625,6 +1667,9 @@ func _load_crates() -> void:
 		c.half = d.rect.size * 0.5
 		c.pos = d.rect.position + c.half
 		c.hung = d.hung
+		c.stuff = d.get("stuff", "")
+		c.kind = d.get("kind", "")
+		c.hp = d.get("hp", 0.0)
 		c.home = c.pos
 		c.home_half = c.half
 		c.home_hung = c.hung
@@ -1655,7 +1700,8 @@ func _index() -> void:
 		# A platform that was shot down still holds whoever rides it, but nothing else touches it.
 		var r := Ground.block_at(fixed[i], ground_t, cuts[i])
 		if r.position.y < arena().bounds.end.y + 300.0:
-			_fixed.append({"rect": r, "one_way": fixed[i].one_way or cuts[i] > 0, "mover": i, "closes": fixed[i].move.kind == "close", "hull": fixed[i].get("hull", false)})
+			_fixed.append({"rect": r, "one_way": fixed[i].one_way or cuts[i] > 0, "mover": i, "closes": fixed[i].move.kind == "close", "hull": fixed[i].get("hull", false),
+				"rise": maxf(0.0, Ground.block_at(fixed[i], ground_t - 1, cuts[i]).position.y - r.position.y)})
 	_curves = []
 	_rounds = arena().get("rounds", []).map(func(o): return Ground.round_at(o, ground_t))
 	for o in _rounds: _curves.append_array(Ground.columns(o))
@@ -1693,13 +1739,25 @@ func _unhang(c: SimCrate) -> void:
 	_ev("crate_drop", c.pos)
 
 ## A shot or blast shoves a loose block. A hung one only minds its small block.
-func _strike(c: SimCrate, damage: float, dir: Vector2) -> void:
+func _strike(c: SimCrate, damage: float, dir: Vector2, by := -1) -> void:
+	if c.hp > 0.0:
+		c.hp -= damage
+		if c.hp <= 0.0:
+			_smash(c)
+			return
 	if c.hung: return
+	if c.stuff == "powder": Powder.light(self, c, damage, by)
 	c.vel += dir * damage * Tuning.CRATE_PUSH / c.mass()
 	if c.tall() and c.tip == 0:
 		c.lean += damage
 		if dir.x != 0.0: c.tip_dir = signf(dir.x)
 		if c.lean >= Tuning.TOPPLE_DAMAGE: _topple(c, signf(dir.x), Tuning.TOPPLE_SHOT * damage / Tuning.BASE.damage)
+
+## Furniture that has had enough goes to pieces, for the rest of the fight.
+func _smash(c: SimCrate) -> void:
+	if c.broken: return
+	c.broken = true
+	_ev("smash", c.pos, {"kind": c.kind, "half": c.half})
 
 func _topple(c: SimCrate, dir: float, push: float) -> void:
 	c.tip = 1
@@ -1720,6 +1778,7 @@ func _step_crate(c: SimCrate) -> void:
 		_restock(c)
 		return
 	if c.hung: return
+	if c.fuse > 0 and Powder.burn(self, c): return
 	if c.tip > 0:
 		_step_topple(c)
 		return
@@ -1728,7 +1787,7 @@ func _step_crate(c: SimCrate) -> void:
 		if o != c and o.tip == 0 and o.gone == 0: others.append({"rect": o.rect(), "one_way": false, "crate": o})
 	_work_free(c, others)
 	c.vel.y = minf(c.vel.y + Tuning.GRAVITY * _pull() * DT, Tuning.MAX_FALL)
-	c.vel.x = move_toward(c.vel.x, 0.0, (Tuning.CRATE_FRICTION if c.grounded else 60.0) * DT)
+	c.vel.x = move_toward(c.vel.x, 0.0, ((Tuning.CHAIR_FRICTION if c.kind == "chair" else Tuning.CRATE_FRICTION) if c.grounded else 60.0) * DT)
 	if absf(c.vel.x) > 50.0: c.stuck = 0.0
 	var moving := c.vel    # before walls and floors stop it
 	var dx := (c.vel.x + c.carry) * DT
@@ -1749,7 +1808,7 @@ func _step_crate(c: SimCrate) -> void:
 	for b in others:
 		if not b.rect.intersects(c.rect().grow_individual(-0.5, 0, -0.5, 0)): continue
 		if c.vel.y >= 0.0:
-			if bottom > b.rect.position.y + (0.5 if b.one_way else 2.0): continue
+			if bottom > b.rect.position.y + (0.5 if b.one_way else 2.0) + b.get("rise", 0.0): continue
 			c.pos.y = b.rect.position.y - c.half.y
 			c.grounded = true
 			c.carry = b.get("belt", 0.0)
@@ -1757,6 +1816,7 @@ func _step_crate(c: SimCrate) -> void:
 		else: continue
 		c.vel.y = 0.0
 	if c.grounded and fall > 500.0: _ev("crate_land", c.pos + Vector2(0, c.half.y))
+	if c.grounded and c.kind == "lamp" and fall > Tuning.BREAK_FALL: _smash(c)
 	_slip(c, others)
 	# A moving block hurts whoever it runs into, harder the faster it goes. Then they are pushed clear.
 	for f in fighters:
@@ -1765,7 +1825,7 @@ func _step_crate(c: SimCrate) -> void:
 		var speed := 0.0
 		if moving.y > 0.0 and into.y > 0.0: speed = moving.y
 		if signf(moving.x) == signf(into.x): speed = maxf(speed, absf(moving.x))
-		if speed > Tuning.CRATE_HURT_SPEED: _hurt(f, minf(Tuning.CRATE_HURT_MAX, speed * Tuning.CRATE_HURT), -1, "crush")
+		if speed > Tuning.CRATE_HURT_SPEED: _hurt(f, minf(Tuning.CRATE_HURT_MAX, speed * Tuning.CRATE_HURT) * c.heft(), -1, "crush")
 		_push_clear(f, c)
 
 ## Moves a fighter out of a block: to the nearer side, the other side or on top, wherever there is room.
@@ -1981,6 +2041,7 @@ func _step_pickups() -> void:
 				p.kind = Tuning.PICKUP_KINDS[randi_to(Tuning.PICKUP_KINDS.size())]
 				pickups.append(p)
 				_ev("pickup_spawn", p.pos, {"kind": p.kind})
+	_step_gifts()
 	for p in pickups:
 		p.life -= 1
 		if arena().get("loose_items", false): _drop_item(p)
@@ -1997,6 +2058,30 @@ func _step_pickups() -> void:
 			_ev("pickup", p.pos, {"id": f.id, "kind": p.kind})
 	pickups = pickups.filter(func(p): return p.life > 0)
 
+## A patch lying on the map. Whoever takes it has it until the round is over, and it comes back after a while.
+func _step_gifts() -> void:
+	for n in gifts.size():
+		var g: Dictionary = arena().gifts[n]
+		var at := gift_at(n)
+		if gifts[n] > 0:
+			gifts[n] -= 1
+			if gifts[n] == 0: _ev("pickup_spawn", at, {"kind": "gift"})
+			continue
+		for f in fighters:
+			if not f.alive or not f.rect().grow(22.0).has_point(at): continue
+			gifts[n] = _ticks(g.every)
+			if g.patch == f.borrowed or f.cards.count(g.patch) >= int(config.patches[g.patch].get("max", 3)):
+				# They can have no more of it: harder shots for a while instead.
+				f.buffs.damage = Tuning.BUFF_TIME
+				_ev("pickup", at, {"id": f.id, "kind": "damage"})
+			else:
+				f.borrowed = g.patch
+				var most: float = f.stats.max_hp
+				_recompute(f)
+				f.hp = minf(f.hp + maxf(0.0, f.stats.max_hp - most), f.stats.max_hp)
+				_ev("pickup", at, {"id": f.id, "kind": "gift", "title": g.title})
+			break
+
 ## Falls until something holds it up, then goes where that goes.
 func _drop_item(p: SimPickup) -> void:
 	const LOW := 30.0      # its middle above the ground
@@ -2004,7 +2089,7 @@ func _drop_item(p: SimPickup) -> void:
 	p.pos.y += p.fall * DT
 	for b in _fixed:
 		var r: Rect2 = b.rect
-		if p.pos.x < r.position.x or p.pos.x > r.end.x or p.pos.y + LOW < r.position.y or p.pos.y > r.position.y + 20.0: continue
+		if p.pos.x < r.position.x or p.pos.x > r.end.x or p.pos.y + LOW < r.position.y - (6.0 if b.has("mover") else 0.0) or p.pos.y > r.position.y + 20.0: continue
 		p.pos.y = r.position.y - LOW
 		p.fall = 0.0
 		p.pos.x += (arena().blocks[b.mover].move.get("speed", 0.0) if b.has("mover") else b.get("belt", 0.0)) * DT

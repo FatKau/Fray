@@ -4,6 +4,7 @@ var id := 0
 var team := 0
 var class_id := ""
 var cards: Array = []
+var borrowed := ""             # a patch picked up on the map: it works like a card, but only until the end of the round
 var stats: Dictionary = {}
 var wins := 0
 var halves := 0               # fights won towards the next round

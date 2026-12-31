@@ -34,19 +34,19 @@ look = "sand"
 position = Vector2(0, -1050)
 script = ExtResource("4_j6jml")
 radius = 480.0
-turns = -0.12
+turns = -0.6
 
 [node name="Razor5" type="Node2D" parent="." unique_id=1324878512]
 position = Vector2(-980, -370)
 script = ExtResource("4_j6jml")
 radius = 250.0
-turns = -0.3
+turns = -1.5
 
 [node name="Razor6" type="Node2D" parent="." unique_id=1071704838]
 position = Vector2(800, -430)
 script = ExtResource("4_j6jml")
 radius = 200.0
-turns = -0.4
+turns = -2.0
 
 [node name="Spawn7" type="Node2D" parent="." unique_id=1467494444]
 position = Vector2(-1120, 300)

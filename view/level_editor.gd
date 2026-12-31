@@ -359,7 +359,7 @@ func piece_at(at: Vector2) -> Node2D:
 	return best
 
 func _edges_at(at: Vector2) -> Vector2i:
-	if picked == null or not "size" in picked: return Vector2i.ZERO
+	if picked == null or not "size" in picked or picked is ArenaItem: return Vector2i.ZERO
 	var r := _box(picked)
 	var near := PAD / _cam.zoom.x
 	if not r.grow(near).has_point(at): return Vector2i.ZERO
@@ -473,6 +473,11 @@ static func mark(on: CanvasItem, n: Node2D, line := 5.0) -> void:
 			var peg := r.get_center() - Vector2(0, SimCrate.peg_height(r.size))
 			for x in [r.position.x + 8.0, r.end.x - 8.0]: on.draw_line(Vector2(x, r.position.y), peg, Color(Style.GOLD, 0.5), 3.0)
 			on.draw_rect(Rect2(peg - SimCrate.PEG * 0.5, SimCrate.PEG), Style.PINK)
+		if n is ArenaItem:
+			on.draw_set_transform(r.get_center())
+			ItemArt.draw(on, n.kind, r.size * 0.5, 0.0, n.hung)
+			on.draw_set_transform(Vector2.ZERO)
+			return
 		on.draw_rect(r, Style.ROCK)
 		on.draw_rect(r.grow(-line * 0.5), Style.GOLD, false, line)
 		on.draw_line(r.position, r.end, Color(Style.GOLD, 0.5), 3.0)
@@ -634,6 +639,7 @@ func _set_prop(prop: String, axis: int, x: float) -> void:
 ## What can be changed about the picked piece: [text, property, axis or -1, least, most, step].
 func prop_rows() -> Array:
 	var rows := [["Across", "position", 0, -4000, 4000, 10], ["Down", "position", 1, -4000, 4000, 10]]
+	if picked is ArenaItem: return rows      # furniture comes in one size
 	if "size" in picked: rows.append(["Width", "size", 0, 20, 4000, 10])
 	if "size" in picked and not (picked is ArenaBlock and picked.one_way): rows.append(["Height", "size", 1, 20, 2000, 10])
 	if picked is ArenaBlock:
