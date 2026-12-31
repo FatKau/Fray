@@ -8,29 +8,14 @@ const STEEL := Color("1b1140")
 const DEEP := Color("0c0620")
 const PANEL := Color("281a58")
 var _t := 0.0
-var _pen: CanvasItem = self    # what _r draws on
-var _rack := Node2D.new()      # the far racks, see-through while someone looks behind them
-var lovers := Lovers.new()
-
-func _ready() -> void:
-	lovers.position = Vector2(894, 300)
-	add_child(lovers)
-	_rack.draw.connect(func():
-		_pen = _rack
-		_racks(760.0, 3)
-		_pen = self)
-	add_child(_rack)
-	add_child(lovers.bubble)
 var busy := 0.0                # 0 to 1 while somebody stands at the computer
 var level: Dictionary = {}     # the map in the hologram
 
 func _process(dt: float) -> void:
 	_t += dt
-	_rack.modulate.a = move_toward(_rack.modulate.a, 0.14 if lovers.found else 1.0, dt * 3.5)
-	_rack.queue_redraw()
 	queue_redraw()
 
-func _r(x: float, y: float, w: float, h: float, c: Color) -> void: _pen.draw_rect(Rect2(x, y, w, h), c)
+func _r(x: float, y: float, w: float, h: float, c: Color) -> void: draw_rect(Rect2(x, y, w, h), c)
 
 func _draw() -> void:
 	# Solid rock all round, so nothing of the sky shows.
@@ -48,6 +33,7 @@ func _draw() -> void:
 			for c in [Vector2(12, 12), Vector2(92, 12), Vector2(12, 172), Vector2(92, 172)]: _r(x + c.x, y + c.y, 6, 6, Color(Style.MARBLE, 0.12))
 	_tubes()
 	_racks(-610.0, 4)
+	_racks(760.0, 3)
 	_reactor(Vector2(-150, 300))
 	_computer()
 	_lift()

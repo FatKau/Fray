@@ -7,6 +7,7 @@ var home: Node
 var view: MatchView
 var at_desk := false           # back from the editor: start beside the computer
 var _art: LairArt
+var _lovers := Lovers.new()
 var _menu: PadMenu
 var _keys: PadKeys
 var _who: LocalInput           # whose hands are on the computer
@@ -29,7 +30,9 @@ func _ready() -> void:
 	add_child(_fade)
 	view._fx.play({"type": "lift", "pos": LairArt.LIFT})
 
-func _exit_tree() -> void: if view != null: view.queue_free()
+func _exit_tree() -> void:
+	if view != null: view.queue_free()
+	if is_instance_valid(_lovers) and _lovers.get_parent() == null: _lovers.free()
 
 func _seats() -> Array: return range(4).filter(func(i): return slots[i] != null)
 
@@ -43,6 +46,7 @@ func _build() -> void:
 	var was := {}
 	if view != null:
 		for i in view.sources.size(): was[view.sources[i]] = view.sim.fighters[i].pos
+		_art.remove_child(_lovers)
 		view.queue_free()
 	var players := []
 	var sources := []
@@ -59,6 +63,7 @@ func _build() -> void:
 	home.add_child(view)
 	view._arena.visible = false
 	_art = LairArt.new()
+	_art.add_child(_lovers)
 	view._world.add_child(_art)
 	view._world.move_child(_art, 0)
 	for i in sources.size():
@@ -125,7 +130,7 @@ func _process(dt: float) -> void:
 		if absf(f.pos.x - LairArt.DESK.x) < 230.0 and _who == null:
 			_who = view.sources[k]
 			_levels()
-	_art.lovers.found = _seats().size() > 0 and view.sim.fighters.any(func(f): return f.pos.x > 770.0)
+	_lovers.visitors = view.sim.fighters.map(func(f): return f.pos.x)
 	_art.busy = move_toward(_art.busy, 1.0 if near else 0.0, dt * 3.0)
 	queue_redraw()
 
