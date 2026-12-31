@@ -2,6 +2,7 @@ class_name Hub extends Lobby
 ## The sky garden: the lobby as a place. Walk to a venue and press down to use it.
 ## A match starts when everyone stands in the same gate. Shares its seats and options with the classic menu.
 signal lair
+signal hall
 signal classic                 # unused while the garden is the lobby; Main still listens
 const REACH := 115.0
 const POOL_AT := Vector2(-820, 480)      # middle of the Mirror Pool: outfits in its left half, classes in its right
@@ -10,6 +11,7 @@ const VENUES := [
 	{"id": "class", "x": POOL_AT.x + 165.0, "y": POOL_AT.y, "name": "Class", "colour": Style.CYAN, "reach": 164.0, "sign": 470.0},
 	{"id": "skin", "x": POOL_AT.x - 165.0, "y": POOL_AT.y, "name": "Outfit", "colour": Style.PINK, "reach": 164.0, "sign": 470.0},
 	{"id": "menu", "x": 240.0, "y": 480.0, "name": "Settings", "colour": Style.CYAN, "sign": 350.0},
+	{"id": "hall", "x": 1050.0, "y": 600.0, "name": "Hall of Records", "colour": Style.CYAN, "reach": 110.0, "sign": 440.0},
 	{"id": "ffa", "x": 1660.0, "y": 600.0, "name": "Free-for-All", "colour": Style.PINK, "reach": 230.0, "sign": 480.0},
 	{"id": "teams", "x": 2550.0, "y": 600.0, "name": "Team Temple", "colour": Style.PINK, "reach": 200.0, "sign": 410.0},
 	{"id": "lair", "x": 3400.0, "y": 480.0, "name": "?", "colour": Style.CYAN, "reach": 80.0, "sign": 150.0},
@@ -18,7 +20,7 @@ const VENUES := [
 var home: Node                 # where the garden's world is added
 var view: MatchView
 var _down := {}
-var from_lair := false         # everyone has just come up in the lift
+var back_from := ""            # the venue everyone has just come out of
 var _target := 0
 var _folk: Array[Folk] = []
 var _lost := 0                 # ticks the target has been off its platform
@@ -37,9 +39,10 @@ func _ready() -> void:
 		_cards.append(c)
 	_build_sheet()
 	for s in humans(): _close_gate(s)
-	if from_lair:
-		for k in _seats().size(): view.sim.fighters[k].pos = Vector2(3355 + k * 30, 478.0 - view.sim.fighters[k].half.y)
-		view._cam.position = Vector2(3400, 250)
+	for v in VENUES:
+		if v.id != back_from: continue
+		for k in _seats().size(): view.sim.fighters[k].pos = Vector2(v.x - 45 + k * 30, v.y - 2.0 - view.sim.fighters[k].half.y)
+		view._cam.position = Vector2(v.x, v.y - 230.0)
 
 func _exit_tree() -> void:
 	if view != null: view.queue_free()
@@ -278,6 +281,10 @@ func _use(id: String, s: Dictionary, seat: int) -> bool:
 		"lair":
 			set_process(false)
 			lair.emit()
+			return true
+		"hall":
+			set_process(false)
+			hall.emit()
 			return true
 		"menu":
 			s.in_opts = true
@@ -552,6 +559,9 @@ func _status(id: String, near := -1) -> String:
 			var next := Achievements.nearest(progress, 1, _class_of(s))
 			return "%d of %d outfits open%s" % [mine.filter(func(k): return Achievements.unlocked(k, progress)).size(), mine.size(), "" if next.is_empty() else ". Next: %s (%d/%d)" % [Achievements.skins()[next[0][0]].how, int(next[0][1]), int(next[0][2])]]
 		"range": return "Practice"
+		"hall":
+			var top := Records.ranking(records)
+			return "Best of all: %s, Elo %s" % [top[0], Records.shown(records[top[0]])] if not top.is_empty() and records[top[0]].matches > 0 else "Elo, graphs and statistics"
 		"lair": return "Something hums under the floor"
 	return "Your name and match settings"
 

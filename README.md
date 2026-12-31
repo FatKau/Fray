@@ -16,6 +16,8 @@ Triangle (Y on Xbox), T or M on the arrow keys taunts: a smug grin and a laugh, 
 
 On Windows, PS5 controllers get adaptive triggers: each gun has its own pull, set in `input/triggers.gd`. A small helper does it, `input/triggers/triggers.exe`, built from the `triggers.cs` beside it with `build.ps1`.
 
+The observatory between the hall and the Colosseum is the Hall of Records. Press down at its door to go in: the three best players stand on plinths, the great screen shows everyone's Elo, and the lectern under it opens pages of graphs and statistics for every named player. Its history starts with the first match played on this version; older profiles keep their totals.
+
 There is a hatch in the floor under the lobby's Firing Range. Press down on it to reach the lair, where the level computer builds, names and saves levels with a controller, mouse or keyboard. F2 opens the same editor from the garden or a paused match. Every piece has its picture in the list, and with a mouse the piece you choose follows the pointer until you click to put it down. New levels are kept in `user://levels`, apart from the game, and join the map setting and the random maps once they have four starts. Changes to the game's own maps are saved straight into `content/arenas`, and Restore original undoes that. Ghost pieces hold up loose blocks but let players and shots through. A hanging block falls when the small block above it is shot.
 
 When a round ends, tap block to give the level up to five stars, or ignore the card. The average shows under the map name, in the lobby's map setting and in the level editor's list, and is saved on this computer.
