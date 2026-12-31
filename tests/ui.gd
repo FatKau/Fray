@@ -107,6 +107,7 @@ func run() -> void:
 		shot.damage = 9999.0
 		shot.radius = 8.0
 		v.sim.fighters[1].block_t = 0
+		v.sim.fighters[1].safe_t = 0      # open maps begin with a moment when nobody can be shot
 		v.sim.shots.append(shot)
 		while v.sim.phase != Sim.Phase.MATCH_END: v.advance()
 		await create_timer(1.8).timeout
