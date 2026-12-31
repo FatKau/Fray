@@ -1,27 +1,19 @@
 class_name EdgeView extends Node2D
 ## The edge of the map: past this line there is nothing left to land on, and blocking throws you back.
-## A faint dashed line of light that wakes up around whoever comes near it, and tells them what to press once they are over.
+## A faint dashed line of light that wakes up around whoever comes near it.
 const NEAR := 420.0            # how close someone has to be for the line to light up
 const DASH := 24.0
 var sim: Sim
 var colours: Array = []
-var sources: Array = []
 var _t := 0.0
-var _says := Node2D.new()      # the prompts, on top of everything
 
 func _ready() -> void:
 	z_index = -1      # behind the blocks, in front of the city
-	_says.z_index = 12
-	_says.z_as_relative = false
-	_says.draw.connect(_prompts)
-	add_child(_says)
 
 func _process(dt: float) -> void:
 	_t += dt
 	visible = sim.arena_idx >= 0 and sim.phase in [Sim.Phase.COUNTDOWN, Sim.Phase.FIGHT]
-	if visible:
-		queue_redraw()
-		_says.queue_redraw()
+	if visible: queue_redraw()
 
 func _draw() -> void:
 	var b: Rect2 = sim.arena().bounds
@@ -30,19 +22,6 @@ func _draw() -> void:
 	_line(Vector2(b.position.x, b.position.y - 400.0), Vector2(b.position.x, floor_), Vector2.LEFT)
 	_line(Vector2(b.end.x, b.position.y - 400.0), Vector2(b.end.x, floor_), Vector2.RIGHT)
 	_line(Vector2(b.position.x, floor_), Vector2(b.end.x, floor_), Vector2.DOWN)
-
-func _prompts() -> void:
-	var b: Rect2 = sim.arena().bounds
-	for f in sim.fighters:
-		if not f.alive or f.back_t > 0 or not sim.off_edge(f): continue
-		var ready := f.block_cd <= 0
-		var dev: LocalInput = sources[f.id] if sources[f.id] is LocalInput else null
-		if dev == null: continue
-		var font := ThemeDB.fallback_font
-		var say := "%s!" % Prompts.btn("block", dev) if ready else "no shield"
-		var at: Vector2 = Vector2(clampf(f.pos.x, b.position.x + 30.0, b.end.x - 30.0) - 150.0, f.pos.y - f.half.y - 165.0)
-		_says.draw_string_outline(font, at, say, HORIZONTAL_ALIGNMENT_CENTER, 300, 40, 12, Style.INK)
-		_says.draw_string(font, at, say, HORIZONTAL_ALIGNMENT_CENTER, 300, 40, Style.CYAN if ready and int(_t * 12.0) % 2 == 0 else Style.LIGHT if ready else Color(Style.PINK, 0.8))
 
 func _line(from: Vector2, to: Vector2, out: Vector2) -> void:
 	var way := (to - from).normalized()
