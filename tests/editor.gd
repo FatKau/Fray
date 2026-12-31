@@ -45,6 +45,29 @@ func run() -> void:
 	ok(e.map.get_child_count() == count - 1, "delete removes it")
 	e.undo()
 	ok(e.map.get_child_count() == count, "undo brings it back")
+	for undoing in [false, true]:
+		e.add_piece("Solid")
+		e._press(e._box(e.picked).get_center())
+		ok(e._dragging, "a press starts a drag")
+		if undoing: e.undo()
+		else: e.delete_piece()
+		ok(e.picked == null and not e._dragging, "%s in the middle of a drag ends the drag" % ("undo" if undoing else "delete"))
+		e.undo()
+		if undoing: continue
+		e.undo()
+		e.undo()
+	ok(e.map.get_child_count() == count, "and undo still brings everything back")
+	e.add_piece("Solid")
+	e.pad._piece_menu()
+	var list := e.pad.menu
+	var drawn := [0]
+	list.rows[4].value = func():
+		drawn[0] += 1
+		return ""
+	list.at = 3
+	list.nav(0, 0, true, false)
+	ok(e.map.get_child_count() == count and e.picked == null, "delete from the controller's list removes it")
+	ok(drawn[0] == 0, "and the closed list no longer reads the deleted piece")
 	e.save()
 	ok(FileAccess.file_exists(file) and not e.dirty, "saves")
 	ok(Content.arena_data().any(func(d): return d.path == file and d.crates.any(func(c): return c.hung and c.rect.size.x == 300.0)), "the game sees the saved map")

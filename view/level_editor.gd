@@ -94,6 +94,7 @@ func _show(a: Arena) -> void:
 	if map != null: map.free()
 	map = a
 	picked = null
+	_let_go()
 	_world.add_child(map)
 	_world.move_child(map, 1)
 	var sky: Array = _mood().get("sky", [])
@@ -327,6 +328,11 @@ func _edges_at(at: Vector2) -> Vector2i:
 	if picked is ArenaBlock and picked.one_way: e.y = 0
 	return e
 
+## Ends any drag, by mouse or controller: its piece is gone.
+func _let_go() -> void:
+	_dragging = false
+	pad.holding = false
+
 func _drag(at: Vector2) -> void:
 	if _edges == Vector2i.ZERO:
 		picked.position = _snap(at - _grab)
@@ -394,6 +400,7 @@ func _press(at: Vector2) -> void:
 
 func _select(n: Node2D) -> void:
 	picked = n
+	if n == null: _let_go()
 	_refresh_props()
 
 # --- Drawing -----------------------------------------------------------------
