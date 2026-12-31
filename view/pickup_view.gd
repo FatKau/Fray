@@ -6,7 +6,8 @@ const INFO := {
 	"rapid": ["RAPID FIRE", Color("ff9be8")],
 	"shield": ["EXTRA SHIELD", Color("5cefff")],
 	"chain": ["CHAIN SHOTS", Color("c9a0ff")],
-	"jump": ["EXTRA JUMP", Color("b6ff5c")]}
+	"jump": ["EXTRA JUMP", Color("b6ff5c")],
+	"gift": ["PATCH", Color("ff4f9a")]}
 var pickup: SimPickup
 var _t := 0.0
 

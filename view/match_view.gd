@@ -459,7 +459,7 @@ func _sync_arena() -> void:
 			_ground = ShaderMaterial.new()
 			_ground.shader = load("res://shaders/terrain.gdshader")
 		for n in _arena.find_children("*", "Node2D", true, false): if n is ArenaBlock and n.look == "rock": n.material = _ground
-	_parts = _arena.find_children("*", "Node2D", true, false).filter(func(n): return n is ArenaRound or n is ArenaPendulum or n is ArenaCannon or n is ArenaRazor or n is ArenaBubble or n is ArenaSlope)
+	_parts = _arena.find_children("*", "Node2D", true, false).filter(func(n): return n is ArenaRound or n is ArenaPendulum or n is ArenaCannon or n is ArenaRazor or n is ArenaBubble or n is ArenaSlope or n is ArenaGift)
 	_world.move_child(_arena, 0)
 	var mood := _mood(sim.arena().path.get_file().get_basename())
 	# The same map again keeps the city behind it.
@@ -600,6 +600,14 @@ func _move_ground(k: float) -> void:
 			seen["slope"] = s + 1
 			n.position = Ground.round_at(slopes[s], t).pos - n.reach * 0.5
 			continue
+		if n is ArenaGift:
+			var g: int = seen.get("gift", 0)
+			seen["gift"] = g + 1
+			n.visible = not sim.gifts.is_empty()
+			if not n.visible: continue
+			n.position = sim.gift_at(g, t)
+			n.wait = sim.gifts[g] / (60.0 * n.every)
+			continue
 		if n is ArenaRazor:
 			n.turn = n.turns * TAU * t * Ground.DT
 			n.queue_redraw()
@@ -625,7 +633,7 @@ func _move_ground(k: float) -> void:
 			n.ball = Ground.ball_at(a.pendulums[i], t) - a.pendulums[i].pos
 			n.queue_redraw()
 		else:
-			n.position = sim.cannon_at(i)
+			n.position = sim.cannon_at(i, t)
 			n.aim = sim.guns[i]
 			if a.cannons[i].slope >= 0: n.tilt = atan(a.rounds[a.cannons[i].slope].slope)
 			n.hot = clampf(1.0 - sim.cannon_wait(i) / float(Tuning.CANNON_FUSE), 0.0, 1.0) if sim.phase == Sim.Phase.FIGHT else 0.0

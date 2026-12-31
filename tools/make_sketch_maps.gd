@@ -138,28 +138,65 @@ func asteroid_belt() -> void:
 	powerups([Vector2(0, -330), Vector2(-500, -150), Vector2(500, 50), Vector2(0, 200)])
 	save("32_asteroid_belt")
 
-## A great pirate ship snapped in two on a rough sea, both halves in the water. Each nearly sinks and comes back up, in its own time.
-## A cannon on each half, firing by turns.
+## A pirate ship snapped in two, both halves sinking and coming up in their own time. The stern has a gun deck, a main deck
+## and a quarterdeck with a cabin under it, joined by hatches with a step below each, and a mast to climb. The bow slopes down
+## to the gap, level with the gun deck. All of the stern moves as one.
 func broken_ship() -> void:
 	start("Broken Ship", "sea", Rect2(-2150, -1400, 4200, 2000))
 	map.get_child(0).water = 510.0
 	var bow := ArenaSlope.new()
 	bow.reach = Vector2(930, 600)
-	bow.depth = 1200.0
-	bow.travel = Vector2(0, 285)
+	bow.depth = 1300.0
+	bow.travel = Vector2(0, 380)
 	bow.period = 9.0
-	add(bow, "Bow", Vector2(-1855, -530))
-	var stern := mover(ArenaMover.Motion.LIFT, Vector2(-670, -90), Vector2(2470, 800), "ship")
-	stern.travel = Vector2(0, 440)
-	stern.period = 11.0
-	var deck := func(x: float) -> Vector2: return Vector2(x, -530.0 + (x + 1855.0) * 600.0 / 930.0)
-	for c in [[Vector2(1640, -90), 0.0], [deck.call(-1770.0), 2.5]]:
+	add(bow, "Bow", Vector2(-1855, -600))
+	const GUNS := -60.0        # the three decks: where feet stand when the ship is at its highest
+	const MAIN := -380.0
+	const HIGH := -585.0
+	var part := func(look: String, at: Vector2, size: Vector2, one_way := false) -> void:
+		var m := mover(ArenaMover.Motion.LIFT, at, size, look)
+		m.one_way = one_way
+		m.travel = Vector2(0, 530)
+		m.period = 12.0
+	part.call("ship", Vector2(-670, GUNS), Vector2(2470, 820))
+	for x in [[-480, -60], [120, 1060], [1240, 1560], [1700, 1764]]: part.call("ship deck", Vector2(x[0], MAIN), Vector2(x[1] - x[0], 36))
+	part.call("ship deck", Vector2(1300, HIGH), Vector2(464, 36))
+	part.call("ship wall", Vector2(1764, HIGH), Vector2(36, GUNS - HIGH))
+	part.call("ship wall", Vector2(1776, HIGH - 60), Vector2(24, 60))
+	for x in [[-60, 120], [1060, 1240], [1560, 1700]]:
+		part.call("ship hatch", Vector2(x[0], MAIN), Vector2(x[1] - x[0], 36), true)
+		part.call("ship step", Vector2((x[0] + x[1]) * 0.5 - 65, GUNS - 160), Vector2(130, 20), true)
+	part.call("ship step", Vector2(-640, GUNS - 160), Vector2(130, 20), true)
+	for y in [[MAIN - 200, 230], [MAIN - 400, 170]]: part.call("ship yard", Vector2(500 - y[1], y[0]), Vector2(y[1] * 2, 18), true)
+	part.call("ship nest", Vector2(405, MAIN - 600), Vector2(190, 24), true)
+	# Something to duck behind on the bow, and wreckage afloat in the gap.
+	var chest := mover(ArenaMover.Motion.LIFT, Vector2(-1300, -312), Vector2(100, 145), "ship box")
+	chest.travel = bow.travel
+	chest.period = bow.period
+	var raft := mover(ArenaMover.Motion.LIFT, Vector2(-862, 440), Vector2(130, 24), "ship raft")
+	raft.one_way = true
+	raft.travel = Vector2(0, 30)
+	raft.period = 5.0
+	var deck := func(x: float) -> Vector2: return Vector2(x, -600.0 + (x + 1855.0) * 600.0 / 930.0)
+	for c in [[Vector2(1670, HIGH), 0.0], [deck.call(-1770.0), 2.5]]:
 		var gun := ArenaCannon.new()
 		gun.every = 5.0
 		gun.delay = c[1]
 		add(gun, "Cannon", c[0])
-	starts([deck.call(-1580.0), deck.call(-1173.0), Vector2(-50, -90), Vector2(1073, -90)])
-	powerups([Vector2(-800, -350), Vector2(300, -400), Vector2(-1500, -680), Vector2(1350, -450)])
+	add(ArenaGift.new(), "Gift", Vector2(500, MAIN - 600))
+	# What it is, its left edge, what it stands on, how wide and high.
+	for c in [["crate", -400, MAIN, 90, 90], ["barrel", -306, MAIN, 56, 72], ["crate", 190, MAIN, 90, 90], ["crate", 195, MAIN - 90, 80, 80], ["powder", 330, MAIN, 56, 72],
+			["crate", 800, MAIN, 100, 100], ["barrel", 904, MAIN, 56, 72], ["crate", 1390, HIGH, 80, 80],
+			["crate", -420, GUNS, 90, 90], ["powder", -250, GUNS, 56, 72], ["crate", 270, GUNS, 100, 100], ["barrel", 374, GUNS, 56, 72], ["crate", 280, GUNS - 100, 80, 80],
+			["crate", 720, GUNS, 100, 100], ["barrel", 824, GUNS, 40, 72], ["powder", 1330, GUNS, 56, 72], ["crate", 1440, GUNS, 90, 90]]:
+		var crate := ArenaCrate.new()
+		crate.stuff = c[0]
+		crate.size = Vector2(c[3], c[4])
+		add(crate, "Crate", Vector2(c[1], c[2] - c[4]))
+	starts([deck.call(-1514.0), deck.call(-1018.0), Vector2(918, GUNS), Vector2(1414, MAIN)])
+	# They fall on to whatever is below and ride along.
+	map.loose_items = true
+	powerups([Vector2(-1500, -900), Vector2(-250, -800), Vector2(1000, -900), Vector2(600, -180)])
 	save("33_broken_ship")
 
 # The maze as drawn, in the sketch's own measurements: hedges, then pairs that close in with how far each side comes.

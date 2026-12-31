@@ -11,6 +11,7 @@ var _up := PackedByteArray()
 var _gates := {}               # entrance cell -> exit cell, and back
 var _far := PackedInt32Array()
 static var _made := {}
+static var _ships := {}
 
 static func of(arena: Dictionary, jumps := 1) -> Nav:
 	var climb := 240.0 if jumps < 2 else 400.0
@@ -18,6 +19,30 @@ static func of(arena: Dictionary, jumps := 1) -> Nav:
 	var key := hash([arena.title, arena.bounds, arena.blocks, climb])
 	if not _made.has(key): _made[key] = Nav.new(arena, climb)
 	return _made[key]
+
+## The biggest set of blocks that rise and sink together, as a map of its own that stands still. Empty if there is none.
+static func ship(arena: Dictionary, jumps := 1) -> Dictionary:
+	var key := "%s %s %d %d" % [arena.get("path", ""), arena.title, arena.blocks.size(), mini(jumps, 2)]
+	if _ships.has(key): return _ships[key]
+	var sets := {}
+	for i in arena.blocks.size():
+		var b: Dictionary = arena.blocks[i]
+		if not b.has("move") or b.move.kind != "lift" or b.get("hull", false): continue
+		var beat := [b.move.travel, b.move.period]
+		sets[beat] = sets.get(beat, []) + [i]
+	var best := []
+	for s in sets.values(): if s.size() > best.size(): best = s
+	_ships[key] = {}
+	if best.size() < 4: return {}
+	var still: Array = best.map(func(i): return {"rect": arena.blocks[i].rect, "one_way": arena.blocks[i].one_way})
+	var box: Rect2 = still[0].rect
+	var low: Rect2 = still[0].rect
+	for b in still:
+		box = box.merge(b.rect)
+		if b.rect.position.y > low.position.y: low = b.rect
+	_ships[key] = {"lead": best[0], "box": Rect2(box.position.x, box.position.y - 400.0, box.size.x, low.position.y - box.position.y + 400.0),
+		"exit": Vector2(low.position.x + 60.0, low.position.y - 40.0), "nav": Nav.new({"bounds": arena.bounds, "blocks": still}, 240.0 if jumps < 2 else 400.0)}
+	return _ships[key]
 
 func _init(a: Dictionary, climb := 240.0) -> void:
 	if not a.get("rounds", []).is_empty() or a.blocks.any(func(b): return b.has("move")):

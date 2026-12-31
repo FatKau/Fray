@@ -51,7 +51,7 @@ static func weight(e: Dictionary) -> float:
 func play(e: Dictionary, colour := Color.WHITE) -> void:
 	var w := maxf(0.1, weight(e))
 	var tier := "_light" if w < 0.85 else "_heavy" if w > 1.5 else ""
-	var sound: String = {"crate_drop": "bounce", "crate_land": "hit_heavy", "burst": "obliterate", "peg": "chain", "dash": "air_jump", "save": "spring", "reboot": "pickup", "daze": "chain", "map_hit": "hit_heavy", "cannon": "explode",
+	var sound: String = {"crate_drop": "bounce", "crate_land": "hit_heavy", "burst": "obliterate", "peg": "chain", "dash": "air_jump", "save": "spring", "reboot": "pickup", "fuse": "shield_ready", "daze": "chain", "map_hit": "hit_heavy", "cannon": "explode",
 		"ring": {"heat": "", "push": "reflect", "pulse": "explode"}.get(e.get("kind", ""), "chain")}.get(e.type, e.type)
 	if e.type in ["step", "taunt", "hurt"]: sound = e.type + "_" + e["class"]
 	# A character's own shot sound beats the weight tiers, and bends in pitch further to make up.
@@ -141,7 +141,7 @@ func _placeholder(e: Dictionary, c: Color) -> void:
 		"heal": Puff.spawn(self, e.pos, Color("8fe08a"), 8, 200, Vector2.UP)
 		"pickup":
 			Puff.ring(self, e.pos, PickupView.INFO[e.kind][1], 90)
-			FloatText.pickup(self, e.pos, e.kind)
+			FloatText.pickup(self, e.pos, e.kind, e.get("title", ""))
 		"pickup_spawn": Puff.ring(self, e.pos, PickupView.INFO[e.kind][1], 120)
 		"spring": Puff.spawn(self, e.pos, Color("ffd98a"), 8, 380, Vector2.UP)
 		"teleport":

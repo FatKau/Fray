@@ -5,10 +5,10 @@ var title := ""
 var colour := Color.WHITE
 var _t := 0.0
 
-static func pickup(on: Node, at: Vector2, kind: String) -> void:
+static func pickup(on: Node, at: Vector2, kind: String, title_ := "") -> void:
 	var n := FloatText.new()
 	var info: Array = PickupView.INFO[kind]
-	n.title = info[0]
+	n.title = title_ if title_ != "" else info[0]
 	n.colour = info[1]
 	n.position = at + Vector2(0, 105)
 	n.z_index = 10

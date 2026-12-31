@@ -11,7 +11,7 @@ var _t := 0.0
 
 func _process(dt: float) -> void:
 	_t += dt
-	var state := [crate.half, crate.tip, crate.angle, crate.lean, crate.hung, int(_t * 8.0) if crate.hung else 0]
+	var state := [crate.half, crate.tip, crate.angle, crate.lean, crate.hung, int(_t * 8.0) if crate.hung else 0, crate.fuse]
 	if state != _drawn:
 		_drawn = state
 		queue_redraw()
@@ -30,6 +30,9 @@ func _draw() -> void:
 		base = Transform2D(angle, Vector2(0, h.y) - Vector2(0, h.y).rotated(angle))
 	if crate.hung: _cables(h)
 	draw_set_transform_matrix(base)
+	if crate.stuff != "":
+		ShipArt.cargo(self, crate)
+		return
 	if crate.home_half.y >= crate.home_half.x * 2.0:
 		# Once it has fallen it is the same column on its side.
 		if h.x > h.y:
