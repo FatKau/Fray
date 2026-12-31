@@ -323,7 +323,7 @@ func _flame(foot: Vector2, c: Color, players := 0.0) -> void:
 	draw_rect(Rect2(foot.x - 10, foot.y - 4, 20, 8), Style.MARBLE)
 	if players < 0.03: return
 	var big := 1.17 * (minf(players, 1.0) + maxf(players - 1.0, 0.0) * 0.5)
-	draw_circle(foot + Vector2(0, -12 * big), 22.0 * big, Color(c, 0.14 + 0.03 * players))
+	draw_circle(foot + Vector2(0, -12 * big), 22.0 * big, Hdr.wash(Color(c, 0.14 + 0.03 * players)))
 	for i in 4:
 		var w := (14.0 - i * 3.0) * big
 		var sway := sin(_t * 9.0 + i + foot.x) * i
@@ -349,7 +349,7 @@ func _flair(id: String, at: Vector2) -> void:
 				_flame(at + Vector2(side * 190.0, -330.0), Style.PINK, _heat.get("ffa", 0.0))
 				draw_line(at + Vector2(side * 44, -352), at + Vector2(-side * 44, -284), Style.LIGHT, 8.0)
 				draw_line(at + Vector2(-side * 50, -300), at + Vector2(-side * 28, -276), Style.PINK, 8.0)
-			draw_circle(at + Vector2(0, -80), 90.0, Color(Style.PINK, 0.07 + 0.03 * sin(_t * 2.0)))
+			draw_circle(at + Vector2(0, -80), 90.0, Hdr.wash(Color(Style.PINK, 0.07 + 0.03 * sin(_t * 2.0))))
 		"menu":
 			# Loose pages drifting up out of the Archive.
 			for i in 7:

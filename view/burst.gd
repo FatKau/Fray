@@ -47,7 +47,7 @@ func _process(dt: float) -> void:
 	if _t > LIFE: queue_free()
 	if _t < HOLD:
 		# Shaking in place, brighter and brighter.
-		modulate = Color.WHITE * lerpf(1.2, 3.0, _t / HOLD)
+		modulate = Color.WHITE * lerpf(1.2, 3.0, _t / HOLD) * Hdr.glow()
 		modulate.a = 1.0
 		for b in _bits: b[0].offset = Vector2(randf_range(-0.12, 0.12), randf_range(-0.12, 0.12))
 		return

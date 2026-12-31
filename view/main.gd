@@ -23,6 +23,8 @@ func _ready() -> void:
 	add_child(_ui)
 	add_child(music)
 	_screen_effects()
+	Hdr.follow(get_window())
+	Hdr.fit(load(Content.asset("res://content/ui/theme.tres")))
 	open_lobby()
 
 ## back_from: the venue to come out of, or "" for the usual start.
@@ -285,7 +287,7 @@ func _pause_sliders() -> void:
 
 func _notice(text: String) -> void:
 	var dim := ColorRect.new()
-	dim.color = Color("1d1226d8")
+	dim.color = Hdr.veil(Color("1d1226d8"))
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ui.add_child(dim)
 	_pause = Label.new()

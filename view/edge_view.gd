@@ -35,7 +35,7 @@ func _line(from: Vector2, to: Vector2, out: Vector2, base := Style.CYAN) -> void
 			var k := clampf(1.0 - p.distance_to(f.pos) / NEAR, 0.0, 1.0)
 			if k > glow:
 				glow = k
-				c = colours[f.id].lerp(Style.LIGHT, 0.35)
+				c = Hdr.beam(colours[f.id].lerp(Style.LIGHT, 0.35), k * 0.7)
 		# A slow pulse runs along it.
 		var a := 0.42 + 0.1 * sin(i * 0.5 - _t * 2.0) + glow * 0.5
 		var size := Vector2(DASH, 6.0 + glow * 4.0) if way.x != 0.0 else Vector2(6.0 + glow * 4.0, DASH)

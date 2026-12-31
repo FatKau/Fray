@@ -1,4 +1,5 @@
 shader_type canvas_item;
+#include "res://shaders/hdr.gdshaderinc"
 // Spray billowing off the falls: warped noise that rises and rolls, lit from above, in dithered pixels,
 // with a faint rainbow where the light catches it.
 uniform vec2 cells = vec2(150.0, 90.0);
@@ -28,5 +29,5 @@ void fragment() {
 	float r = length((uv - vec2(0.55, 1.05)) * vec2(1.4, 1.0));
 	float band = smoothstep(0.07, 0.0, abs(r - 0.72));
 	c = mix(c, 0.6 + 0.4 * cos(6.28318 * ((r - 0.72) * 7.0 + vec3(0.0, 0.33, 0.67))), band * 0.55);
-	COLOR = vec4(c, clamp(floor((d + dither) * 5.0) / 5.0, 0.0, 1.0) * thickness);
+	COLOR = vec4(shown(c, 0.0), clamp(floor((d + dither) * 5.0) / 5.0, 0.0, 1.0) * thickness);
 }

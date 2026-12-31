@@ -89,7 +89,7 @@ func _draw() -> void:
 	var eye := HINGE + (Vector2(158, -20) - HINGE).rotated(up)
 	draw_circle(eye, 17.0, Color(rim, 0.25 + 0.2 * _rage))
 	draw_circle(eye, 10.0, Style.INK)
-	draw_circle(eye, 6.5, Style.LIGHT.lerp(Style.PINK, _rage))
+	draw_circle(eye, 6.5, Hdr.beam(Style.LIGHT.lerp(Style.PINK, _rage), 0.4 + 0.6 * _rage))
 	draw_line(eye + Vector2(-15, -13), eye + Vector2(14, -5), Style.INK, 6.0)      # a scowl
 
 func _part(points: Array, c: Color, rim: Color, glow := 1.0) -> void:

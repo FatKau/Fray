@@ -1,5 +1,6 @@
 shader_type canvas_item;
 render_mode blend_add;
+#include "res://shaders/hdr.gdshaderinc"
 // The shrine's great wheel of light: counter-turning rings of runes, rays and a slow breath.
 uniform float cells = 120.0;
 float hash(float n) { return fract(sin(n * 91.345) * 47453.5453); }
@@ -17,5 +18,5 @@ void fragment() {
 	c += pink * ring(r, 0.58, 0.07) * smoothstep(0.1, 0.0, abs(abs(fract(inner) - 0.5) * 0.5 - (r - 0.51) * 1.6)) * 0.9;
 	c += mix(pink, cyan, 0.5 + 0.5 * sin(TIME)) * pow(abs(sin((a + TIME * 0.012) * 6.28318 * 8.0)), 24.0) * smoothstep(1.0, 0.4, r) * step(0.4, r) * 0.35;
 	c += pink * smoothstep(0.55, 0.0, r) * (0.18 + 0.06 * sin(TIME * 1.6));
-	COLOR = vec4(c * step(r, 1.0), 0.4);
+	COLOR = vec4(shown(c * step(r, 1.0), 0.6), 0.4);
 }

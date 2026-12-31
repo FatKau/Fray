@@ -18,9 +18,9 @@ func _draw() -> void:
 	for i in 49:
 		var a := TAU * i / 48.0
 		rim.append(Vector2.from_angle(a) * radius * air * (1.0 + wobble * sin(a * 3.0 + t * fast) + wobble * 0.6 * sin(a * 5.0 - t * fast * 0.7)))
-	draw_colored_polygon(rim.slice(0, 48), Color(0.62, 0.92, 1.0, 0.2))
+	draw_colored_polygon(rim.slice(0, 48), Hdr.wash(Color(0.62, 0.92, 1.0, 0.2)))
 	draw_polyline(rim, Color(Style.PINK if leaving and int(t * 8.0) % 2 else Style.CYAN, 0.95), 5.0)
 	var r := radius * air
-	draw_arc(Vector2.ZERO, r * 0.84, PI * 1.08, PI * 1.42, 14, Color(Style.LIGHT, 0.85), 9.0)
+	draw_arc(Vector2.ZERO, r * 0.84, PI * 1.08, PI * 1.42, 14, Hdr.beam(Color(Style.LIGHT, 0.85), 0.6), 9.0)
 	draw_circle(Vector2(-0.34, 0.62) * r, r * 0.05, Color(Style.LIGHT, 0.5))
 	draw_circle(Vector2(0.5, -0.5) * r, r * 0.07, Color(Style.LIGHT, 0.4))
