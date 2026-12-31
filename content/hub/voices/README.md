@@ -10,7 +10,7 @@ To keep a shared line from one of them, list it under their name with `_skips`, 
 
 Recordings (.wav, .ogg or .mp3) go in the folder of whoever says them. Name one after its line, such as
 `Top of the morning to you.wav` or `Bush did 911.wav`, and the two go together (capitals and punctuation do not matter).
-A recording with any other name plays without a bubble. Everything is picked up the next time the lobby opens.
+A recording with any other name plays without a bubble. A line without one gets little chirps instead. Everything is picked up the next time the lobby opens.
 
 - They speak when a player walks up to them, and now and then to themselves when someone is in earshot.
 - Every line is used once before any repeats, nobody says what another has just said, and only one of them talks at a time.

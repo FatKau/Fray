@@ -79,6 +79,10 @@ const SOUNDS := {
 	"jump_mitten": [0.27, 1.0, [["t", 260, 760, 0.0, 0.06, 0.7], ["w", 1300, 2700, 0.03, 0.14, 0.38], ["h", 700, 3600, 0.02, 0.23, 0.65]]],
 	# Kitsune: a bell and a flick of the tail.
 	"jump_cosy": [0.27, 1.0, [["t", 659, 880, 0.0, 0.14, 0.42], ["t", 1319, 1760, 0.03, 0.12, 0.16], ["h", 800, 4200, 0.01, 0.24, 0.8]]],
+	# The locals talking: one tiny chirp for each flap of the mouth. view/chatter.gd gives everyone their own pitch.
+	"chirp_up": [0.3, 1.0, [["w", 760, 1120, 0.0, 0.055, 0.9], ["o", 400, 520, 0.0, 0.055, 0.35, 1.25]]],
+	"chirp_down": [0.3, 1.0, [["w", 1080, 780, 0.0, 0.055, 0.9], ["o", 520, 400, 0.0, 0.055, 0.35, 1.25]]],
+	"chirp_bend": [0.3, 1.0, [["w", 860, 980, 0.0, 0.055, 0.9], ["o", 460, 430, 0.0, 0.055, 0.35, 1.25]]],
 	# The lift to the lair: a hum winding down, then a soft double chime.
 	"lift": [0.4, 1.2, [["t", 160, 58, 0.0, 0.9, 0.9], ["m", 500, 120, 0.0, 0.8, 0.35], ["t", 988, 988, 0.85, 0.22, 0.3], ["t", 740, 740, 1.0, 0.35, 0.3]]],
 	# Movement: soft and short, so it never covers the guns.

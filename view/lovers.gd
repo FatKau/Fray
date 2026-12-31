@@ -33,6 +33,7 @@ var _apart := 30.0             # how far each is from the middle
 var _hop := 1.0                # 0 to 1 through the jump they give
 var _t := 0.0
 var _voice := AudioStreamPlayer.new()
+var _chatter := Chatter.new("lovers")
 var _rng := RandomNumberGenerator.new()
 
 func _init() -> void:
@@ -51,6 +52,7 @@ func _ready() -> void:
 		s.scale = Vector2(0.5, 0.5)
 		add_child(s)
 	add_child(_voice)
+	add_child(_chatter)
 	var heard := Folk.recordings("lovers").values()
 	if not heard.is_empty(): _voice.stream = heard[0]
 	_bubble.position = Vector2(0, -140)
@@ -79,6 +81,7 @@ func hurt(i: int, damage: float, dir: Vector2) -> void:
 		if fx != null: Burst.spawn(fx, s, dir)
 		s.visible = false
 	_voice.stop()
+	_chatter.stop()
 	words = ""
 	doing = STROLL
 	if not (alive(0) or alive(1)): return queue_redraw()
@@ -153,6 +156,7 @@ func _process(dt: float) -> void:
 			if _left <= 0.0:
 				_shy = 8.0
 				stroll()
+	_chatter.mouth(doing == CAUGHT and _left > 0.5 and _voice.stream == null and Chatter.flap(_t), closest)
 	_stand(dt)
 	_bubble.queue_redraw()
 	queue_redraw()

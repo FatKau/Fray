@@ -150,6 +150,7 @@ func go() -> void:
 			leap = maxf(leap, Vector2(sage.x, sage._y).distance_to(prev))
 			prev = Vector2(sage.x, sage._y)
 		ok(sage._route.is_empty() and landed.has(360) and landed.has(245) and leap < 60.0 and absf(sage._y - Folk.ground(sage.x)) < 1.0, "she hops the steps from %.0f and lands back on the ground" % start)
+	await chirps(hub)
 	# With the real lines, no two in a row match, whoever speaks.
 	Folk.voices = "res://content/hub/voices/"
 	Folk._lately.clear()
@@ -172,3 +173,85 @@ func go() -> void:
 	DirAccess.remove_absolute("user://test_voices")
 	print("folk: %d failed" % fails)
 	quit(1 if fails else 0)
+
+## The little noises that go with a bubble.
+func chirps(hub: Hub) -> void:
+	var frog: Folk = hub._folk[0]
+	var c: Chatter = frog.chatter
+	var me: SimFighter = hub.view.sim.fighters[0]
+	for n in hub._folk:
+		n.set_process(false)
+		n._bored = INF
+		n._quiet = INF
+		n._show = 0.0
+		n.voice.stop()
+	frog.gone = 0.0
+	frog.hp = Folk.HP
+	frog.visible = true
+	frog.x = 0.0
+	frog._goal = 0.0
+	frog._rest = INF
+	# Lets it say this from start to finish, and counts how often the mouth opened and how many chirps there were.
+	var say := func(l: Dictionary, away: float) -> Array:
+		me.pos = Vector2(frog.x + away, Folk.ground(frog.x) - 30.0)
+		frog._speak(l)
+		var flaps := 0
+		var was := c.chirps
+		var open := false
+		var stray := 0
+		for i in 60 * 6:
+			var before := c.chirps
+			frog._process(1.0 / 60.0)
+			var now: bool = frog.skin._plain == frog._faces[1]
+			if now and not open: flaps += 1
+			elif c.chirps != before: stray += 1
+			open = now
+		return [flaps, c.chirps - was, stray]
+	var line := {"text": "I had flies for breakfast. Again", "sound": null}
+	var sum := [0, 0, 0]
+	for i in 40:
+		var got: Array = say.call(line, 100.0)
+		for k in 3: sum[k] += got[k]
+	ok(sum[2] == 0 and sum[1] > sum[0] * 0.7 and sum[1] < sum[0] * 0.95, "a chirp as the mouth opens, bar one in six or so: %.1f to a line, of %.1f" % [sum[1] / 40.0, sum[0] / 40.0])
+	ok(say.call({"text": "", "sound": null}, 100.0)[1] == 0, "and none with nothing to say")
+	ok(say.call(line, 1300.0)[1] == 0 and Chatter.level(1300.0) <= Chatter.HUSH and Chatter.level(700.0) < Chatter.level(150.0) - 6.0, "quieter further off, then silent")
+	var w := AudioStreamWAV.new()
+	w.mix_rate = 8000
+	w.data = PackedByteArray(range(1600).map(func(_n): return 0))
+	ok(say.call({"text": line.text, "sound": w}, 100.0)[1] == 0, "a recording is not talked over, nor chirped after")
+	var pitches := []
+	for n in hub._folk: pitches.append([Chatter.PITCH[n.id], n.id])
+	pitches.sort()
+	ok(pitches.map(func(p): return p[1]) == ["wizard", "frog", "sage", "lady", "mouse"] and range(4).all(func(i): return pitches[i + 1][0] > pitches[i][0] * 1.1), "each has a voice of its own, the wizard's lowest and the mouse's highest")
+	# What really comes out of the speakers, left and right.
+	var bus := AudioServer.bus_count
+	AudioServer.add_bus(bus)
+	AudioServer.set_bus_name(bus, "Ear")
+	var ear := AudioEffectCapture.new()
+	AudioServer.add_bus_effect(bus, ear)
+	c.bus = "Ear"
+	for side in [-1.0, 1.0]:
+		me.pos = Vector2(-side * 300.0, Folk.ground(0.0) - 30.0)
+		frog._process(0.0)
+		hub.view._cam.position = Vector2(me.pos.x, 250)
+		await physics_frame
+		ear.clear_buffer()
+		var had := c.chirps
+		while c.chirps == had:
+			c.mouth(false, 100.0)
+			c.mouth(true, 100.0)
+		await create_timer(0.3).timeout
+		var loud := Vector2.ZERO
+		for s in ear.get_buffer(ear.get_frames_available()): loud = loud.max(s.abs())
+		ok((loud.y - loud.x) * side > 0.001, "heard from the %s: %.3f left, %.3f right" % ["right" if side > 0.0 else "left", loud.x, loud.y])
+	c.bus = "Master"
+	AudioServer.remove_bus(bus)
+	# Killed or rebuilt in the middle of a chirp.
+	c.play()
+	frog._safe = 0.0
+	frog.hurt(999.0, Vector2.RIGHT)
+	ok(frog.gone > 0.0 and not c.playing, "the dead do not chirp")
+	c.play()
+	hub._build()
+	ok(not c.playing and c.is_inside_tree(), "and a rebuilt lobby starts quiet")
+	for n in hub._folk: n.set_process(true)

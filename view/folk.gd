@@ -30,6 +30,7 @@ var id := ""
 var x := 0.0                   # on the first lap
 var garden: Garden
 var voice := AudioStreamPlayer.new()      # belongs to the Hub, so a rebuild does not cut a line short
+var chatter: Chatter           # chirps for the lines nobody has recorded
 var skin: FighterSkin
 var lines: Array = []          # {text, sound}; either may be missing
 var ouch: Array = []           # said when hit
@@ -79,6 +80,8 @@ var _rng := RandomNumberGenerator.new()
 
 func _init(who: String) -> void:
 	id = who
+	chatter = Chatter.new(id)
+	add_child(chatter)
 	texture_filter = TEXTURE_FILTER_NEAREST
 	_rng.randomize()
 	x = _rng.randf_range(WHO[id].from, WHO[id].to)
@@ -234,6 +237,7 @@ func _die(dir: Vector2) -> void:
 	skin.set_wear(0.35)
 	for s in [skin.body, _cane] + skin.gear + _hands: Burst.spawn(fx, s, dir)
 	voice.stop()
+	chatter.stop()
 	_show = 0.0
 	_gag = ""
 	gone = AWAY
@@ -292,6 +296,7 @@ func _follow() -> bool:
 	if not host.alive:
 		if gone <= 0.0:
 			voice.stop()
+			chatter.stop()
 			_show = 0.0
 		gone = 1.0
 		return false
@@ -321,10 +326,12 @@ func _process(dt: float) -> void:
 	var talking := talking()
 	_show = maxf(_show, 0.3) if voice.playing and _words != "" else _show - dt
 	var closest := INF
+	var away := INF                # the same, however far above or below
 	var side := 0.0
 	var folk: Array = garden.sim.fighters
 	for i in folk.size() - 1:      # the last is the practice target
 		var gap := Garden.nearest(folk[i].pos.x, x) - x
+		away = minf(away, Vector2(gap, folk[i].pos.y - position.y).length())
 		if absf(folk[i].pos.y - position.y) < 260.0 and absf(gap) < closest:
 			closest = absf(gap)
 			side = signf(gap)
@@ -369,14 +376,15 @@ func _process(dt: float) -> void:
 	if host == null:
 		if _route.is_empty(): _y = ground(x)
 		position = Vector2(garden._by_cam(x), _y)
-	_pose(dt, going, closest)
+	_pose(dt, going, closest, away)
 
-func _pose(dt: float, going: bool, closest: float) -> void:
+func _pose(dt: float, going: bool, closest: float, away: float) -> void:
 	if id == "frog": _antics(dt, closest)
 	if id == "wizard" and _combust(dt, closest): return
 	# Their stride is the fighters' own, slowed to a stroll.
 	skin.animate(_air if _air != "" else "run" if going else "idle", Vector2(_way * 40.0, 0), Vector2(_way * 0.4, 0), dt * (WHO[id].pace / 88.0 if going else 0.8))
-	var mouth := talking() and fposmod(_t, 0.26) < 0.14 and (_show > 0.5 or voice.playing)
+	var mouth := talking() and Chatter.flap(_t) and (_show > 0.5 or voice.playing)
+	chatter.mouth(mouth and voice.stream == null, away)
 	skin._plain = _faces[1 if mouth else 0]
 	skin.face.texture = skin._plain
 	if stand != null: stand.skin._plain = skin._plain
