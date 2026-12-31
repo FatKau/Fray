@@ -7,6 +7,7 @@ var home: Node
 var view: MatchView
 var at_desk := false           # back from the editor: start beside the computer
 var _art: LairArt
+var _bleeps := []              # the servers, then the computer
 var _lovers := Lovers.new()
 var _menu: PadMenu
 var _keys: PadKeys
@@ -68,6 +69,14 @@ func _build() -> void:
 	_art.add_child(_lovers)
 	view._world.add_child(_art)
 	view._world.move_child(_art, 0)
+	_bleeps = []
+	for at in [Vector2(-430, 120), LairArt.DESK + Vector2(0, -200)]:
+		var b := Cascade.new("servers", -20.0, 2000.0)
+		b.position = at
+		_art.add_child(b)
+		_bleeps.append(b)
+	# The computer talks lower and slower, so the two never say the same thing together.
+	_bleeps[1]._p.pitch_scale = 0.8
 	for i in sources.size():
 		if was.has(sources[i]): view.sim.fighters[i].pos = was[sources[i]]
 		elif at_desk: view.sim.fighters[i].pos = Vector2(LairArt.DESK.x - 60 + i * 40, 298.0 - view.sim.fighters[i].half.y)
@@ -160,6 +169,7 @@ func _process(dt: float) -> void:
 			_who = view.sources[k]
 			_levels()
 	_lovers.visitors = view.sim.fighters.map(func(f): return f.pos.x)
+	for b in _bleeps: b.follow(view.sim.fighters.map(func(f): return f.pos), dt)
 	_art.busy = move_toward(_art.busy, 1.0 if near else 0.0, dt * 3.0)
 	queue_redraw()
 

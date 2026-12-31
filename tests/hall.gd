@@ -98,6 +98,16 @@ func go() -> void:
 	await create_timer(0.8).timeout
 	var f: SimFighter = m.lobby.view.sim.fighters[0]
 	ok(m.lobby._art != null and f.grounded and absf(f.pos.x - HallArt.DOOR.x) < 80.0, "just inside the door")
+	var whirr: AudioStreamPlayer2D = m.lobby._whirr._p
+	var heard := []
+	var sides := []
+	for x in [-1000.0, 0.0, 1000.0]:
+		f.pos.x = x
+		await create_timer(1.5).timeout
+		heard.append(whirr.volume_db if whirr.playing else Cascade.HUSH)
+		sides.append(whirr.get_global_transform_with_canvas().origin.x - root.get_visible_rect().size.x * 0.5)
+	ok(heard.min() > -26.0 and heard[1] > heard[0] and heard[1] > heard[2] and heard[1] <= -16.0, "the motor is heard all over the room: %s dB" % [heard.map(func(v): return roundi(v))])
+	ok(sides[0] > 50.0 and sides[2] < -50.0, "from under the dome: %s" % [sides.map(func(v): return roundi(v))])
 	f.pos.x = -400.0
 	await shot("podium")
 	f.pos.x = HallArt.SCREEN.x
