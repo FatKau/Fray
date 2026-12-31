@@ -18,12 +18,11 @@ func _init() -> void:
 	office_hours()
 	quit()
 
-func start(title: String, scenery: String, bounds: Rect2, safe := 1.5) -> void:
+func start(title: String, scenery: String, bounds: Rect2) -> void:
 	map = Arena.new()
 	map.name = "Arena"
 	map.title = title
 	map.bounds = bounds
-	map.safe_start = safe
 	var s := ArenaScenery.new()
 	s.kind = scenery
 	add(s, "Scenery", Vector2.ZERO)
@@ -139,19 +138,28 @@ func asteroid_belt() -> void:
 	powerups([Vector2(0, -330), Vector2(-500, -150), Vector2(500, 50), Vector2(0, 200)])
 	save("32_asteroid_belt")
 
-## A pirate ship snapped in two on a rough sea. The bow is stuck at a slant; the stern nearly sinks and comes back up.
+## A great pirate ship snapped in two on a rough sea, both halves in the water. Each nearly sinks and comes back up, in its own time.
+## A cannon on each half, firing by turns.
 func broken_ship() -> void:
-	start("Broken Ship", "sea", Rect2(-1450, -950, 2700, 1470))
+	start("Broken Ship", "sea", Rect2(-2150, -1400, 4200, 2000))
+	map.get_child(0).water = 510.0
 	var bow := ArenaSlope.new()
-	bow.reach = Vector2(618, 400)
-	add(bow, "Bow", Vector2(-1235, -384))
-	var stern := mover(ArenaMover.Motion.LIFT, Vector2(-350, -60), Vector2(1395, 520), "ship")
-	stern.travel = Vector2(0, 300)
-	stern.period = 9.0
-	add(ArenaCannon.new(), "Cannon", Vector2(930, -60))
-	var deck := func(x: float) -> Vector2: return Vector2(x, -384.0 + (x + 1235.0) * 400.0 / 618.0)
-	starts([deck.call(-1090.0), deck.call(-734.42), Vector2(-100, -60), Vector2(534.42, -60)])
-	powerups([Vector2(-480, -230), Vector2(150, -260), Vector2(-1000, -430), Vector2(700, -300)])
+	bow.reach = Vector2(930, 600)
+	bow.depth = 1200.0
+	bow.travel = Vector2(0, 285)
+	bow.period = 9.0
+	add(bow, "Bow", Vector2(-1855, -530))
+	var stern := mover(ArenaMover.Motion.LIFT, Vector2(-670, -90), Vector2(2470, 800), "ship")
+	stern.travel = Vector2(0, 440)
+	stern.period = 11.0
+	var deck := func(x: float) -> Vector2: return Vector2(x, -530.0 + (x + 1855.0) * 600.0 / 930.0)
+	for c in [[Vector2(1640, -90), 0.0], [deck.call(-1770.0), 2.5]]:
+		var gun := ArenaCannon.new()
+		gun.every = 5.0
+		gun.delay = c[1]
+		add(gun, "Cannon", c[0])
+	starts([deck.call(-1580.0), deck.call(-1173.0), Vector2(-50, -90), Vector2(1073, -90)])
+	powerups([Vector2(-800, -350), Vector2(300, -400), Vector2(-1500, -680), Vector2(1350, -450)])
 	save("33_broken_ship")
 
 # The maze as drawn, in the sketch's own measurements: hedges, then pairs that close in with how far each side comes.
@@ -165,7 +173,7 @@ const CLOSERS := [[[285, 1150, 90, 180], [90, 0]], [[555, 1150, 90, 180], [-90, 
 
 func maze(title: String, scenery: String, by: Vector2, fountain: String) -> Callable:
 	var at := func(x: float, y: float) -> Vector2: return ((Vector2(x, y) - Vector2(1020, 910)) * by).round()
-	start(title, scenery, Rect2(at.call(70, 230), Vector2(1900, 1360) * by), 0.0)
+	start(title, scenery, Rect2(at.call(70, 230), Vector2(1900, 1360) * by))
 	# These go first, so they wait out of sight behind the others.
 	for i in CLOSERS.size():
 		var c: Array = CLOSERS[i][0]

@@ -7,11 +7,16 @@ class_name ArenaSlope extends Node2D
 ## How far below the position the hull goes.
 @export var depth := 760.0:
 	set(v): depth = v; queue_redraw()
+## It rises and sinks this far and back, taking this many seconds. Nothing: it stays put.
+@export var travel := Vector2.ZERO
+@export var period := 8.0
 @export_enum("ship", "sand") var look := "ship":
 	set(v): look = v; queue_redraw()
 
 func to_ground(at: Vector2) -> Dictionary:
-	return {"pos": at + reach * 0.5, "span": absf(reach.x) * 0.5, "radius": 1.0, "slope": reach.y / reach.x, "one_way": true, "roll": 0.0, "roll_max": 0.0}
+	var g := {"pos": at + reach * 0.5, "span": absf(reach.x) * 0.5, "radius": 1.0, "slope": reach.y / reach.x, "one_way": true, "roll": 0.0, "roll_max": 0.0}
+	if travel != Vector2.ZERO: g.bob = {"travel": travel, "period": period}
+	return g
 
 ## Upright blocks filling the hull, just under the deck so feet never catch on them.
 func hull(at: Vector2) -> Array:
@@ -23,6 +28,7 @@ func hull(at: Vector2) -> Array:
 		var x := minf(at.x, at.x + reach.x) + w * i
 		var top := maxf(Ground.top_at(g, x - 34.0), Ground.top_at(g, x + w + 34.0))
 		out.append({"rect": Rect2(x, top, w, maxf(20.0, at.y + depth - top)), "one_way": false, "fades": false, "belt": 0.0, "pulse": -1, "hull": true})
+		if travel != Vector2.ZERO: out[-1].merge({"move": {"kind": "lift", "travel": travel, "period": period}, "spikes": 0.0, "spike_side": "bottom"})
 	return out
 
 func _draw() -> void:
@@ -37,9 +43,9 @@ func _draw() -> void:
 	for k in [0.2, 0.36, 0.52, 0.68]:
 		var from := Vector2(reach.x * maxf(0.0, k - 0.28) * 0.6 - 10.0, depth * k)
 		draw_line(from, Vector2(reach.x, minf(reach.y + depth * k * 0.95, depth)), Color("3d1f38"), 6.0)
-	for at in [Vector2(reach.x * 0.2, reach.y * 0.2 + 150), Vector2(reach.x * 0.52, reach.y * 0.52 + 140)]:
-		draw_circle(at, 34.0, Color("d9a066"))
-		draw_circle(at, 25.0, Style.INK)
+	for at in [Vector2(reach.x * 0.2, reach.y * 0.2 + 190), Vector2(reach.x * 0.5, reach.y * 0.5 + 190), Vector2(reach.x * 0.8, reach.y * 0.8 + 190)]:
+		draw_circle(at, 46.0, Color("d9a066"))
+		draw_circle(at, 34.0, Style.INK)
 	side.append(side[0])
 	draw_polyline(side, Style.CYAN, 4.0)
 	draw_line(Vector2.ZERO, reach, Color("8a4f55"), 20.0)

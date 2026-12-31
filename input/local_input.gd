@@ -50,6 +50,15 @@ func frame(menu := false, origin := Vector2.ZERO, mouse := Vector2.ZERO) -> SimI
 			b |= SimInput.PAD
 	return SimInput.make(m, _aim, b)
 
+## A short, gentle buzz as they take a hit, a little firmer for a big one. Damage that runs on, like poison, gives none.
+const STEADY := ["zone", "burn", "poison", "decay", "fray", "drown"]
+static func buzz_for(kind_: String, amount: float) -> float:
+	if kind_ in STEADY or amount < 10.0: return 0.0
+	return lerpf(0.18, 0.4, clampf((amount - 10.0) / 70.0, 0.0, 1.0))
+
+func buzz(strength: float) -> void:
+	if kind == "pad" and strength > 0.0: Input.start_joy_vibration(pad, strength, strength * 0.4, 0.13)
+
 func _btn(b: JoyButton) -> bool:
 	return Input.is_joy_button_pressed(pad, b)
 

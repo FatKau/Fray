@@ -13,11 +13,10 @@ func still() -> SimInput: return SimInput.make(Vector2.ZERO, Vector2.UP, 0)
 func press(x: float, y := 0.0, btn := 0) -> SimInput: return SimInput.make(Vector2(x, y), Vector2.UP, btn)
 
 ## A duel on the named map, at the start of the fight. The second player is parked out of the way.
-func world(title: String, guarded := false) -> Sim:
+func world(title: String) -> Sim:
 	var ps := range(2).map(func(i): return {"name": str(i), "class_id": "duffel", "team": i})
 	var s := Sim.new(Content.match_config(ps, {"arenas": [maps[title]], "arena": 0, "opening_pick": false, "powerups": "off", "seed": 5}))
 	while s.phase != Sim.Phase.FIGHT: s.step([still(), still()])
-	if not guarded: for f in s.fighters: f.safe_t = 0
 	return s
 
 func put(s: Sim, x: float, feet: float) -> SimFighter:
@@ -124,24 +123,47 @@ func drift() -> void:
 
 func ship() -> void:
 	var s := world("Broken Ship")
-	var f := put(s, -900, -167.0)
+	var f := put(s, -1400, Ground.top_at(s._rounds[0], -1400))
+	var on := func() -> bool: return f.grounded and f.round_ == 0 and absf(f.pos.y + f.half.y - Ground.top_at(s._rounds[0], f.pos.x)) < 1.5
+	f.hazard_t = 9999
 	run(s, 30)
-	ok(f.grounded and f.round_ == 0 and absf(f.pos.y + f.half.y - Ground.top_at(s.arena().rounds[0], f.pos.x)) < 1.0, "the bow can be stood on")
+	ok(on.call(), "the bow can be stood on")
 	run(s, 40, press(1.0))
-	ok(f.grounded and f.pos.x > -760.0, "and walked down")
+	ok(on.call() and f.pos.x > -1250.0, "and walked down")
 	run(s, 40, press(-1.0))
-	ok(f.grounded and f.pos.x < -760.0, "and up")
-	put(s, 0, 0.0)
-	f.pos.y = s._fixed[0].rect.position.y - f.half.y
-	var fired := false
-	var hurt := false
-	for t in 800:
-		f.hp = f.stats.max_hp
+	ok(on.call() and f.pos.x < -1250.0, "and up")
+	var lost := 0
+	var low := -INF
+	var high := INF
+	var floating := 0
+	for t in 700:
+		f.hazard_t = 9999
 		run(s, 1)
-		fired = fired or s.events.any(func(e): return e.type == "cannon")
-		hurt = hurt or s.events.any(func(e): return e.type == "map_hit")
-	ok(fired and hurt, "the cannon fires at people who stand still, and hits: %s %s" % [fired, hurt])
-	ok(f.grounded and f.alive, "the stern goes down and up with whoever is on it")
+		if not on.call(): lost += 1
+		low = maxf(low, f.pos.y)
+		high = minf(high, f.pos.y)
+		if absf(s.cannon_at(1).y - Ground.top_at(s._rounds[0], s.cannon_at(1).x)) > 1.0 or absf(s.cannon_at(0).y - s._fixed[0].rect.position.y) > 1.0: floating += 1
+	ok(lost == 0 and low - high > 280.0, "it sinks and comes up with whoever is on it: off it for %d ticks, over %.0f px" % [lost, low - high])
+	ok(floating == 0, "both cannons stay on deck: off it for %d ticks" % floating)
+	var sea := 510.0
+	ok(s.arena().blocks[0].rect.end.y > sea + 100.0 and s.arena().blocks.filter(func(b): return b.get("hull", false)).all(func(b): return b.rect.end.y > sea + 100.0), "both halves are in the water even at their highest")
+	s = world("Broken Ship")
+	f = put(s, 0, s._fixed[0].rect.position.y)
+	var fired := [0, 0]
+	var landed := 0
+	var hurt := false
+	for t in 1500:
+		f.hp = f.stats.max_hp
+		s.phase_t = t % 600
+		s.fighters[1].hp = s.fighters[1].stats.max_hp
+		s.step([still(), still()])
+		for e in s.events:
+			if e.type == "cannon": fired[0 if e.pos.x > -800.0 else 1] += 1
+			if e.type == "explode": landed += 1
+			hurt = hurt or e.type == "map_hit"
+	ok(fired.min() >= 4 and hurt, "both cannons fire, and hit people who stand still: %s" % [fired])
+	ok(landed + s.balls.size() == fired[0] + fired[1], "one ball comes down for each shot: %s, %d" % [fired, landed])
+	ok(f.alive and f.grounded, "the stern goes down and up with whoever is on it")
 
 ## In every closing gap, on both mazes: scratched at worst, and free again afterwards.
 func hedges() -> void:
@@ -208,7 +230,17 @@ func belts() -> void:
 		var r: Rect2 = s._fixed.filter(func(b): return b.get("mover", -1) == i)[0].rect
 		f = put(s, r.get_center().x if side == "top" else r.position.x - 50.0, r.position.y - 40.0 if side == "top" else 480.0)
 		run(s, 30, null if side == "top" else press(1.0))
-		ok(f.hp < f.stats.max_hp, "spikes on the %s hurt" % side)
+		ok(not f.alive, "spikes on the %s kill in one hit" % side)
+		s = world("Spike Line")
+		r = s._fixed.filter(func(b): return b.get("mover", -1) == i)[0].rect
+		f = put(s, r.get_center().x + 60.0 if side == "top" else r.position.x - 50.0, r.position.y - 40.0 if side == "top" else 480.0)
+		f.hp = 500.0
+		var from := f.pos
+		var high := f.pos.y
+		for t in 40:
+			run(s, 1, null if side == "top" or t > 10 else press(1.0))
+			high = minf(high, f.pos.y)
+		ok(f.alive and high < from.y - 120.0 and absf(f.pos.x - from.x) > 300.0, "and throw anyone tougher: %.0f across, %.0f up" % [f.pos.x - from.x, from.y - high])
 
 func razors() -> void:
 	var s := world("Razor Dune")
@@ -223,13 +255,19 @@ func razors() -> void:
 		run(s, 1, press(1.0))
 	ok(f.grounded and f.pos.x > 200.0, "walks over the top, to %s" % f.pos)
 
+## Nobody is protected as a round starts.
 func safe() -> void:
-	var s := world("Log Roll", true)
-	s._hurt(s.fighters[0], 50.0, 1, "shot")
-	ok(s.fighters[0].hp == s.fighters[0].stats.max_hp, "nobody is shot in the first moments")
-	run(s, 95)
-	s._hurt(s.fighters[0], 50.0, 1, "shot")
-	ok(s.fighters[0].hp < s.fighters[0].stats.max_hp, "after that they are")
+	for title in maps:
+		var s := world(title)
+		s._hurt(s.fighters[0], 5.0, 1, "shot")
+		ok(s.fighters[0].hp < s.fighters[0].stats.max_hp, title + ": can be shot from the first moment")
+		var ps := range(4).map(func(i): return {"name": str(i), "class_id": "duffel", "team": i})
+		s = Sim.new(Content.match_config(ps, {"arenas": [maps[title]], "arena": 0, "opening_pick": false, "powerups": "off"}))
+		var early := []
+		while s.phase != Sim.Phase.FIGHT or s.phase_t < 90:
+			s.step(range(4).map(func(_i): return still()))
+			for e in s.events: if e.type == "map_hit": early.append(e.pos)
+		ok(early.is_empty(), "%s: nobody starts on something deadly: %s" % [title, early])
 
 ## Coral Reef: air only in the bubbles, which move about, and slow floaty jumps.
 func sea() -> void:

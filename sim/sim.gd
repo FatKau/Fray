@@ -19,6 +19,7 @@ var guns: Array = []           # per cannon: where it points
 var balls: Array = []          # cannonballs in the air: [place, velocity]
 var bubbles: Array = []        # air bubbles: [spot, ticks left, ticks since it came up]. Below zero it is waiting to come up
 var _curves: Array = []        # curved ground as columns, for bots
+var _rounds: Array = []        # and where it is right now
 var _fixed: Array = []         # the fixed blocks that are there right now, leaving out vanished ones
 var events: Array = []          # what happened this tick, for the view only
 
@@ -35,7 +36,7 @@ var next_id := 1
 var pickup_t := 0
 
 func _skip() -> Array:
-	return ["config", "fighters", "shots", "pickups", "zones", "events", "crates", "_blocks", "_fixed", "_curves"]
+	return ["config", "fighters", "shots", "pickups", "zones", "events", "crates", "_blocks", "_fixed", "_curves", "_rounds"]
 
 func _init(cfg: Dictionary) -> void:
 	config = cfg
@@ -311,7 +312,6 @@ func _spawn(f: SimFighter, at: Vector2) -> void:
 	f.rebooted = false
 	f.round_ = -1
 	f.back_on = -1
-	f.safe_t = roundi(arena().get("safe_start", 0.0) * 60.0)
 
 func _check_round_end() -> void:
 	var teams := {}
@@ -675,7 +675,7 @@ func _collide(f: SimFighter) -> void:
 ## Blocks that stop this fighter. Whoever a hedge has caught can wade through it, and whoever is on a slope has nothing
 ## to do with what fills it.
 func _solid_to(f: SimFighter) -> Array:
-	for o in arena().get("rounds", []):
+	for o in _rounds:
 		if o.has("slope") and absf(f.pos.x - o.pos.x) < o.span + 60.0 and f.pos.y + f.half.y < Ground.top_at(o, f.pos.x) + 70.0:
 			return _blocks.filter(func(b): return not b.get("hull", false))
 	return _blocks if f.snag_t == 0 else _blocks.filter(func(b): return not b.get("closes", false))
@@ -683,7 +683,7 @@ func _solid_to(f: SimFighter) -> Array:
 ## Curved ground: feet follow it, and the steep sides throw you off.
 func _collide_rounds(f: SimFighter, old_feet: Vector2, was_grounded: bool) -> void:
 	f.round_ = -1
-	var all: Array = arena().get("rounds", [])
+	var all: Array = _rounds
 	for n in all.size():
 		var o: Dictionary = all[n]
 		var feet := f.pos.y + f.half.y
@@ -822,6 +822,8 @@ func _save(f: SimFighter) -> void:
 	f.back_on = -1
 	for b in _fixed:
 		if b.has("mover") and absf(b.rect.position.y - f.back_to.y - f.half.y) < 1.0 and f.back_to.x > b.rect.position.x and f.back_to.x < b.rect.end.x: f.back_on = b.mover
+	for n in _rounds.size():
+		if _rounds[n].has("bob") and absf(Ground.top_at(_rounds[n], f.back_to.x) - f.back_to.y - f.half.y) < 1.0: f.back_on = -2 - n
 	f.block_t = maxi(f.block_t, f.back_t)      # shots still bounce off on the way
 	f.vel = Vector2.ZERO
 	f.hurt_t = 0
@@ -836,7 +838,7 @@ func _save(f: SimFighter) -> void:
 func _footing(f: SimFighter) -> Vector2:
 	var steady := []
 	var shaky := []
-	for o in arena().get("rounds", []):
+	for o in _rounds:
 		for k in [-0.5, 0.0, 0.5]:
 			var x: float = o.pos.x + k * o.span
 			steady.append(Vector2(x, Ground.top_at(o, x) - f.half.y))
@@ -1302,7 +1304,7 @@ func _step_status(f: SimFighter) -> void:
 		if f.buffs[k] > 0: f.buffs[k] -= 1
 	Powers.step_fighter(self, f)
 	if phase != Phase.FIGHT or not f.alive: return
-	if arena().get("underwater", false) and f.safe_t == 0 and not in_air(f.pos):
+	if arena().get("underwater", false) and not in_air(f.pos):
 		_hurt(f, f.stats.max_hp * Tuning.DROWN_RATE * DT, -1, "drown")
 		if not f.alive: return
 	if f.stats.regen > 0.0: _heal(f, f.stats.regen * DT, true)
@@ -1335,6 +1337,15 @@ func _step_ground() -> void:
 	balls = balls.filter(func(b): return b[0].y < a.bounds.end.y + 300.0)
 	ground_t += 1
 	var carried := {}
+	var curved: Array = a.get("rounds", [])
+	for n in curved.size():
+		if not curved[n].has("bob"): continue
+		var by: Vector2 = Ground.round_at(curved[n], ground_t).pos - Ground.round_at(curved[n], ground_t - 1).pos
+		for f in fighters:
+			if f.back_t > 0 and f.back_on == -2 - n: f.back_to += by
+			elif f.alive and f.back_t == 0 and f.grounded and f.round_ == n:
+				f.pos += by
+				carried[f.id] = true
 	for i in a.blocks.size():
 		var b: Dictionary = a.blocks[i]
 		if not b.has("move"): continue
@@ -1360,15 +1371,26 @@ func _step_ground() -> void:
 			else: _push_out(f, now)
 		if b.get("spikes", 0.0) > 0.0:
 			var teeth := Rect2(now.position.x + 10.0, now.end.y, now.size.x - 20.0, b.spikes)
-			var off := Vector2.ZERO
+			var off := Vector2(1, -0.25)      # under a platform there is no room to go up
 			if b.spike_side == "top":
 				teeth.position.y = now.position.y - b.spikes
-				off = Vector2(0, -900)
+				off = Vector2(1, -1)
 			elif b.spike_side == "left":
 				teeth = Rect2(now.position.x - b.spikes, now.position.y + 10.0, b.spikes, now.size.y - 20.0)
-				off = Vector2(-700, -300)
+				off = Vector2(-1, -1)
 			for f in fighters:
-				if f.alive and teeth.intersects(_ducked(f)): _hazard(f, Tuning.SPIKE_HIT, off)
+				if not f.alive or not teeth.intersects(_ducked(f)): continue
+				if f.hazard_t > 0: continue
+				var way := off
+				if b.spike_side != "left" and f.pos.x < now.get_center().x: way.x = -1.0
+				var hp := f.hp + f.shield
+				_hazard(f, _base_hp(f))
+				if not f.alive or f.hp + f.shield >= hp: continue
+				# Lived through it: thrown clear, off whichever end is nearer.
+				f.vel = way * Tuning.SPIKE_KNOCK * (1.0 - 0.5 * f.stats.knock_resist)
+				f.hurt_t = 30
+				f.jump_cut = false
+				f.grounded = false
 	for p in a.get("pendulums", []):
 		var ball := Ground.ball_at(p, ground_t)
 		var way := signf(ball.x - Ground.ball_at(p, ground_t - 1).x)
@@ -1435,6 +1457,10 @@ func _hazard(f: SimFighter, damage: float, push := Vector2.ZERO) -> void:
 	_ev("map_hit", f.pos, {"id": f.id, "damage": damage})
 	_hurt(f, damage, -1, "crush", push)
 
+## What a fighter of this kind starts out with, before any patches. Spikes take all of it at once.
+func _base_hp(f: SimFighter) -> float:
+	return Tuning.BASE.max_hp * config.classes[f.class_id].get("mul", {}).get("max_hp", 1.0)
+
 ## A moving block nudges whoever is in its way out by the shortest route.
 func _push_out(f: SimFighter, b: Rect2) -> void:
 	var r := f.rect()
@@ -1470,13 +1496,14 @@ func _wear(i: int, damage: float) -> void:
 
 func cannon_at(n: int) -> Vector2:
 	var c: Dictionary = arena().cannons[n]
+	if c.slope >= 0: return c.pos + _rounds[c.slope].pos - arena().rounds[c.slope].pos
 	if c.on < 0: return c.pos
 	return c.pos + Ground.block_at(arena().blocks[c.on], ground_t).position - arena().blocks[c.on].rect.position
 
 ## Ticks until it fires next.
 func cannon_wait(n: int) -> int:
 	var every := _ticks(arena().cannons[n].every)
-	return every - phase_t % every
+	return every - (phase_t + roundi(arena().cannons[n].delay * 60.0)) % every
 
 ## It picks the nearest person not right beside it, sparks for a moment, then fires where they were.
 func _step_cannon(n: int) -> void:
@@ -1561,9 +1588,10 @@ func _index() -> void:
 		# A platform that was shot down still holds whoever rides it, but nothing else touches it.
 		var r := Ground.block_at(fixed[i], ground_t, cuts[i])
 		if r.position.y < arena().bounds.end.y + 300.0:
-			_fixed.append({"rect": r, "one_way": fixed[i].one_way or cuts[i] > 0, "mover": i, "closes": fixed[i].move.kind == "close"})
+			_fixed.append({"rect": r, "one_way": fixed[i].one_way or cuts[i] > 0, "mover": i, "closes": fixed[i].move.kind == "close", "hull": fixed[i].get("hull", false)})
 	_curves = []
-	for o in arena().get("rounds", []): _curves.append_array(Ground.columns(o))
+	_rounds = arena().get("rounds", []).map(func(o): return Ground.round_at(o, ground_t))
+	for o in _rounds: _curves.append_array(Ground.columns(o))
 	_blocks.append_array(_fixed)
 	for c in crates:
 		# One in mid-fall is no longer the upright box it was, so nothing bumps into it.

@@ -21,8 +21,6 @@ class_name Arena extends Node2D
 @export var slippery := false
 ## Seen from above: no gravity, everyone walks in all directions and shots fly straight.
 @export var top_down := false
-## Seconds nobody can be shot for at the start. For open maps, where starts can see each other.
-@export var safe_start := 0.0
 ## Under the sea: everyone floats, and slowly runs out of health outside the air bubbles.
 @export var underwater := false
 ## How many air bubbles there are at a time. Each comes up at an ArenaBubble chosen at random.
@@ -30,7 +28,7 @@ class_name Arena extends Node2D
 
 func to_data() -> Dictionary:
 	var d := {"title": title, "bounds": bounds, "blocks": [], "spawns": [], "powerups": [], "springs": [], "portals": [], "crates": [], "ghosts": [], "gravity": gravity, "wind": wind, "restock": restock,
-		"rounds": [], "pendulums": [], "cannons": [], "razors": [], "slippery": slippery, "loose_items": loose_items, "top_down": top_down, "safe_start": safe_start, "shifting": false,
+		"rounds": [], "pendulums": [], "cannons": [], "razors": [], "slippery": slippery, "loose_items": loose_items, "top_down": top_down, "shifting": false,
 		"underwater": underwater, "bubble_count": bubble_count, "bubbles": []}
 	var hulls := []
 	for n in find_children("*", "Node2D", true, false):
@@ -47,9 +45,10 @@ func to_data() -> Dictionary:
 		elif n is ArenaSlope:
 			d.rounds.append(n.to_ground(at))
 			hulls.append_array(n.hull(at))
+			d.shifting = d.shifting or n.travel != Vector2.ZERO
 		elif n is ArenaPendulum: d.pendulums.append(n.to_data(at))
 		elif n is ArenaRazor: d.razors.append({"pos": at, "radius": n.radius})
-		elif n is ArenaCannon: d.cannons.append({"pos": at, "every": n.every, "on": -1})
+		elif n is ArenaCannon: d.cannons.append({"pos": at, "every": n.every, "delay": n.delay, "on": -1, "slope": -1})
 		elif n is ArenaBubble: d.bubbles.append({"pos": at, "radius": n.radius})
 		elif n is ArenaSpawn: d.spawns.append(at)
 		elif n is ArenaPowerup: d.powerups.append(at)
@@ -59,6 +58,7 @@ func to_data() -> Dictionary:
 	# Nothing underfoot stays put.
 	if not d.blocks.is_empty() and d.blocks.all(func(b): return b.has("move")): d.shifting = true
 	for c in d.cannons:
+		for i in d.rounds.size(): if d.rounds[i].has("slope") and absf(Ground.top_at(d.rounds[i], c.pos.x) - c.pos.y) < 1.0 and absf(c.pos.x - d.rounds[i].pos.x) < d.rounds[i].span: c.slope = i
 		for i in d.blocks.size():
 			var r: Rect2 = d.blocks[i].rect
 			if absf(r.position.y - c.pos.y) < 1.0 and c.pos.x > r.position.x and c.pos.x < r.end.x: c.on = i
