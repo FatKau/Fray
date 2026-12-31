@@ -127,7 +127,7 @@ func run() -> void:
 	s = pair(["event_horizon"], 300.0); go(s, 310); ok(s.fighters[0].block_t > 0 and s.zones.size() == 1, "horizon: up after 5 s"); go(s, 245); ok(s.zones.is_empty() and s.fighters[1].hp < 50.0, "horizon: over after 4")
 	s = pair(["cold_aura"]); go(s, 3); ok(s.fighters[1].slow_t > 0, "cold aura")
 	s = pair(["payload_shot", "cryo_pulse"], 700.0); tap(s, BLOCK); go(s, 25); ok(s.fighters[1].slow_t == 0, "payload: out of reach of the block"); go(s, 1, FIRE, Vector2.ZERO, Vector2(1, -0.27)); go(s, 40); ok(s.fighters[1].slow_t > 0 and s.fighters[1].hp < 40.0, "payload: set off where it lands")
-	s = pair(["siphon_field"]); s.fighters[0].hp = 40.0; go(s, 60); ok(absf(s.fighters[0].hp - 45.25) < 0.6 and s.fighters[1].hp < 81.0, "siphon: 5 a second across")
+	s = pair(["siphon_field"]); s.fighters[0].hp = 40.0; go(s, 60); ok(absf(s.fighters[0].hp - 45.25) < 0.6 and absf(s.fighters[1].stats.max_hp - s.fighters[1].hp - 14.0) < 1.5, "siphon: 14 a second off them, 5 to you, not %.1f" % (s.fighters[1].stats.max_hp - s.fighters[1].hp))
 	s = pair([], 200.0, ["reboot"]); s._hurt(s.fighters[1], 500.0, 0, "shot"); ok(s.fighters[1].alive and s.fighters[1].hp > 30.0, "reboot: once"); s.fighters[1].safe_t = 0; s._hurt(s.fighters[1], 500.0, 0, "shot"); ok(not s.fighters[1].alive, "reboot: only once")
 	s = pair([], 200.0, ["reboot"]); s.fighters[1].pos = Vector2(1950, 600); go(s, 40); ok(s.fighters[1].alive and s.fighters[1].pos.y < 0.0, "reboot: back from a fall")
 	s = pair(["heat_vent"], 200.0); s.fighters[0].reload_t = 100; go(s, 90); ok(is_equal_approx(s.fighters[1].hp, 85.0 - 14.0), "heat vent: two waves")
