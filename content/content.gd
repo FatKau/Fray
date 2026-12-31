@@ -99,7 +99,7 @@ static func arena_paths() -> Array:
 		if f.ends_with(".tscn"): out.append("res://content/arenas/" + f)
 	out.sort()
 	for p in my_levels():
-		if FileAccess.file_exists(GRAVEYARD + p.get_file()): continue      # a changed copy of a retired map
+		if ResourceLoader.exists(GRAVEYARD + p.get_file()): continue      # a changed copy of a retired map
 		var own: String = "res://content/arenas/" + p.get_file()
 		if own in out: out[out.find(own)] = p
 		else: out.append(p)
