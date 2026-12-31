@@ -2,6 +2,8 @@
 
 2 to 4 player same-sofa arena shooter. Godot 4.8, GDScript. Open `project.godot` and press F5.
 
+On Windows, `play_latest.bat` downloads the newest version into `Fray Latest` in your user folder, opens it in Godot, and updates it each time you run it. It works from the desktop too.
+
 | | Move | Aim | Jump | Shoot | Block |
 |---|---|---|---|---|---|
 | Keyboard + mouse | WASD | Mouse | Space or W | Left click | Right click or Shift |
