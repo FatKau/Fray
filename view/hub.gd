@@ -310,10 +310,13 @@ func _next_outfit(s: Dictionary) -> void:
 # The Settings island only changes settings. Games start at the gates.
 
 ## The rows, as the options they stand for. The gate picks the mode, so it is not listed.
-const SETTINGS := [NAME_ROW, CONTROLS_ROW, TWEAKS_ROW, 1, 10, 2, 3, 4, 5, 6, 7, 8, 9]
+const SETTINGS := [NAME_ROW, CONTROLS_ROW, TWEAKS_ROW, LOBBY_MUSIC_ROW, MATCH_MUSIC_ROW, 1, 10, 2, 3, 4, 5, 6, 7, 8, 9]
 const NAME_ROW := -1
 const CONTROLS_ROW := -2
 const TWEAKS_ROW := -3
+const LOBBY_MUSIC_ROW := -4
+const MATCH_MUSIC_ROW := -5
+const MUSIC := {LOBBY_MUSIC_ROW: "lobby", MATCH_MUSIC_ROW: "match"}
 var _tweaks: TweakPanel        # open over the settings
 
 func _open_tweaks(s: Dictionary) -> void:
@@ -385,6 +388,9 @@ func _settings_input(s: Dictionary, f: SimInput, p: SimInput) -> void:
 	if row == TWEAKS_ROW:
 		if ok: _open_tweaks(s)
 		return
+	if MUSIC.has(row):
+		if dx != 0: Music.put(MUSIC[row], Music.volume(MUSIC[row]) + dx * Music.STEP)
+		return
 	if row == NAME_ROW:
 		if dx != 0: _cycle_name(s, dx)
 		if ok: s.edit = "A" if s.device.kind == "pad" else ""
@@ -408,9 +414,10 @@ func _refresh_sheet() -> void:
 	var lines := ["[font_size=40]Settings[/font_size]", ""]
 	for i in SETTINGS.size():
 		var row: int = SETTINGS[i]
-		var label := "Controls" if row == CONTROLS_ROW else "Movement and bullets" if row == TWEAKS_ROW else "Your name" if row == NAME_ROW else "Your health and damage" if row == 9 else "Round format" if row == 10 else str(all[row][0])
+		var label := "Controls" if row == CONTROLS_ROW else "Movement and bullets" if row == TWEAKS_ROW else "Lobby music" if row == LOBBY_MUSIC_ROW else "Music in matches" if row == MATCH_MUSIC_ROW else "Your name" if row == NAME_ROW else "Your health and damage" if row == 9 else "Round format" if row == 10 else str(all[row][0])
 		var value := ""
 		if row in [CONTROLS_ROW, TWEAKS_ROW]: value = "Change"
+		elif MUSIC.has(row): value = Music.shown(MUSIC[row])
 		elif row == NAME_ROW: value = shown_name(s, slots.find(s)) if s.edit == null else s.edit + "_"
 		elif row == 9: value = "%d%%" % s.handicap
 		elif row == 10: value = "BO2" if opts.get("bo2", false) else "BO1"

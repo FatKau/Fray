@@ -7,6 +7,8 @@ const AGAIN := 0.38            # seconds a pad direction is held before it repea
 const EVERY := 0.06
 
 var closable := false          # Esc or B shuts it
+var music := false             # a slider for the music in matches as well, on the pause screen
+var _rows: Array = []
 var row := 0
 var _bars: Array[HSlider] = []
 var _names: Array[Label] = []
@@ -34,13 +36,15 @@ func _ready() -> void:
 	grid.add_theme_constant_override("h_separation", 24)
 	grid.add_theme_constant_override("v_separation", 14)
 	v.add_child(grid)
-	for i in Tweaks.ROWS.size():
+	_rows = Tweaks.ROWS + ([["music", "Music"]] if music else [])
+	for i in _rows.size():
+		var song: bool = _rows[i][0] == "music"
 		var name_ := _label(210, HORIZONTAL_ALIGNMENT_RIGHT)
-		name_.text = Tweaks.ROWS[i][1]
+		name_.text = _rows[i][1]
 		var bar := HSlider.new()
-		bar.min_value = Tweaks.LOW
-		bar.max_value = Tweaks.HIGH
-		bar.step = Tweaks.STEP
+		bar.min_value = 0.0 if song else Tweaks.LOW
+		bar.max_value = 1.0 if song else Tweaks.HIGH
+		bar.step = Music.STEP if song else Tweaks.STEP
 		bar.focus_mode = FOCUS_NONE
 		bar.custom_minimum_size = Vector2(WIDE, 40)
 		bar.size_flags_vertical = SIZE_SHRINK_CENTER
@@ -50,10 +54,11 @@ func _ready() -> void:
 		_names.append(name_)
 		_bars.append(bar)
 		_values.append(value)
-		bar.value = Tweaks.values()[Tweaks.ROWS[i][0]]
+		bar.value = Music.volume("match") if song else Tweaks.values()[_rows[i][0]]
 		bar.value_changed.connect(func(x):
 			row = i
-			Tweaks.put(Tweaks.ROWS[i][0], x)
+			if song: Music.put("match", x)
+			else: Tweaks.put(_rows[i][0], x)
 			_tell())
 	_feel.focus_mode = FOCUS_NONE
 	_feel.size_flags_horizontal = SIZE_SHRINK_CENTER
@@ -97,7 +102,7 @@ func _paint(bar: HSlider) -> void:
 
 func _clear() -> void:
 	Tweaks.reset()
-	for i in _bars.size(): _bars[i].set_value_no_signal(1.0)
+	for i in Tweaks.ROWS.size(): _bars[i].set_value_no_signal(1.0)
 	_tell()
 
 func _press() -> void:
@@ -115,8 +120,8 @@ func _tell() -> void:
 
 func _show() -> void:
 	for i in _bars.size():
-		var id: String = Tweaks.ROWS[i][0]
-		_values[i].text = "%d%%   %s" % [roundi(Tweaks.values()[id] * 100.0), Tweaks.shown(id)]
+		var id: String = _rows[i][0]
+		_values[i].text = Music.shown("match") if id == "music" else "%d%%   %s" % [roundi(Tweaks.values()[id] * 100.0), Tweaks.shown(id)]
 		for l in [_names[i], _values[i]]: l.modulate = Content.accent() if i == row else Color("e8ddff")
 	_feel.text = "Movement feel     ◀ %s ▶" % Tweaks.FEELS[Tweaks.values().feel]
 	_feel.modulate = Content.accent() if row == _bars.size() else Color("e8ddff")
@@ -124,7 +129,7 @@ func _show() -> void:
 
 func _go(d: Vector2i) -> void:
 	if d.y != 0: row = posmod(row + d.y, _bars.size() + 2)
-	elif d.x != 0 and row < _bars.size(): _bars[row].value += d.x * Tweaks.STEP
+	elif d.x != 0 and row < _bars.size(): _bars[row].value += d.x * _bars[row].step
 	elif d.x != 0 and row == _bars.size(): _swap()
 	_show()
 
