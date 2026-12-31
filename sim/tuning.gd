@@ -108,6 +108,7 @@ const FRAY_RATE := 0.03          # share of max health per second, growing over 
 
 # Power-ups
 const PICKUP_EVERY := {"off": 0, "normal": 660, "lots": 270}  # ticks
+const PICKUP_BACK := 300         # ticks until one that is always there is back
 const PICKUP_KINDS := ["heal", "damage", "rapid", "shield", "chain", "jump"]
 const BUFF_TIME := 480           # ticks
 const PICKUP_HEAL := 35.0
@@ -133,8 +134,7 @@ const SPIKE_KNOCK := Vector2(1700, 1900)      # how hard spikes throw whoever ha
 const DROP_HIT := 25.0             # a shot-down platform landing on someone
 const BALL_HIT := 35.0
 const BALL_KNOCK := Vector2(1300, 420)
-const RAZOR_HIT := 35.0
-const RAZOR_KNOCK := 900.0
+const RAZOR_KNOCK := 2400.0         # for whoever has the health to live through a razor
 const HEDGE_HIT := 7.0             # each scratch while a closed hedge has hold of you
 const HEDGE_SLOW := 0.4            # share of your speed left while wading out of it
 const CANNON_SPEED := 2300.0

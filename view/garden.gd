@@ -12,12 +12,16 @@ var pool_at := Vector2.ZERO
 var _pool := Node2D.new()
 const LAP := 6060.0            # once round the lobby
 const MIDDLE := 1530.0         # halfway along the lap as it is laid out
+var _whirr := Cascade.new("observatory", -20.0, 800.0)      # the observatory's motor
 const ANGEL := 1.85            # how large the angel stands
 const ANGEL_AT := Vector2(-404, 0)      # her feet, from the middle of the pool
+const CHEER := -20.0           # dB, right at a gate: about as loud as the music
 var _halo: ColorRect
 var _angel := Angel.new()
 var people := func() -> Array: return []      # where those playing here are
 var _cascade := Cascade.new()
+# Behind the two gates somebody is always cheering.
+var _crowds := {"ffa": Cascade.new("cheer_ffa", CHEER, 800.0), "teams": Cascade.new("cheer_temple", CHEER, 800.0)}
 
 ## The copy of a place that is closest to another.
 static func nearest(x: float, to: float) -> float: return x + LAP * roundf((to - x) / LAP)
@@ -42,6 +46,7 @@ func _ready() -> void:
 	var life := Life.new()
 	life.garden = self
 	add_child(life)
+	add_child(_whirr)
 	add_child(_angel)
 	add_child(_pool)
 	var green := Node2D.new()
@@ -49,6 +54,7 @@ func _ready() -> void:
 	_pool.add_child(green)
 	_pool_falls(Vector2.ZERO)
 	add_child(_cascade)
+	for id in _crowds: add_child(_crowds[id])
 
 ## A thin stream pours from the angel's vase into the Mirror Pool, and rocks close the water in.
 func _pool_falls(at: Vector2) -> void:
@@ -130,15 +136,22 @@ func _place() -> void:
 	_angel.position = _pool.position + ANGEL_AT
 	_cascade.position = _angel.position + Vector2(Angel.MOUTH.x * ANGEL + 9.0, -60)
 	var shrine := _venue("range")
+	var tower := _venue("hall")
+	_whirr.position = Vector2(_by_cam(tower.x), tower.y - 100.0)
 	_halo.position = Vector2(_by_cam(shrine.x), shrine.y - 230.0) - _halo.size * 0.5
+	for id in _crowds:
+		var gate := _venue(id)
+		_crowds[id].position = Vector2(_by_cam(gate.x), gate.y - 60.0)
 
 func _process(dt: float) -> void:
 	_t += dt
 	_place()
 	_cascade.follow(people.call().map(func(at): return Vector2(nearest(at.x, _cascade.position.x), at.y)), dt)
+	for c in _crowds.values(): c.follow(people.call().map(func(at): return Vector2(nearest(at.x, c.position.x), at.y)), dt)
 	for v in venues:
 		var here := 0 if sim == null else sim.fighters.filter(func(f): return f.alive and absf(nearest(f.pos.x, v.x) - v.x) < v.get("reach", 190.0) + 40.0 and f.pos.y <= v.y and f.pos.y > v.y - 230.0).size()
 		_heat[v.id] = lerpf(_heat.get(v.id, 0.0), here, 1.0 - exp(-3.0 * dt))
+	_whirr.follow(people.call().map(func(at): return Vector2(nearest(at.x, _whirr.position.x), at.y)), dt)
 	queue_redraw()
 
 func _poly(points: Array, c: Color) -> void: draw_colored_polygon(PackedVector2Array(points), c)

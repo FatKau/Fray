@@ -94,6 +94,13 @@ static func _send(pad: int, side: String, effect: String) -> void:
 
 static func _begin() -> bool:
 	var path := ProjectSettings.globalize_path(HELPER)
+	# In an exported game it is packed away inside, where Windows cannot start it.
+	if OS.get_name() == "Windows" and OS.has_feature("template") and FileAccess.file_exists(HELPER):
+		path = ProjectSettings.globalize_path("user://triggers.exe")
+		if FileAccess.get_md5(path) != FileAccess.get_md5(HELPER):
+			var f := FileAccess.open(path, FileAccess.WRITE)
+			if f != null: f.store_buffer(FileAccess.get_file_as_bytes(HELPER))
+			f = null
 	if OS.get_name() != "Windows" or not FileAccess.file_exists(path):
 		_off = true
 		return false

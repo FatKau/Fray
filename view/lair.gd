@@ -7,6 +7,7 @@ var home: Node
 var view: MatchView
 var at_desk := false           # back from the editor: start beside the computer
 var _art: LairArt
+var _bleeps := []              # the servers, then the computer
 var _lovers := Lovers.new()
 var _menu: PadMenu
 var _keys: PadKeys
@@ -14,12 +15,15 @@ var _who: LocalInput           # whose hands are on the computer
 var _centre := CenterContainer.new()
 var _fade := ColorRect.new()
 var _age := 0.0
+var _news := ""                # an outfit just opened, along the bottom as in a match
+var _news_left := 0.0
 
 func _ready() -> void:
 	theme = load(Content.asset("res://content/ui/theme.tres"))
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	_setup()
+	_lovers.caught.connect(_found)
 	_build()
 	_centre.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_centre.mouse_filter = MOUSE_FILTER_IGNORE
@@ -68,17 +72,25 @@ func _build() -> void:
 	_art.add_child(_lovers)
 	view._world.add_child(_art)
 	view._world.move_child(_art, 0)
+	_bleeps = []
+	for at in [Vector2(-430, 120), LairArt.DESK + Vector2(0, -200)]:
+		var b := Cascade.new("servers", -20.0, 2000.0)
+		b.position = at
+		_art.add_child(b)
+		_bleeps.append(b)
+	# The computer talks lower and slower, so the two never say the same thing together.
+	_bleeps[1]._p.pitch_scale = 0.8
 	for i in sources.size():
 		if was.has(sources[i]): view.sim.fighters[i].pos = was[sources[i]]
 		elif at_desk: view.sim.fighters[i].pos = Vector2(LairArt.DESK.x - 60 + i * 40, 298.0 - view.sim.fighters[i].half.y)
 	view._cam.position = view.sim.fighters[0].pos + Vector2(0, -150)
 
-## Shots and blasts reach the two who are down here, as they do everyone in the garden.
+## Shots and blasts reach the lovers down here, as they do everyone in the garden.
 func _hit_lovers() -> void:
 	var sim := view.sim
 	var blasts := sim.events.filter(func(e): return e.type == "explode")
 	for s in sim.shots:
-		for i in 2:
+		for i in _lovers.hp.size():
 			if s.dead or not _lovers.alive(i) or 100 + i in s.hit: continue
 			var box: Rect2 = _lovers.body(i).grow(s.radius)
 			if not Hub._crosses(s.pos - s.vel * Sim.DT, s.pos, box) and not box.has_point(s.pos): continue
@@ -95,10 +107,20 @@ func _hit_lovers() -> void:
 			if s.pierce > 0: s.pierce -= 1
 			else: s.dead = true
 	for e in blasts:
-		for i in 2:
+		for i in _lovers.hp.size():
 			var box: Rect2 = _lovers.body(i)
 			var d: float = e.pos.distance_to(e.pos.clamp(box.position, box.end))
 			if _lovers.alive(i) and d < e.radius: _lovers.hurt(i, Tuning.BASE.damage * lerpf(0.7, 0.3, d / e.radius), (box.get_center() - e.pos).normalized())
+
+## Him with two women is worth a jacket for everybody.
+func _found(women: int) -> void:
+	if women < 2: return
+	var opened := Achievements.feat("scandals")
+	if opened.is_empty(): return
+	progress = Achievements.load_stats()
+	_news = "%s! New outfit for everyone: the leather jacket" % Achievements.skins()[opened[0]].how
+	_news_left = 6.0
+	Shimmer.chime(self)
 
 func close_options() -> bool:
 	if _keys != null: return true
@@ -108,6 +130,7 @@ func close_options() -> bool:
 
 func _process(dt: float) -> void:
 	_age += dt
+	_news_left -= dt
 	_fade.modulate.a = clampf(1.0 - (_age - 0.1) * 2.2, 0.0, 1.0)
 	_scan_pads()
 	var changed := false
@@ -160,6 +183,7 @@ func _process(dt: float) -> void:
 			_who = view.sources[k]
 			_levels()
 	_lovers.visitors = view.sim.fighters.map(func(f): return f.pos.x)
+	for b in _bleeps: b.follow(view.sim.fighters.map(func(f): return f.pos), dt)
 	_art.busy = move_toward(_art.busy, 1.0 if near else 0.0, dt * 3.0)
 	queue_redraw()
 
@@ -197,6 +221,7 @@ static func _title(path: String) -> String:
 	return t
 
 func _draw() -> void:
+	if _news_left > 0.0: _say(_news, Vector2(size.x * 0.5, size.y - 40.0), 30, Content.accent(), size.x)
 	if view == null or _menu != null or _keys != null: return
 	var cam := get_viewport().get_canvas_transform()
 	for spot in [[LairArt.DESK, -385.0, "Level computer", "press down to build a level", 230.0, Style.CYAN], [LairArt.LIFT, 60.0, "Lift", "press up to go back up", 100.0, Style.PINK]]:
@@ -206,7 +231,7 @@ func _draw() -> void:
 		_say(spot[2], at, 28, spot[5].lightened(0.35))
 		if here: _say(("▲ " if spot[2] == "Lift" else "▼ ") + spot[3], at + Vector2(0, 28), 21, Content.accent())
 
-func _say(s: String, at: Vector2, size_: int, c: Color) -> void:
+func _say(s: String, at: Vector2, size_: int, c: Color, width := 700.0) -> void:
 	var font := get_theme_font("font", "Label")
-	draw_string_outline(font, at - Vector2(350, 0), s, HORIZONTAL_ALIGNMENT_CENTER, 700, size_, 9, Style.INK)
-	draw_string(font, at - Vector2(350, 0), s, HORIZONTAL_ALIGNMENT_CENTER, 700, size_, c)
+	draw_string_outline(font, at - Vector2(width * 0.5, 0), s, HORIZONTAL_ALIGNMENT_CENTER, width, size_, 9, Style.INK)
+	draw_string(font, at - Vector2(width * 0.5, 0), s, HORIZONTAL_ALIGNMENT_CENTER, width, size_, c)

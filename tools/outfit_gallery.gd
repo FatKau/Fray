@@ -17,15 +17,15 @@ func run() -> void:
 				var s: FighterSkin = load(Content.asset("res://content/classes/%s/skin.tscn" % ids[c])).instantiate()
 				back.add_child(s)
 				s.kind = ids[c]
-				s.scale = Vector2.ONE * (1.7 if views.size() > 1 else 2.6)
-				s.position = Vector2(160 + (i % 6) * 320, 260 + i / 6 * 520)
-				if views.size() > 1: s.position = [Vector2(105, 170), Vector2(240, 170), Vector2(170, 370)][k] + Vector2((i % 6) * 320, i / 6 * 520)
+				s.scale = Vector2.ONE * (1.5 if views.size() > 1 else 2.2)
+				s.position = Vector2(130 + (i % 7) * 272, 260 + i / 7 * 520)
+				if views.size() > 1: s.position = [Vector2(80, 170), Vector2(205, 170), Vector2(140, 370)][k] + Vector2((i % 7) * 272, i / 7 * 520)
 				s.set_dye(Content.COLOURS[i % 4])
 				s.dress(list[i])
 				for t in 40: s.animate("idle", Vector2.ZERO, views[k], 0.016)
 			var l := Label.new()
 			l.text = Achievements.skins()[list[i]].name
-			l.position = Vector2(60 + (i % 6) * 320, 475 + i / 6 * 520)
+			l.position = Vector2(40 + (i % 7) * 272, 475 + i / 7 * 520)
 			l.add_theme_font_size_override("font_size", 26)
 			back.add_child(l)
 		await create_timer(0.2).timeout

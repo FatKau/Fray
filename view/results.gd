@@ -43,8 +43,8 @@ func setup(sim: Sim, names: Array, colours: Array, sources_: Array, ranked: bool
 	var stats := Achievements.load_stats()
 	var soon := Achievements.nearest(stats, 3)
 	if not soon.is_empty():
-		s += "\n[font_size=24][color=#7df9ff]Next outfits:  %s[/color][/font_size]" % "     ".join(soon.map(func(o):
-			return "%s, %s (%d/%d)" % [Achievements.skins()[o[0]].name, Achievements.skins()[o[0]].how.to_lower(), int(o[1]), int(o[2])]))
+		s += "\n[font_size=24][color=#7df9ff]Next outfits:  %s[/color][/font_size]" % "     ".join(soon.map(func(id):
+			return "%s, %s%s" % [Achievements.skins()[id].name, Achievements.how(id, stats).to_lower(), Achievements.so_far(id, stats)]))
 	if ranked: _graphs(d, table, names, colours, change, t)
 	t.text = s + "\n\n[color=#cdbad6]%s to go back to the lobby[/color][/center]" % Prompts.btn("jump")
 	add_child(t)

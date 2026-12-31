@@ -1,13 +1,21 @@
 class_name Cascade extends Node2D
-## The sound of falling water, like soft rain. It swells as somebody playing here comes near, and is heard from the
-## side it is on. With several players it goes by whoever is closest.
+## A sound that belongs to a place: the falling water, to begin with. It swells as somebody playing here comes near, and
+## is heard from the side it is on. With several players it goes by whoever is closest.
 const FAR := 1500.0             # px at which it can first be heard
 const LOUD := -13.0             # dB, standing under it
 const HUSH := -60.0             # as good as silent
+var sound := "waterfall"        # in content/sfx, made to loop
+var loud := LOUD
+var far := FAR
 var _p := AudioStreamPlayer2D.new()
 
+func _init(sound_ := "waterfall", loud_ := LOUD, far_ := FAR) -> void:
+	sound = sound_
+	loud = loud_
+	far = far_
+
 func _ready() -> void:
-	var s: AudioStreamWAV = Content.find("res://content/sfx/waterfall", [".wav"])
+	var s: AudioStreamWAV = Content.find("res://content/sfx/" + sound, [".wav"])
 	if s == null: return
 	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	s.loop_end = int(s.get_length() * s.mix_rate)
@@ -19,9 +27,9 @@ func _ready() -> void:
 	add_child(_p)
 
 ## How loud it is this far away: gentle at first, then quickly as you get there.
-static func level(away: float) -> float:
-	var near := clampf(1.0 - away / FAR, 0.0, 1.0)
-	return HUSH if near <= 0.0 else maxf(HUSH, LOUD + linear_to_db(near * near))
+func level(away: float) -> float:
+	var near := clampf(1.0 - away / far, 0.0, 1.0)
+	return HUSH if near <= 0.0 else maxf(HUSH, loud + linear_to_db(near * near))
 
 ## ears: where the people playing here are.
 func follow(ears: Array, dt: float) -> void:

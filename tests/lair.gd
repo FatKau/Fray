@@ -48,8 +48,10 @@ func shot(n: String) -> void:
 func go() -> void:
 	Lobby.prefs_path = "user://test_characters.json"
 	Achievements.path_ = "user://test_achievements.json"
+	DirAccess.remove_absolute(Achievements.path_)
 	Records.path_ = "user://test_lair_records.json"
 	var before := Content.my_levels()
+	Lovers.women = 1
 	var m = load("res://view/main.tscn").instantiate()
 	root.add_child(m)
 	await process_frame
@@ -68,6 +70,16 @@ func go() -> void:
 	await create_timer(0.8).timeout
 	var f: SimFighter = m.lobby.view.sim.fighters[0]
 	ok(f.grounded and absf(f.pos.x - LairArt.LIFT.x) < 80.0, "out of the lift, on its floor")
+	var heard := []
+	var sides := []
+	for x in [-900.0, -430.0, LairArt.DESK.x, 1000.0]:
+		f.pos.x = x
+		await create_timer(1.5).timeout
+		heard.append(m.lobby._bleeps.map(func(b): return roundi(b._p.volume_db) if b._p.playing else -60))
+		sides.append(m.lobby._bleeps.map(func(b): return roundi(b._p.get_global_transform_with_canvas().origin.x - root.get_visible_rect().size.x * 0.5)))
+	ok(heard[1][0] > heard[1][1] and heard[2][1] > heard[2][0] and heard.all(func(h): return h.max() > -40 and h.max() <= -20), "the servers and the computer bleep, each louder close by: %s dB" % [heard])
+	ok(sides[0].min() > 50 and sides[3].max() < -50, "from the side they are on: %s" % [sides])
+	ok(m.lobby._bleeps[0]._p.pitch_scale != m.lobby._bleeps[1]._p.pitch_scale, "and never in step")
 	f.pos.x = LairArt.DESK.x
 	await shot("room")
 	await tap(Vector2.DOWN)
@@ -159,19 +171,74 @@ func go() -> void:
 	await tap(Vector2.UP)
 	for i in 4: await process_frame
 	ok(m.lobby is Hub and m.lobby.humans().size() == 1, "the lift goes back up")
+	var wore := Lovers._worn
+	ok(not Achievements.unlocked("rebel", Achievements.load_stats()) and Achievements.load_stats().get("scandals", 0.0) == 0.0, "finding him with one woman opens nothing")
+	Lovers.women = 2
 	m.open_lair()
 	await process_frame
-	ok(m.lobby._lovers.both(), "the couple are back on the next visit")
+	ok(m.lobby._lovers.both() and not m.lobby._lovers.dresses[0] in wore, "the couple are back on the next visit, and her dress is not the same")
+	ok(m.lobby._lovers.hp.size() == 3, "this time there are two of her")
+	await couple(m.lobby, m.lobby.view.sim.fighters[0])
+	m.open_lobby("lair")
+	await process_frame
+	var seat: Dictionary = m.lobby.humans()[0]
+	for i in 5: if not Achievements.skins().get(seat.skin, {}).has("hint"): m.lobby._next_outfit(seat)
+	ok(Achievements.skins().get(seat.skin, {}).has("hint") and m.lobby.worn(seat) == seat.skin, "back up, the jacket can be put on straight away: %s" % seat.skin)
+	await shot("jacket")
+	visits()
 	for p in Content.my_levels(): if not p in before: DirAccess.remove_absolute(p)
 	DirAccess.remove_absolute(LevelEditor.KEEP + "zz_test_level.tscn")
 	Content.forget_arenas()
 	rules()
+	DirAccess.remove_absolute(Achievements.path_)
 	print("lair: %d failed" % fails)
 	quit(1 if fails else 0)
 
-## The two who are down there: wandering, kissing when found, caught, and off again.
+## Many visits: her dress, how often there are two of her, and each of them dying first.
+func visits() -> void:
+	Lovers.women = 0
+	var last := []
+	var worn := {}
+	var pairs := 0
+	var fresh := true
+	var apart := true
+	for i in 1000:
+		var l := Lovers.new()
+		root.add_child(l)
+		for d in l.dresses:
+			worn[d] = true
+			if d in last: fresh = false
+		if l.dresses.size() == 2:
+			pairs += 1
+			if l.dresses[0] == l.dresses[1]: apart = false
+		last = l.dresses
+		l.free()
+	ok(fresh and worn.size() == Lovers.DRESSES.size(), "over 1000 visits she wears all %d dresses, never one from the time before" % worn.size())
+	ok(pairs > 140 and pairs < 260, "two of her on about one visit in five: %d in 1000" % pairs)
+	ok(apart, "and those two never dress the same")
+	for n in [1, 2]:
+		Lovers.women = n
+		for i in n + 1:
+			var l := Lovers.new()
+			root.add_child(l)
+			l.hurt(i, 999.0, Vector2.RIGHT)
+			var from := l.position.x
+			var ran := 0.0
+			var quiet := true
+			for k in 300:
+				l._process(1.0 / 30.0)
+				ran = maxf(ran, absf(l.position.x - from))
+				if l.doing != Lovers.STROLL or l.words != "": quiet = false
+			ok(quiet and ran > 100.0 and range(n + 1).all(func(o): return l.alive(o) == (o != i) and l._all[o].visible == (o != i)), "with %d of her, number %d dies and the rest run off" % [n, i])
+			l.free()
+	Lovers.women = 0
+
+## Those who are down there: wandering, kissing when found, caught, and off again.
 func couple(lair: Lair, f: SimFighter) -> void:
 	var l: Lovers = lair._lovers
+	var women := l.hp.size() - 1
+	var tag := "" if women == 1 else "_two"
+	var said := l._chatter.chirps      # they may have been walked in on already
 	f.pos.x = -1000.0
 	await physics_frame
 	await process_frame
@@ -193,7 +260,7 @@ func couple(lair: Lair, f: SimFighter) -> void:
 	l.position.x = 500.0
 	l.stroll()
 	l._goal = 200.0
-	await shot("stroll")
+	await shot("stroll" + tag)
 	l.position.x = 500.0
 	l._goal = 200.0
 	f.pos.x = 100.0
@@ -202,17 +269,34 @@ func couple(lair: Lair, f: SimFighter) -> void:
 	f.pos.x = l.position.x - 100.0
 	for i in 5: await process_frame
 	ok(l.doing == Lovers.KISS, "still kissing with someone right there")
-	await shot("kiss")
+	ok(l._chatter.chirps == said, "and too busy to chirp")
+	await shot("kiss" + tag)
+	var given := {}
 	var end := Time.get_ticks_msec() + 5000
-	while l.doing == Lovers.KISS and Time.get_ticks_msec() < end: await process_frame
+	while l.doing == Lovers.KISS and Time.get_ticks_msec() < end:
+		if absf(l._lean) == 1.0: given[l._turn] = l._him.flip_h
+		await process_frame
+	ok(given == ({1: false} if women == 1 else {1: false, 2: true}), "he turns to each of them, %s" % given)
 	ok(l.doing == Lovers.CAUGHT and l.words == "How did you find us down here???", "then they notice")
+	var jackets := Achievements.skins().keys().filter(func(k): return Achievements.skins()[k].stat == "scandals")
+	ok(jackets.size() == 4 and jackets.all(func(k): return Achievements.unlocked(k, Achievements.load_stats()) == (women == 2)), "the leather jackets are %s" % ("open and saved" if women == 2 else "still locked"))
+	ok((lair._news_left > 0.0) == (women == 2), "announced: '%s'" % lair._news)
 	var at := l.position.x
 	lair._build()
 	await process_frame
 	ok(lair._lovers == l and l.is_inside_tree() and l.position.x == at and l.doing == Lovers.CAUGHT, "someone joining does not disturb them")
-	await shot("found")
+	await shot("found" + tag)
+	var chirps := l._chatter.chirps
+	if women == 2:
+		lair._news_left = 0.0
+		l._caught(1.0)
+		ok(lair._news_left <= 0.0, "finding them again says nothing new")
 	for i in 150: l._process(1.0 / 30.0)
 	ok(l.doing == Lovers.STROLL and l.words == "", "and they wander off")
+	ok(l._chatter.chirps > chirps + 4 and l._chatter.chirps - said < 16, "chirping while they talk, %d times" % (l._chatter.chirps - said))
+	chirps = l._chatter.chirps
+	for i in 60: l._process(1.0 / 30.0)
+	ok(l._chatter.chirps == chirps, "and not afterwards")
 	l.position.x = 300.0
 	l.stroll()
 	f.pos.x = 100.0
@@ -223,7 +307,7 @@ func couple(lair: Lair, f: SimFighter) -> void:
 		s.life = 60
 		s.damage = 60.0
 		s.radius = 8.0
-		s.hit = [101 - i]
+		s.hit = range(100, 101 + women).filter(func(t): return t != 100 + i)
 		lair.view.sim.shots.append(s)
 	shoot.call(1)
 	for i in 10: await physics_frame
@@ -231,9 +315,15 @@ func couple(lair: Lair, f: SimFighter) -> void:
 	shoot.call(1)
 	for i in 10: await physics_frame
 	ok(not l.alive(1) and l.alive(0) and not l._her.visible and l._him.visible and l.doing == Lovers.STROLL, "two kill her, and he runs")
-	await shot("alone")
+	if women == 2:
+		for n in 2:
+			shoot.call(2)
+			for i in 10: await physics_frame
+		ok(not l.alive(2) and not l._all[2].visible and l.alive(0) and l.doing == Lovers.STROLL, "the other woman goes the same way")
+	await shot("alone" + tag)
 	for i in 300: l._process(1.0 / 30.0)
 	ok(l.doing == Lovers.STROLL and l.words == "", "alone, he neither kisses nor speaks")
+	ok(l._chatter.chirps == chirps and not l._chatter.playing, "nor chirps")
 	shoot.call(0)
 	for i in 10: await physics_frame
 	shoot.call(0)

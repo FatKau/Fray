@@ -5,6 +5,7 @@ signal leave
 var home: Node
 var view: MatchView
 var _art: HallArt
+var _whirr: Cascade            # the motor that turns the dome
 var _book: StatBook
 var _who: LocalInput           # whose hands are on the book
 var _fade := ColorRect.new()
@@ -60,6 +61,10 @@ func _build() -> void:
 	_art.here = here
 	view._world.add_child(_art)
 	view._world.move_child(_art, 0)
+	# Up under the open dome, and reaching well past the walls so it never fades out in here.
+	_whirr = Cascade.new("observatory", -16.0, 4000.0)
+	_whirr.position = Vector2(0, -300)
+	_art.add_child(_whirr)
 	for i in sources.size(): if was.has(sources[i]): view.sim.fighters[i].pos = was[sources[i]]
 	view._cam.position = view.sim.fighters[0].pos + Vector2(0, -150)
 
@@ -114,6 +119,7 @@ func _process(dt: float) -> void:
 			leave.emit()
 			return
 		if at_book: _open(view.sources[k])
+	_whirr.follow(view.sim.fighters.map(func(f): return f.pos), dt)
 	_art.busy = move_toward(_art.busy, 1.0 if near else 0.0, dt * 3.0)
 	queue_redraw()
 

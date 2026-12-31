@@ -96,7 +96,7 @@ func _ready() -> void:
 func _setup() -> void:
 	records = Records.load_all()
 	progress = Achievements.load_stats()
-	_maps = Content.arena_data().map(func(a): return a.title + Ratings.tag(a.path))
+	_list_maps()
 	if slots.is_empty(): slots = [null, null, null, null]
 	for s in slots:
 		if s == null: continue
@@ -106,6 +106,10 @@ func _setup() -> void:
 		_devices.append(s.device)
 	_scan_pads()
 	resume()
+
+func _list_maps() -> void:
+	_maps = Content.arena_data().map(func(a): return ("Legacy: " if a.path.begins_with(Content.GRAVEYARD) else "") + a.title + Ratings.tag(a.path))
+	if opts.map >= _maps.size(): opts.map = -1
 
 ## Starts listening again. Anything already held down does not count as a press.
 func resume() -> void:
@@ -417,8 +421,9 @@ func _skin_note(id: String) -> String:
 	var all := Achievements.skins()
 	if id == "":
 		var open := all.keys().filter(func(k): return Achievements.unlocked(k, progress)).size()
-		return "%d of %d outfits unlocked, 12 for each character" % [open, all.size()]
+		return "%d of %d outfits unlocked, %d for each character" % [open, all.size(), all.size() / Content.classes().size()]
 	if Achievements.unlocked(id, progress): return "Unlocked: " + all[id].how
+	if all[id].has("hint"): return Achievements.how(id, progress)
 	return "%s\n%d of %d so far" % [all[id].how, int(progress.get(all[id].stat, 0)), int(all[id].goal)]
 
 ## Who the "By Elo" handicap helps: +1 is 400 Elo or more below the table's average.
