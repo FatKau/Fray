@@ -10,8 +10,8 @@ var _t := 0.0
 const POOL := 1.5              # the Mirror Pool is drawn at its original size, then scaled by this
 var pool_at := Vector2.ZERO
 var _pool := Node2D.new()
-const LAP := 5320.0            # once round the lobby
-const MIDDLE := 1160.0         # halfway along the lap as it is laid out
+const LAP := 6060.0            # once round the lobby
+const MIDDLE := 1530.0         # halfway along the lap as it is laid out
 const ANGEL := 1.85            # how large the angel stands
 const ANGEL_AT := Vector2(-404, 0)      # her feet, from the middle of the pool
 var _halo: ColorRect

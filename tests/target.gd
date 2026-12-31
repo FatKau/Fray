@@ -24,7 +24,7 @@ func go() -> void:
 	hub._devices.append(h)
 	hub.join(h)
 	hub._build()
-	hub.view.sim.fighters[0].pos = Vector2(3000, 430)
+	hub.view.sim.fighters[0].pos = Vector2(3740, 430)
 	for i in 60: await physics_frame
 	var t: SimFighter = hub.view.sim.fighters[hub._target]
 	var low := INF
@@ -36,7 +36,7 @@ func go() -> void:
 	var x := t.pos.x
 	for i in 960:
 		await physics_frame
-		var off := t.pos.x - Garden.nearest(3400.0, t.pos.x)
+		var off := t.pos.x - Garden.nearest(4140.0, t.pos.x)
 		low = minf(low, off)
 		high = maxf(high, off)
 		jump = maxf(jump, absf(t.pos.x - x))
@@ -51,7 +51,7 @@ func go() -> void:
 	t.vel = Vector2(1500, -500)
 	t.grounded = false
 	for i in 200: await physics_frame
-	ok(t.grounded and absf(t.pos.x - Garden.nearest(3400.0, t.pos.x)) < 230.0 and t.pos.y < 130.0, "back on the platform after being knocked off")
+	ok(t.grounded and absf(t.pos.x - Garden.nearest(4140.0, t.pos.x)) < 230.0 and t.pos.y < 130.0, "back on the platform after being knocked off")
 	# She is that fighter, to look at and to hear.
 	var lady: Folk = hub._folk.filter(func(n): return n.id == "lady")[0]
 	await process_frame
