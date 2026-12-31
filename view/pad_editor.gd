@@ -213,7 +213,7 @@ const ABOUT := {"Solid": "Ground and walls", "Ledge": "Jump up through it, drop 
 	"Portal pair": "In one, out of the other", "Power-up": "Where power-ups appear", "Start": "Where a player begins. Needs 4"}
 
 func _add_menu() -> void:
-	open_menu("Add a piece", LevelEditor.PIECES.map(func(p): return {"text": "%s:  %s" % [p, ABOUT[p]], "ok": func():
+	open_menu("Add a piece", LevelEditor.PIECES.map(func(p): return {"text": "%s:  %s" % [p, ABOUT[p]], "picture": func(): return PiecePicture.new(p, Vector2(420, 300), ed.map, ed.next_link()), "ok": func():
 		close_menu()
 		ed.add_piece(p, at)
 		if p == "Portal pair": return

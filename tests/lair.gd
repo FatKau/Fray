@@ -145,12 +145,8 @@ func go() -> void:
 	await create_timer(0.8).timeout
 	await tap(Vector2.DOWN)
 	await tap(Vector2.ZERO, SimInput.BLOCK)
-	ok(not m.lobby._art.lovers.found, "nobody has looked behind the far racks")
-	f.pos.x = 900.0
-	for i in 5: await process_frame
-	ok(m.lobby._art.lovers.found and m.lobby._art.lovers.words == "How did you find us down here???", "whoever is behind them gets caught")
-	m.lobby.view._cam.position.x = 700.0
-	await shot("found")
+	await couple(m.lobby, f)
+	f = m.lobby.view.sim.fighters[0]
 	f.pos.x = LairArt.DESK.x
 	await physics_frame
 	await tap(Vector2.DOWN)
@@ -169,6 +165,51 @@ func go() -> void:
 	rules()
 	print("lair: %d failed" % fails)
 	quit(1 if fails else 0)
+
+## The two who are down there: wandering, kissing when found, caught, and off again.
+func couple(lair: Lair, f: SimFighter) -> void:
+	var l: Lovers = lair._lovers
+	f.pos.x = -1000.0
+	await physics_frame
+	await process_frame
+	l.position.x = 600.0
+	l._shy = 0.0
+	l._left = 0.0
+	l.kiss()
+	l._left = 0.0
+	var low := INF
+	var high := -INF
+	var kissed := false
+	for i in 1500:                 # 50 seconds of theirs
+		l._process(1.0 / 30.0)
+		low = minf(low, l.position.x)
+		high = maxf(high, l.position.x)
+		if i > 5 and l.doing == Lovers.KISS: kissed = true
+	ok(high - low > 200.0 and low >= Lovers.FROM and high <= Lovers.TO, "the couple wander about the room, %.0f to %.0f" % [low, high])
+	ok(kissed and l.words == "", "stopping to kiss, and nobody has caught them")
+	l.position.x = 500.0
+	l.stroll()
+	l._goal = 200.0
+	await shot("stroll")
+	l.position.x = 500.0
+	l._goal = 200.0
+	f.pos.x = 100.0
+	for i in 5: await process_frame
+	ok(l.doing == Lovers.KISS, "whoever comes across them finds them kissing")
+	f.pos.x = l.position.x - 100.0
+	for i in 5: await process_frame
+	ok(l.doing == Lovers.KISS, "still kissing with someone right there")
+	await shot("kiss")
+	var end := Time.get_ticks_msec() + 5000
+	while l.doing == Lovers.KISS and Time.get_ticks_msec() < end: await process_frame
+	ok(l.doing == Lovers.CAUGHT and l.words == "How did you find us down here???", "then they notice")
+	var at := l.position.x
+	lair._build()
+	await process_frame
+	ok(lair._lovers == l and l.is_inside_tree() and l.position.x == at and l.doing == Lovers.CAUGHT, "someone joining does not disturb them")
+	await shot("found")
+	for i in 150: l._process(1.0 / 30.0)
+	ok(l.doing == Lovers.STROLL and l.words == "", "and they wander off")
 
 func rules() -> void:
 	var idle := SimInput.make(Vector2.ZERO, Vector2.RIGHT, 0)

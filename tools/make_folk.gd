@@ -209,7 +209,7 @@ func sage() -> void:
 	outline()
 	big("folk/sage/cane")
 
-## The two hiding in the lair, each busy and caught. Both look right; the game turns her round.
+## The two in the lair, each kissing, strolling and caught. Both look right; the game turns her round.
 const TAN := [Color("a8604e"), Color("d99572"), Color("f2bd94"), Color("ffe0bd")]
 const GREY := [Color("5a5f7d"), Color("8b91ad"), Color("b9bfd4"), Color("eef1fb")]
 const LEATHER := [Color("0a0814"), Color("191527"), Color("2d2843"), Color("6f6a94")]
@@ -227,7 +227,7 @@ func lovers() -> void:
 		[oval(34, 23, 12, 10.5), [TAN[1]]], [oval(34, 21.5, 12, 10.5), TAN],
 		[pts([19, 38, 18, 16, 24, 7, 43, 7, 48, 14, 48, 20, 43, 14, 34, 14, 26, 18, 25, 38]), JET], [pts([26, 9, 38, 8, 30, 11]), [JET[3]]], [oval(23, 14, 2.4, 2.4), HOT]]
 	for who in [["him", him], ["her", her]]:
-		for mood in ["kiss", "caught"]:
+		for mood in ["kiss", "stroll", "caught"]:
 			start(64, 64)
 			for p in who[1]: shape(p[0], p[1])
 			outline()
@@ -245,6 +245,10 @@ func lovers() -> void:
 				line(Vector2(x, 17 if mood == "kiss" else 14), Vector2(x + 4, 17 if mood == "kiss" else 14), lash)
 			for x in [27, 28, 45]: put(x, 25, HOT[2])
 			if mood == "kiss": shape(oval(45.5, 27.5, 1.8, 1.6), [HOT[1]])
+			elif mood == "stroll":
+				line(Vector2(34, 27), Vector2(39, 27), INK)
+				put(33, 26, INK)
+				put(40, 26, INK)
 			else: shape(oval(37.5, 28, 2.2, 2.6), [INK])
 			big("folk/lovers/%s_%s" % [who[0], mood])
 
