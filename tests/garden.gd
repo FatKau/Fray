@@ -139,5 +139,19 @@ func run() -> void:
 		hands[0].at = Vector2.ZERO
 		for i in 25: await physics_frame
 		ok(f[0].pos.y + f[0].half.y < hop[1] + 3.0, "a plain jump reaches the stone at %d: feet at %.0f" % [hop[1], f[0].pos.y + f[0].half.y])
+	# Free-for-All starts without bots, and alone you have to add one.
+	for n in range(1, 4): hub.slots[n] = null
+	hub._build()
+	await process_frame
+	hub.view.sim.fighters[0].pos = Vector2(2300, 550)
+	await create_timer(0.8).timeout
+	await press(hands[0], Vector2.DOWN)
+	ok(s.get("gate", "") == "ffa" and hub.opts.bots == 0, "Free-for-All opens with %d bots" % hub.opts.bots)
+	ok(not hub.can_start() and "Needs another player or a bot" in hub._sheet_text.text, "alone, it says what is missing")
+	await shot("garden_ffa_panel")
+	await press(hands[0], Vector2.RIGHT)
+	ok(hub.opts.bots == 1 and hub.can_start(), "one step right adds a bot, and the match can start")
+	await press(hands[0], Vector2.LEFT)
+	ok(hub.opts.bots == 0, "and one step left takes it away")
 	print("garden: %d failed" % bad)
 	quit(1 if bad else 0)
