@@ -21,15 +21,15 @@ func _draw() -> void:
 	# Down each side as far as the floor line, then along underneath.
 	_line(Vector2(b.position.x, b.position.y - 400.0), Vector2(b.position.x, floor_), Vector2.LEFT)
 	_line(Vector2(b.end.x, b.position.y - 400.0), Vector2(b.end.x, floor_), Vector2.RIGHT)
-	_line(Vector2(b.position.x, floor_), Vector2(b.end.x, floor_), Vector2.DOWN)
+	_line(Vector2(b.position.x, floor_), Vector2(b.end.x, floor_), Vector2.DOWN, Style.PINK if sim.arena().get("shark_depth", 0.0) != 0.0 else Style.CYAN)
 
-func _line(from: Vector2, to: Vector2, out: Vector2) -> void:
+func _line(from: Vector2, to: Vector2, out: Vector2, base := Style.CYAN) -> void:
 	var way := (to - from).normalized()
 	var n := int(from.distance_to(to) / (DASH * 2.0))
 	for i in n:
 		var p := from + way * (i * DASH * 2.0 + DASH * 0.5)
 		var glow := 0.0
-		var c := Style.CYAN
+		var c := base
 		for f in sim.fighters:
 			if not f.alive: continue
 			var k := clampf(1.0 - p.distance_to(f.pos) / NEAR, 0.0, 1.0)

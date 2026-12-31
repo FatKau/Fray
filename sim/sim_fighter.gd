@@ -51,6 +51,7 @@ var back_t := 0                # flying back onto the map: ticks left, untouchab
 var back_on := -1              # the moving block being flown back to, or -1
 var hazard_t := 0              # until this runs out, spikes and the like cannot hurt again
 var snag_t := 0                # caught in a hedge
+var breath := Tuning.BREATH    # seconds of air left, under the sea
 var round_ := -1               # which curved ground is underfoot, or -1
 var lunge := Vector2.ZERO      # which way, seen from above
 var back_from := Vector2.ZERO

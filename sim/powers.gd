@@ -151,6 +151,7 @@ static func reboot(m: Sim, f: SimFighter, fell: bool) -> bool:
 	f.rebooted = true
 	f.hp = f.stats.max_hp * f.stats.reboot
 	f.safe_t = 60
+	f.breath = Tuning.BREATH
 	for k in ["burn_t", "poison_t", "slow_t", "daze_t", "mute_t", "debt_t"]: f.set(k, 0)
 	f.burn_dps = 0.0
 	f.poison_dps = 0.0

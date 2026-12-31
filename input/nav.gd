@@ -14,7 +14,7 @@ static var _made := {}
 
 static func of(arena: Dictionary, jumps := 1) -> Nav:
 	var climb := 240.0 if jumps < 2 else 400.0
-	if arena.get("underwater", false): climb = 380.0 if jumps < 2 else 620.0      # jumps go higher there
+	if arena.get("underwater", false): climb = 430.0 if jumps < 2 else 700.0      # jumps go higher there
 	var key := hash([arena.title, arena.bounds, arena.blocks, climb])
 	if not _made.has(key): _made[key] = Nav.new(arena, climb)
 	return _made[key]

@@ -41,6 +41,7 @@ var _faders: Array = []
 var _parts: Array = []         # rolls, pendulums and cannons, which the simulation moves
 var _shot_iron := Node2D.new()  # cannonballs
 var _ground_was := 0
+var _shark := SharkView.new()
 var _trails := Trails.new()
 var _sky: ShaderMaterial
 var _decor: Decor
@@ -132,6 +133,9 @@ func _ready() -> void:
 		edge.sim = sim
 		edge.colours = colours
 		_world.add_child(edge)
+	_shark.sim = sim
+	_shark.z_index = 2
+	_world.add_child(_shark)
 	_shot_iron.z_index = 3
 	_shot_iron.draw.connect(_draw_balls)
 	_world.add_child(_shot_iron)
@@ -198,6 +202,7 @@ func slide(dx: float) -> void:
 func _remember() -> void:
 	_prev.clear()
 	_ground_was = sim.ground_t
+	_prev["shark"] = sim.shark.get("pos")
 	for f in sim.fighters: _prev[-1 - f.id] = f.pos
 	for s in sim.shots: _prev[s.id] = s.pos
 	for c in sim.crates: _prev["c%d" % c.id] = [c.pos, c.half]
@@ -245,14 +250,15 @@ func _start_replay() -> void:
 	_real = sim
 	_swap(_tape.rewind(sim.config))
 	replaying = true
-	_hud.replay = "%s takes out %s" % [names[_tape.winner], names[_tape.loser]] if _tape.winner >= 0 else "%s goes down" % names[_tape.loser]
+	_hud.replay = "%s feeds %s to the shark" % [names[_tape.winner], names[_tape.loser]] if _tape.eaten and _tape.winner >= 0 else "%s is eaten by the shark" % names[_tape.loser] if _tape.eaten \
+		else "%s takes out %s" % [names[_tape.winner], names[_tape.loser]] if _tape.winner >= 0 else "%s goes down" % names[_tape.loser]
 	_camera(10.0)                 # a straight cut, no drifting over
 
 ## Everything on screen follows another copy of the game.
 func _swap(to: Sim) -> void:
 	sim = to
 	_hud.sim = to
-	for n in _world.get_children(): if n is Breeze or n is ZoneView: n.sim = to
+	for n in _world.get_children(): if n is Breeze or n is ZoneView or n is SharkView: n.sim = to
 	for nodes in [_shots, _pickups, _crates]:
 		for n in nodes.values(): n.queue_free()
 		nodes.clear()
@@ -515,6 +521,7 @@ func _process(dt: float) -> void:
 		var from: Vector2 = _prev.get(-1 - f.id, f.pos)
 		# Don't slide across the map when teleporting.
 		v.position = f.pos if from.distance_to(f.pos) > 200.0 else from.lerp(f.pos, k)
+		v.sea = sim.arena_idx >= 0 and sim.arena().get("underwater", false)
 		v.sync(f, dt if running else 0.0, sim.phase == Sim.Phase.ROUND_END and f.team == sim.round_winner)
 		if sim.round_no == 0: v.visible = false
 	_sync_sprites(sim.shots, _shots, _new_shot)
@@ -558,6 +565,7 @@ func _process(dt: float) -> void:
 		n.modulate.a = 0.4 if p.life < 180 and p.life % 20 < 10 else 1.0
 	_pick.sync(sim, names)
 	_light_ground(dt)
+	_shark.follow(_prev.get("shark"), k, dt if running else 0.0)
 	_camera(dt)
 
 func _draw_balls() -> void:
@@ -669,6 +677,9 @@ func _camera(dt: float) -> void:
 		if not replaying and gone or f.id in unframed: continue
 		var r := Rect2(f.pos if f.alive or replaying else _graves[f.id][0], Vector2.ZERO).grow_individual(420, 360, 420, 300)
 		if hub: r = Rect2(f.pos, Vector2.ZERO).grow_individual(420, 560, 420, 290)      # more sky than soil
+		# Close to the shark's water, look further down: it should be seen coming.
+		var deep: float = sim.arena().get("shark_depth", 0.0)
+		if deep != 0.0 and f.alive: r.size.y += 420.0 * clampf((f.pos.y - deep + 500.0) / 300.0, 0.0, 1.0)
 		if replaying: r = r.grow_individual(0, 60, 0, 140)        # clear of the black bars
 		box = r if first else box.merge(r)
 		first = false

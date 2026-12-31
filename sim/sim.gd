@@ -18,6 +18,7 @@ var worn: Array = []           # per block: damage its ropes have taken
 var guns: Array = []           # per cannon: where it points
 var balls: Array = []          # cannonballs in the air: [place, velocity]
 var bubbles: Array = []        # air bubbles: [spot, ticks left, ticks since it came up]. Below zero it is waiting to come up
+var shark := {}                # pos, vel, way it patrols, prey (fighter or -1), turn and bite (ticks left), heard. Empty where there is none
 var _curves: Array = []        # curved ground as columns, for bots
 var _rounds: Array = []        # and where it is right now
 var _fixed: Array = []         # the fixed blocks that are there right now, leaving out vanished ones
@@ -214,6 +215,7 @@ func _step_world(frames: Array) -> void:
 		zones = zones.filter(func(z): return z.life > 0)
 	for f in fighters:
 		if f.alive: _step_status(f)
+	_step_shark()
 
 # --- Rounds ------------------------------------------------------------------
 
@@ -293,6 +295,7 @@ func _spawn(f: SimFighter, at: Vector2) -> void:
 	f.burn_src = -1
 	f.burn_dps = 0.0
 	f.shield = 0.0
+	f.breath = Tuning.BREATH
 	f.poison_dps = 0.0
 	f.grounded = false
 	f.crouch = false
@@ -811,6 +814,8 @@ func edge_floor() -> float:
 	for o in arena().blocks:
 		low = maxf(low, o.rect.position.y + (maxf(0.0, o.move.travel.y) if o.has("move") and o.move.kind == "lift" else 0.0))
 	if low == -INF: return arena().bounds.end.y      # nothing but curved ground
+	# Over an open deep you sink on past the last ledge, and the edge is where the shark's water begins.
+	if arena().get("shark_depth", 0.0) != 0.0: return maxf(low + 60.0, arena().shark_depth)
 	return minf(low + 60.0, arena().bounds.end.y)
 
 ## Blocking off the edge throws you back to the nearest clear footing.
@@ -1263,7 +1268,7 @@ func _hurt(f: SimFighter, amount: float, src: int, kind: String, push := Vector2
 		return
 	var soaked := 0.0
 	var through: bool = kind == "shot" and src >= 0 and fighters[src].stats.ignore_shield > 0.0
-	if f.shield > 0.0 and not kind in ["fray", "drown"] and kind != "fall" and not through:
+	if f.shield > 0.0 and not kind in ["fray", "drown", "shark"] and kind != "fall" and not through:
 		var soak := minf(f.shield, amount)
 		f.shield -= soak
 		soaked = soak
@@ -1278,7 +1283,8 @@ func _hurt(f: SimFighter, amount: float, src: int, kind: String, push := Vector2
 		var by := fighters[src]
 		if by.stats.lifesteal > 0.0 and by.alive: _heal(by, dealt * by.stats.lifesteal, true)
 	if f.hp > 0.0: return
-	if Powers.reboot(self, f, kind == "fall"): return
+	# Nothing comes back out of the shark.
+	if kind != "shark" and Powers.reboot(self, f, kind == "fall"): return
 	f.hp = 0.0
 	f.alive = false
 	f.block_t = 0
@@ -1302,8 +1308,10 @@ func _step_status(f: SimFighter) -> void:
 		if f.buffs[k] > 0: f.buffs[k] -= 1
 	Powers.step_fighter(self, f)
 	if phase != Phase.FIGHT or not f.alive: return
-	if arena().get("underwater", false) and not in_air(f.pos):
-		_hurt(f, f.stats.max_hp * Tuning.DROWN_RATE * DT, -1, "drown")
+	if arena().get("underwater", false):
+		if in_air(f.pos): f.breath = minf(Tuning.BREATH, f.breath + Tuning.BREATH / Tuning.BREATH_FILL * DT)
+		else: f.breath = maxf(0.0, f.breath - DT)
+		if f.breath <= 0.0: _hurt(f, f.stats.max_hp * Tuning.DROWN_RATE * DT, -1, "drown")
 		if not f.alive: return
 	if f.stats.regen > 0.0: _heal(f, f.stats.regen * DT, true)
 	if f.stats.ally_regen > 0.0:
@@ -1444,6 +1452,68 @@ func air() -> Array:
 func in_air(at: Vector2) -> bool:
 	return air().any(func(b): return b.pos.distance_to(at) < b.radius)
 
+func _load_shark() -> void:
+	shark = {}
+	var line: float = arena().get("shark_depth", 0.0)
+	if line == 0.0: return
+	var way := 1.0 if rand() < 0.5 else -1.0
+	shark = {"pos": Vector2(arena().bounds.get_center().x, line + Tuning.SHARK_HOME), "vel": Vector2(way * Tuning.SHARK_PACE, 0), "way": way, "prey": -1, "turn": 0, "bite": 0, "heard": false}
+
+## Someone it can go for: in its water, and not being thrown back out of it.
+func _in_deep(f: SimFighter) -> bool:
+	return f.alive and f.back_t == 0 and f.pos.y > arena().shark_depth and phase == Phase.FIGHT
+
+## It swims about down there, keeps underneath whoever comes close to its line, and charges at whoever crosses it.
+func _step_shark() -> void:
+	if shark.is_empty(): return
+	var line: float = arena().shark_depth
+	var box: Rect2 = arena().bounds
+	shark.bite = maxi(0, shark.bite - 1)
+	if shark.prey >= 0 and not _in_deep(fighters[shark.prey]): shark.prey = -1
+	if shark.prey < 0:
+		var next := _nearest(shark.pos, fighters.filter(_in_deep), INF, [])
+		if next != null:
+			shark.prey = next.id
+			shark.turn = Tuning.SHARK_TURN
+			_ev("shark_charge", shark.pos)
+	if shark.prey >= 0:
+		var to: Vector2 = (fighters[shark.prey].pos - shark.pos).normalized()
+		if shark.turn > 0:
+			shark.turn -= 1
+			shark.vel = shark.vel.move_toward(to * 120.0, 4000.0 * DT)
+		else: shark.vel = to * minf(Tuning.SHARK_SPEED, shark.vel.length() + Tuning.SHARK_ACCEL * DT)
+	else:
+		var low: SimFighter = null
+		for f in fighters:
+			if f.alive and f.back_t == 0 and phase == Phase.FIGHT and f.pos.y > line - Tuning.SHARK_WATCH and (low == null or f.pos.y > low.pos.y): low = f
+		if shark.pos.x < box.position.x + 350.0: shark.way = 1.0
+		elif shark.pos.x > box.end.x - 350.0: shark.way = -1.0
+		var want := Vector2(shark.way * Tuning.SHARK_PACE, 0)
+		# Tight turns below them, rather than hanging still.
+		if low != null:
+			if absf(low.pos.x - shark.pos.x) > 220.0: shark.way = signf(low.pos.x - shark.pos.x)
+			want.x = shark.way * Tuning.SHARK_STALK
+		want.y = clampf((line + Tuning.SHARK_HOME + 50.0 * sin(tick * 0.02) - shark.pos.y) * 1.5, -400.0, 400.0)
+		shark.vel = shark.vel.move_toward(want, (6000.0 if shark.vel.length() > 900.0 else 1600.0) * DT)
+		var near := low != null and low.pos.y > line - Tuning.SHARK_NEAR
+		if near and not shark.heard: _ev("shark_near", low.pos)
+		shark.heard = near
+	shark.pos += shark.vel * DT
+	# It never comes up out of the deep.
+	if shark.pos.y < line + 60.0:
+		shark.pos.y = line + 60.0
+		shark.vel.y = maxf(0.0, shark.vel.y)
+	if shark.prey < 0 or shark.turn > 0: return
+	for f in fighters:
+		if not _in_deep(f): continue
+		var r := f.rect()
+		if shark.pos.distance_to(shark.pos.clamp(r.position, r.end)) > Tuning.SHARK_REACH: continue
+		if f.hit_t == 0: f.last_hit_by = -1
+		_ev("chomp", f.pos)
+		shark.bite = 24
+		shark.prey = -1
+		_hurt(f, f.hp + 1.0, -1, "shark")
+
 ## Squatting takes the top of you out of harm's way.
 func _ducked(f: SimFighter) -> Rect2:
 	return f.rect().grow_side(SIDE_TOP, -f.half.y * 2.0 * Tuning.CROUCH_DUCK) if f.crouch else f.rect()
@@ -1547,6 +1617,7 @@ func _load_crates() -> void:
 	guns = arena().get("cannons", []).map(func(_n): return Vector2(0.7, -0.7))
 	balls = []
 	_load_bubbles()
+	_load_shark()
 	for d in arena().get("crates", []):
 		var c := SimCrate.new()
 		c.id = next_id
