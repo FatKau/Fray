@@ -29,7 +29,7 @@ class_name Arena extends Node2D
 @export var shark_depth := 0.0
 
 func to_data() -> Dictionary:
-	var d := {"title": title, "bounds": bounds, "blocks": [], "spawns": [], "powerups": [], "springs": [], "portals": [], "crates": [], "ghosts": [], "gravity": gravity, "wind": wind, "restock": restock,
+	var d := {"title": title, "bounds": bounds, "blocks": [], "spawns": [], "powerups": [], "always": [], "springs": [], "portals": [], "crates": [], "ghosts": [], "gravity": gravity, "wind": wind, "restock": restock,
 		"rounds": [], "pendulums": [], "cannons": [], "gifts": [], "razors": [], "slippery": slippery, "loose_items": loose_items, "top_down": top_down, "shifting": false,
 		"underwater": underwater, "bubble_count": bubble_count, "bubbles": [], "shark_depth": shark_depth}
 	var hulls := []
@@ -53,7 +53,9 @@ func to_data() -> Dictionary:
 		elif n is ArenaCannon: d.cannons.append({"pos": at, "every": n.every, "delay": n.delay, "on": -1, "slope": -1})
 		elif n is ArenaBubble: d.bubbles.append({"pos": at, "radius": n.radius})
 		elif n is ArenaSpawn: d.spawns.append(at)
-		elif n is ArenaPowerup: d.powerups.append(at)
+		elif n is ArenaPowerup:
+			if n.always: d.always.append(d.powerups.size())
+			d.powerups.append(at)
 		elif n is ArenaSpring: d.springs.append({"pos": at, "launch": n.launch})
 		elif n is ArenaPortal: d.portals.append({"pos": at, "link": n.link, "to": -1})
 		elif n is ArenaCrate: d.crates.append({"rect": Rect2(at, n.size), "hung": n.hung, "stuff": n.stuff, "kind": n.kind if n is ArenaItem else "", "hp": ArenaItem.KINDS[n.kind][1] if n is ArenaItem else 0.0})

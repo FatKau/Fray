@@ -17,6 +17,7 @@ var cuts: Array = []           # per block: 0, or the tick its ropes gave way
 var worn: Array = []           # per block: damage its ropes have taken
 var guns: Array = []           # per cannon: where it points
 var balls: Array = []          # cannonballs in the air: [place, velocity]
+var kept: Array = []           # per power-up that is always there: ticks until it is back, 0 while it is
 var gifts: Array = []          # per gift on the map: ticks until it is there again, 0 while it is
 var bubbles: Array = []        # air bubbles: [spot, ticks left, ticks since it came up]. Below zero it is waiting to come up
 var shark := {}                # pos, vel, way it patrols, prey (fighter or -1), turn and bite (ticks left), heard. Empty where there is none
@@ -1657,6 +1658,8 @@ func _load_crates() -> void:
 	worn = fades.map(func(_n): return 0.0)
 	guns = arena().get("cannons", []).map(func(_n): return Vector2(0.7, -0.7))
 	balls = []
+	kept = [] if config.powerups == "off" else arena().get("always", []).map(func(_n): return 1)
+	_keep_pickups()
 	gifts = [] if config.powerups == "off" else arena().get("gifts", []).map(func(_n): return 0)
 	_load_bubbles()
 	_load_shark()
@@ -2031,16 +2034,9 @@ func _step_pickups() -> void:
 		if pickup_t >= every:
 			pickup_t = 0
 			var used := pickups.map(func(p): return p.spot)
-			var free: Array = range(spots.size()).filter(func(n): return not (n in used))
-			if free.size() > 0:
-				var p := SimPickup.new()
-				p.id = next_id
-				next_id += 1
-				p.spot = free[randi_to(free.size())]
-				p.pos = spots[p.spot]
-				p.kind = Tuning.PICKUP_KINDS[randi_to(Tuning.PICKUP_KINDS.size())]
-				pickups.append(p)
-				_ev("pickup_spawn", p.pos, {"kind": p.kind})
+			var free: Array = range(spots.size()).filter(func(n): return not (n in used or n in arena().get("always", [])))
+			if free.size() > 0: _new_pickup(free[randi_to(free.size())])
+	_keep_pickups()
 	_step_gifts()
 	for p in pickups:
 		p.life -= 1
@@ -2057,6 +2053,28 @@ func _step_pickups() -> void:
 				_: f.buffs[p.kind] = Tuning.BUFF_TIME
 			_ev("pickup", p.pos, {"id": f.id, "kind": p.kind})
 	pickups = pickups.filter(func(p): return p.life > 0)
+
+func _new_pickup(spot: int) -> void:
+	var p := SimPickup.new()
+	p.id = next_id
+	next_id += 1
+	p.spot = spot
+	p.pos = arena().powerups[spot]
+	p.kind = Tuning.PICKUP_KINDS[randi_to(Tuning.PICKUP_KINDS.size())]
+	pickups.append(p)
+	_ev("pickup_spawn", p.pos, {"kind": p.kind})
+
+## The ones that are always there never run out, and come back soon after they are taken.
+func _keep_pickups() -> void:
+	for i in kept.size():
+		var spot: int = arena().always[i]
+		if kept[i] > 0:
+			kept[i] -= 1
+			if kept[i] == 0: _new_pickup(spot)
+			continue
+		var there := pickups.filter(func(p): return p.spot == spot)
+		if there.is_empty(): kept[i] = Tuning.PICKUP_BACK
+		else: there[0].life = 900
 
 ## A patch lying on the map. Whoever takes it has it until the round is over, and it comes back after a while.
 func _step_gifts() -> void:

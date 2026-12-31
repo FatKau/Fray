@@ -108,6 +108,7 @@ const FRAY_RATE := 0.03          # share of max health per second, growing over 
 
 # Power-ups
 const PICKUP_EVERY := {"off": 0, "normal": 660, "lots": 270}  # ticks
+const PICKUP_BACK := 300         # ticks until one that is always there is back
 const PICKUP_KINDS := ["heal", "damage", "rapid", "shield", "chain", "jump"]
 const BUFF_TIME := 480           # ticks
 const PICKUP_HEAL := 35.0

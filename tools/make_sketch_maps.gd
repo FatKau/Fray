@@ -223,6 +223,12 @@ func maze(title: String, scenery: String, by: Vector2, fountain: String) -> Call
 	block(at.call(945, 790), (Vector2(120, 90) * by).round(), fountain)
 	return at
 
+## Over the fountain in the middle, and always there.
+func centre(at: Vector2) -> void:
+	var p := ArenaPowerup.new()
+	p.always = true
+	add(p, "Powerup", at)
+
 func hedge_maze() -> void:
 	var at := maze("Hedge Maze", "garden", Vector2(1.8, 1.4), "fountain")
 	# Ledges to climb the upright paths: left end, height, width.
@@ -232,14 +238,16 @@ func hedge_maze() -> void:
 			[130, 1400, 90], [130, 1270, 90], [130, 1140, 90]]:
 		block(at.call(p[0], p[1]), Vector2(p[2] * 1.8, 28), "hedge", true)
 	starts([at.call(480, 1440), at.call(700, 545), at.call(1500, 1145), at.call(1560, 1440)])
-	powerups([at.call(1005, 700), at.call(475, 960), at.call(1360, 480), at.call(1030, 1400)])
+	centre(at.call(1005, 740))
+	powerups([at.call(475, 960), at.call(1360, 480), at.call(1030, 1400)])
 	save("34_hedge_maze")
 
 func hedge_maze_top() -> void:
 	var at := maze("Hedge Maze From Above", "lawn", Vector2(1.5, 1.5), "pool")
 	map.top_down = true
 	starts([at.call(290, 1000), at.call(700, 505), at.call(1030, 1400), at.call(1750, 1000)])
-	powerups([at.call(1005, 720), at.call(480, 960), at.call(1360, 480), at.call(1200, 1065)])
+	centre(at.call(1005, 735))
+	powerups([at.call(480, 960), at.call(1360, 480), at.call(1200, 1065)])
 	save("35_hedge_maze_top")
 
 ## Four short belts over one long one, which carries spiked boxes. Loose boxes and power-ups drop in from above.
