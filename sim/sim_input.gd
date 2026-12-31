@@ -3,6 +3,10 @@ class_name SimInput extends RefCounted
 const JUMP := 1
 const SHOOT := 2
 const BLOCK := 4
+const DASH := 8        # the dash button (controller square)
+const PAD := 16        # this input is from a controller, which dashes by button and not by double tap
+const TAUNT := 32     # looks and sound only: the simulation ignores it
+const DONE := 64      # everyone has rated the level: the round need not wait any longer
 
 var mx := 0       # -127..127
 var my := 0       # -127..127, positive is down

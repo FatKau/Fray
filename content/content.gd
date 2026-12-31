@@ -120,3 +120,6 @@ static func match_config(players: Array, options := {}) -> Dictionary:
 	if FileAccess.file_exists(BALANCE): c.strength = json(BALANCE).get("strength", {})
 	c.merge(options, true)
 	return c
+
+## Call after a map file changes, so the next match reads it afresh.
+static func forget_arenas() -> void: _cache.erase("arenas")

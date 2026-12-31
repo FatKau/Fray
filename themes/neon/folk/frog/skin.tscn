@@ -1,0 +1,43 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://content/classes/skin.gd" id="1"]
+[ext_resource type="Shader" path="res://themes/neon/shaders/felt.gdshader" id="2"]
+[ext_resource type="Texture2D" path="res://themes/neon/folk/frog/foot.png" id="3"]
+[ext_resource type="Texture2D" path="res://themes/neon/folk/frog/trim.png" id="4"]
+[ext_resource type="Texture2D" path="res://themes/neon/folk/frog/body.png" id="5"]
+[ext_resource type="Texture2D" path="res://themes/neon/folk/frog/face.png" id="6"]
+
+[sub_resource type="ShaderMaterial" id="a"]
+shader = ExtResource("2")
+
+[sub_resource type="ShaderMaterial" id="b"]
+shader = ExtResource("2")
+
+[sub_resource type="ShaderMaterial" id="c"]
+shader = ExtResource("2")
+shader_parameter/trim_map = ExtResource("4")
+
+[node name="Skin" type="Node2D"]
+texture_filter = 1
+script = ExtResource("1")
+
+[node name="FootL" type="Sprite2D" parent="."]
+material = SubResource("a")
+position = Vector2(-15, 29)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("3")
+
+[node name="FootR" type="Sprite2D" parent="."]
+material = SubResource("b")
+position = Vector2(15, 29)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("3")
+
+[node name="Body" type="Sprite2D" parent="."]
+material = SubResource("c")
+position = Vector2(0, -3)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("5")
+
+[node name="Face" type="Sprite2D" parent="Body"]
+texture = ExtResource("6")

@@ -47,6 +47,9 @@ var hit_t := 0                 # how long the last hit still counts if you fall 
 var hits := 0                  # landed shots, for Magpie
 var charged := false          # the next shot is boosted by a block
 var port_t := 0                # must run out before the next teleport
+var back_t := 0                # flying back onto the map: ticks left, untouchable until then
+var back_from := Vector2.ZERO
+var back_to := Vector2.ZERO
 var tap_way := 0               # sideways direction held last tick, for spotting a double tap
 var tap_last := 0              # direction of the last tap
 var tap_t := 0                 # how long a second tap still counts
@@ -56,8 +59,31 @@ var crouch := false            # holding down on the ground
 var down_t := 0                # sandbox: time since bursting
 var buffs := {"damage": 0, "rapid": 0, "chain": 0}
 
+# Skills, see powers.gd
+var burst_n := 0               # shots of a burst still to come
+var burst_t := 0
+var burst_dmg := 0.0
+var burst_big := false
+var echo_t := 0                # until the shield comes up again by itself
+var charge_t := 0              # shield charge: ticks left
+var charge_to := Vector2.RIGHT
+var loaded := false            # the next shot carries the block skills
+var daze_t := 0
+var daze_rest := 0             # cannot be stunned again yet
+var mute_t := 0                # cannot shoot or block
+var drive_t := 0               # carried along by a Booster Round
+var drive := Vector2.ZERO
+var brawl_t := 0
+var rush_t := 0
+var still_t := 0               # standing still; below 0 while the Event Horizon is up
+var vent_t := 0
+var debt := 0.0                # damage taken but not felt yet
+var debt_t := 0
+var debt_src := -1
+var rebooted := false          # has used up this round's second life
+
 # Picking a patch
-var stage := 0                 # 0 not picking, 1 choosing a patch, 2 choosing who gets it, 3 done
+var stage := 0                 # 0 not picking, 1 choosing a patch, 2 choosing who gets it, 3 done, 4 waiting for their turn
 var hand: Array = []
 var cursor := 0
 var give := 0
@@ -69,3 +95,4 @@ var prev_my := 0
 
 func rect() -> Rect2:
 	return Rect2(pos - half, half * 2.0)
+var carry := 0.0               # sideways drift from a belt underfoot, or the wind

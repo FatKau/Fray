@@ -14,6 +14,14 @@ var spin := 0.0                # and how fast
 var bounced := false
 var tip_dir := 1.0
 var struck: Array = []         # who this fall has already hit
+var lift := 0.0                # how far it has risen on to something lying in its way
+var back := false              # no room to fall: rocking upright again
+var stuck := 0.0               # the way it last failed to fall
+var carry := 0.0               # drift from a belt or the wind
+var gone := 0                  # ticks until it returns, after dropping off the map
+var home := Vector2.ZERO
+var home_half := Vector2.ZERO
+var home_hung := false
 
 func rect() -> Rect2: return Rect2(pos - half, half * 2.0)
 

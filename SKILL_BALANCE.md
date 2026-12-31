@@ -1,6 +1,6 @@
 # Skill balance, from bot games
 
-35459 rounds. In each, one side holds the patch and the other does not; same class, same bot skill (0.6).
+36589 rounds. In each, one side holds the patch and the other does not; same class, same bot skill (0.6).
 **Edge** is win rate minus what chance would give (50% in 1v1 and 2v2, 25% free-for-all). Differences under about 3 points are noise.
 
 ## How to tweak
@@ -13,65 +13,46 @@ Bots can't judge movement, blocking or teamwork the way people do, so patches th
 
 | # | Skill (neon) | Skill (sewing) | Rarity | Held | Won | Lost | Edge | Strength |
 |--:|---|---|---|--:|--:|--:|--:|--:|
-| 1 | Last Round | Last Button | legendary | 823 | 441 | 382 | +3.6 | +1.94 |
-| 2 | Titan Frame | Double Lined | legendary | 820 | 429 | 391 | +2.3 | +1.25 |
-| 3 | Arc Relay | Static Cling | legendary | 820 | 224 | 596 | +2.3 | +1.25 |
-| 4 | Cryo Gel | Sticky Tape | legendary | 818 | 426 | 392 | +2.1 | +1.12 |
-| 5 | Mag Anchors | Curtain Weights | mythical | 815 | 424 | 391 | +2.0 | +1.10 |
-| 6 | Shock Boots | Wool Socks | mythical | 819 | 425 | 394 | +1.9 | +1.02 |
-| 7 | Vampire Chip | Bobbin Thief | mythical | 821 | 425 | 396 | +1.8 | +0.96 |
-| 8 | Overclock | Running Stitch | mythical | 821 | 425 | 396 | +1.8 | +0.96 |
-| 9 | Tungsten Rounds | Sharp Needle | mythical | 820 | 424 | 396 | +1.7 | +0.92 |
-| 10 | Rifled Barrel | Long Thread | mythical | 820 | 422 | 398 | +1.5 | +0.79 |
-| 11 | Aegis Projector | Big Quilt | rare | 822 | 421 | 401 | +1.2 | +0.66 |
-| 12 | Spike Armour | Loose Pins | rare | 819 | 419 | 400 | +1.2 | +0.63 |
-| 13 | Smartlink | Magnet Pin | rare | 819 | 418 | 401 | +1.0 | +0.56 |
-| 14 | Bank Shot | Trick Shot | rare | 821 | 419 | 402 | +1.0 | +0.56 |
-| 15 | Fast Capacitor | Quick Hem | rare | 817 | 416 | 401 | +0.9 | +0.50 |
-| 16 | Thermal Bomb | Tinderbox | rare | 821 | 212 | 609 | +0.8 | +0.45 |
-| 17 | Drum Mag | Full Bobbin | rare | 823 | 417 | 406 | +0.7 | +0.36 |
-| 18 | Micro Rockets | Popper | rare | 820 | 415 | 405 | +0.6 | +0.33 |
-| 19 | Heavyweight | Heavy Hitter | rare | 817 | 413 | 404 | +0.6 | +0.30 |
-| 20 | Compact Chassis | Pocket Size | uncommon | 819 | 414 | 405 | +0.5 | +0.30 |
-| 21 | Overshield | Overstuffed | uncommon | 818 | 413 | 405 | +0.5 | +0.27 |
-| 22 | Chrome Plating | Extra Stuffing | uncommon | 820 | 414 | 406 | +0.5 | +0.27 |
-| 23 | Thrust Reload | Spring Loaded | uncommon | 819 | 413 | 406 | +0.4 | +0.23 |
-| 24 | Nano Link | Shared Thread | uncommon | 823 | 415 | 408 | +0.4 | +0.23 |
-| 25 | Lock On | Pinned Down | uncommon | 823 | 415 | 408 | +0.4 | +0.23 |
-| 26 | Railslug | Heavy Button | uncommon | 819 | 409 | 410 | -0.1 | -0.03 |
-| 27 | Coolant Flush | Warm Tea | uncommon | 821 | 409 | 412 | -0.2 | -0.09 |
-| 28 | Air Superiority | Drop Stitch | uncommon | 822 | 407 | 415 | -0.5 | -0.26 |
-| 29 | Accelerant | Dry Lint | uncommon | 820 | 406 | 414 | -0.5 | -0.26 |
-| 30 | Hardlight Wall | Long Hem | uncommon | 812 | 402 | 410 | -0.5 | -0.26 |
-| 31 | Scav Drone | Magpie | common | 819 | 401 | 418 | -1.0 | -0.56 |
-| 32 | Auto Loader | Quick Thread | common | 824 | 402 | 422 | -1.2 | -0.65 |
-| 33 | Jet Boots | Spring Heel | common | 819 | 398 | 421 | -1.4 | -0.75 |
-| 34 | Wide Bore | Coat Button | common | 815 | 396 | 419 | -1.4 | -0.76 |
-| 35 | Counter Protocol | Press Stud | common | 818 | 397 | 421 | -1.5 | -0.79 |
-| 36 | Nanobots | Self-Mending | common | 818 | 396 | 422 | -1.6 | -0.85 |
-| 37 | Ricochet Slugs | Rubber Button | common | 825 | 396 | 429 | -2.0 | -1.07 |
-| 38 | Salvage Rig | Scrap Bag | common | 820 | 185 | 635 | -2.4 | -1.31 |
-| 39 | Plasma Core | Hot Iron | common | 824 | 391 | 433 | -2.5 | -1.37 |
-| 40 | Minigun Protocol | Sewing Machine | common | 824 | 390 | 434 | -2.7 | -1.44 |
-| 41 | Lone Wolf | Odd One Out | common | 819 | 182 | 637 | -2.8 | -1.49 |
-| 42 | Coil Accelerator | Elastic Band | common | 824 | 377 | 447 | -4.2 | -2.29 |
-| 43 | Scatter Array | Wide Stitch | common | 821 | 365 | 456 | -5.5 | -2.99 |
-
-## Skill handicap tuning
-
-A strong bot (0.95) against a weak one (0.25), first to 5, about 500 matches per row. The weak bot's hands lean to strong patches, the strong bot's to weak ones.
-
-| Gain | Matches | Weak bot wins matches | Weak bot wins rounds | Weak bot's Elo gap |
-|--:|--:|--:|--:|--:|
-| 0 (off) | 500 | 43.2% | 47.4% | -18 |
-| 0.5 | 498 | 40.0% | 46.5% | -24 |
-| 1 | 495 | 45.1% | 47.7% | -16 |
-| 2 | 493 | 50.9% | 49.3% | -5 |
-| 3.5 | 491 | 61.5% | 53.4% | +24 |
-| 6 | 488 | 64.1% | 54.5% | +31 |
-
-**Chosen gain: 2** (`SKILL_GAIN` in `sim/tuning.gd`). Match results are only good to about ±4 points.
-
-Caveat: these two bots are closer in ability than their settings suggest (43% with no help), so this is tuned for a small gap. A much better human will still win; raise the gain if so.
-
-The patch ranking above was measured before bounces began losing speed, so Ricochet Slugs and Bank Shot may now be weaker than shown.
+| 1 | Wide Bore | Coat Button | legendary | 840 | 462 | 378 | +5.0 | +2.81 |
+| 2 | Titan Frame | Double Lined | legendary | 838 | 443 | 395 | +2.9 | +1.64 |
+| 3 | Fast Capacitor | Quick Hem | legendary | 834 | 440 | 394 | +2.8 | +1.58 |
+| 4 | Railslug | Heavy Button | legendary | 834 | 440 | 394 | +2.8 | +1.58 |
+| 5 | target_bounce | Target Bounce | mythical | 838 | 442 | 396 | +2.7 | +1.57 |
+| 6 | Arc Relay | Static Cling | mythical | 844 | 233 | 611 | +2.6 | +1.50 |
+| 7 | Lock On | Pinned Down | mythical | 834 | 430 | 404 | +1.6 | +0.92 |
+| 8 | Coolant Flush | Warm Tea | mythical | 842 | 434 | 408 | +1.5 | +0.91 |
+| 9 | Micro Rockets | Popper | mythical | 839 | 432 | 407 | +1.5 | +0.88 |
+| 10 | Vampire Chip | Bobbin Thief | mythical | 841 | 433 | 408 | +1.5 | +0.88 |
+| 11 | Bank Shot | Trick Shot | rare | 834 | 425 | 409 | +1.0 | +0.59 |
+| 12 | Compact Chassis | Pocket Size | rare | 834 | 423 | 411 | +0.7 | +0.46 |
+| 13 | Smartlink | Magnet Pin | rare | 837 | 424 | 413 | +0.7 | +0.42 |
+| 14 | Overclock | Running Stitch | rare | 832 | 421 | 411 | +0.6 | +0.39 |
+| 15 | Thrust Reload | Spring Loaded | rare | 839 | 423 | 416 | +0.4 | +0.29 |
+| 16 | Shock Boots | Wool Socks | rare | 839 | 423 | 416 | +0.4 | +0.29 |
+| 17 | Counter Protocol | Press Stud | rare | 834 | 420 | 414 | +0.4 | +0.26 |
+| 18 | Chrome Plating | Extra Stuffing | rare | 825 | 415 | 410 | +0.3 | +0.23 |
+| 19 | Last Round | Last Button | rare | 837 | 419 | 418 | +0.1 | +0.09 |
+| 20 | Coil Accelerator | Elastic Band | uncommon | 836 | 417 | 419 | -0.1 | +0.00 |
+| 21 | Scav Drone | Magpie | uncommon | 840 | 418 | 422 | -0.2 | -0.07 |
+| 22 | Longshot | Far Throw | uncommon | 841 | 417 | 424 | -0.4 | -0.17 |
+| 23 | Tungsten Rounds | Sharp Needle | uncommon | 842 | 417 | 425 | -0.5 | -0.20 |
+| 24 | Scatter Array | Wide Stitch | uncommon | 842 | 416 | 426 | -0.6 | -0.27 |
+| 25 | Air Superiority | Drop Stitch | uncommon | 837 | 413 | 424 | -0.7 | -0.30 |
+| 26 | Aegis Projector | Big Quilt | uncommon | 844 | 416 | 428 | -0.7 | -0.33 |
+| 27 | Lone Wolf | Odd One Out | uncommon | 839 | 203 | 636 | -0.8 | -0.38 |
+| 28 | Overshield | Overstuffed | uncommon | 837 | 411 | 426 | -0.9 | -0.43 |
+| 29 | bulwark | Bulwark Plating | uncommon | 840 | 412 | 428 | -1.0 | -0.46 |
+| 30 | Hardlight Wall | Long Hem | uncommon | 836 | 410 | 426 | -1.0 | -0.47 |
+| 31 | Rifled Barrel | Long Thread | common | 833 | 407 | 426 | -1.1 | -0.57 |
+| 32 | Minigun Protocol | Sewing Machine | common | 843 | 411 | 432 | -1.2 | -0.62 |
+| 33 | Heavyweight | Heavy Hitter | common | 839 | 406 | 433 | -1.6 | -0.82 |
+| 34 | toxin_rounds | Toxin Rounds | common | 835 | 404 | 431 | -1.6 | -0.83 |
+| 35 | Spike Armour | Loose Pins | common | 841 | 406 | 435 | -1.7 | -0.89 |
+| 36 | Ricochet Slugs | Rubber Button | common | 834 | 401 | 433 | -1.9 | -0.99 |
+| 37 | Drum Mag | Full Bobbin | common | 842 | 403 | 439 | -2.1 | -1.12 |
+| 38 | Nanobots | Self-Mending | common | 830 | 396 | 434 | -2.3 | -1.20 |
+| 39 | Nano Link | Shared Thread | common | 843 | 402 | 441 | -2.3 | -1.21 |
+| 40 | Salvage Rig | Scrap Bag | common | 843 | 190 | 653 | -2.5 | -1.29 |
+| 41 | Auto Loader | Quick Thread | common | 844 | 401 | 443 | -2.5 | -1.31 |
+| 42 | Jet Boots | Spring Heel | common | 841 | 399 | 442 | -2.6 | -1.35 |
+| 43 | phase_rounds | Phase Rounds | common | 841 | 389 | 452 | -3.7 | -2.00 |

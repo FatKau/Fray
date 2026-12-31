@@ -26,6 +26,7 @@ func run() -> void:
 	petal()
 	characters()
 	dolphin_turn()
+	grins()
 	shots()
 	await cities()
 	hills_layer()
@@ -256,6 +257,9 @@ func big(path: String) -> void:
 	img.save_png(DIR + path + ".png")
 
 const WHITE := [Color.WHITE]
+const STONE := [Color("4a4560"), Color("7d7896"), Color("aba6c2"), Color("dedaf0")]
+const COIN := [Color("d9931f"), Color("ffc53a"), Color("ffe27a"), Color("fff6c4")]
+const FIST_CUFF := [Vector2(11, 3), Vector2(14, 3), Vector2(14, 14), Vector2(11, 14)]
 const DARK := [Color("0d0826"), Color("1c1448"), Color("2e2470"), Color("43379a")]
 const FUR := [Color("8f6fc4"), Color("c3a3ee"), Color("f1dcff"), Color("ffffff")]
 const SKIN := [Color("b8668a"), Color("e39bb0"), Color("ffc8d0"), Color("ffe6ea")]
@@ -267,7 +271,7 @@ func character(id: String, parts: Array, face: Callable, weapon: Callable, feet:
 	var dir := "classes/" + id
 	DirAccess.make_dir_recursive_absolute(DIR + dir)
 	start(64, 64)
-	flat = id == "mitten"
+	flat = true                  # one tone; the shader does the lighting
 	for p in parts: shape(p[0], p[1])
 	flat = false
 	outline()
@@ -295,11 +299,14 @@ func scene(id: String, feet: bool) -> void:
 	for t in tails:
 		tex["art_" + t] = d + "/tail_%s.png" % t
 		tex["lit_" + t] = d + "/tail_%s_trim.png" % t
+	var lit := FileAccess.file_exists(d + "/weapon_trim.png")      # a weapon with lights of its own
+	if lit: tex["8"] = d + "/weapon_trim.png"
 	for k in tex: s += "[ext_resource type=\"Texture2D\" path=\"%s\" id=\"%s\"]\n" % [tex[k], k]
 	for m in ["a", "b", "c"]:
 		s += "\n[sub_resource type=\"ShaderMaterial\" id=\"%s\"]\nshader = ExtResource(\"2\")\n" % m
 		if m == "c": s += "shader_parameter/trim_map = ExtResource(\"4\")\n"
 	for t in tails: s += "\n[sub_resource type=\"ShaderMaterial\" id=\"tail_%s\"]\nshader = ExtResource(\"2\")\nshader_parameter/trim_map = ExtResource(\"lit_%s\")\n" % [t, t]
+	if lit: s += "\n[sub_resource type=\"ShaderMaterial\" id=\"d\"]\nshader = ExtResource(\"2\")\nshader_parameter/trim_map = ExtResource(\"8\")\n"
 	s += "\n[node name=\"Skin\" type=\"Node2D\"]\ntexture_filter = 1\nscript = ExtResource(\"1\")\n"
 	if feet:
 		for f in [["FootL", "a", -15], ["FootR", "b", 15]]:
@@ -307,7 +314,7 @@ func scene(id: String, feet: bool) -> void:
 	s += "\n[node name=\"Body\" type=\"Sprite2D\" parent=\".\"]\nmaterial = SubResource(\"c\")\nposition = Vector2(0, -3)\nscale = Vector2(0.5, 0.5)\ntexture = ExtResource(\"5\")\n"
 	s += "\n[node name=\"Face\" type=\"Sprite2D\" parent=\"Body\"]\ntexture = ExtResource(\"6\")\n"
 	for t in tails: s += "\n[node name=\"Tail%s\" type=\"Sprite2D\" parent=\"Body\"]\nshow_behind_parent = true\nmaterial = SubResource(\"tail_%s\")\ntexture = ExtResource(\"art_%s\")\n" % [t.to_upper(), t, t]
-	s += "\n[node name=\"Weapon\" type=\"Sprite2D\" parent=\".\"]\nposition = Vector2(0, 10)\nscale = Vector2(0.5, 0.5)\ntexture = ExtResource(\"7\")\noffset = Vector2(34, 0)\n"
+	s += "\n[node name=\"Weapon\" type=\"Sprite2D\" parent=\".\"]\n%sposition = Vector2(0, 10)\nscale = Vector2(0.5, 0.5)\ntexture = ExtResource(\"7\")\noffset = Vector2(34, 0)\n" % ("material = SubResource(\"d\")\n" if lit else "")
 	FileAccess.open(d + "/skin.tscn", FileAccess.WRITE).store_string(s)
 
 ## A loose end that swings from its knot, at (28, 16) on a 32 x 32 sheet.
@@ -336,7 +343,7 @@ func eyes(x1: int, x2: int, y: int, c: Color, h := 3) -> void:
 
 ## Shinobi: hooded, with a long headband and shuriken.
 func ninja() -> void:
-	character("pincushion", [[pts([19, 46, 20, 34, 22, 31, 42, 31, 45, 35, 45, 46]), DARK], [oval(32, 22, 13, 12), DARK],
+	character("pincushion", [[pts([19, 46, 20, 34, 22, 31, 42, 31, 45, 35, 45, 46]), DARK], [oval(32, 24, 13, 12), [DARK[0]]], [oval(32, 22, 13, 12), DARK],
 		[box(24, 20, 20, 8), SKIN], [box(19, 16, 27, 4), BAND], [box(20, 39, 25, 4), BAND], [pts([30, 32, 34, 32, 32, 38]), HOT]],
 		func():
 			for x in range(28, 33): put(x, 21, INK)
@@ -349,16 +356,68 @@ func ninja() -> void:
 	tail("pincushion", "tail_a", pts([9, 12, 28, 14, 28, 18, 17, 20]))
 	tail("pincushion", "tail_b", pts([13, 14, 28, 14, 28, 17, 17, 23]))
 
+## David's fist from behind: wrist, back of the hand, four knuckles, fingers folding away. The thumb just shows on top.
+func fist(m := MARBLE) -> void:
+	shape(pts([5, 6, 8, 4, 12, 4, 12, 13, 8, 13, 5, 12, 7, 9, 5, 8]), [m[2]])
+	shape(pts([14, 5, 17, 3, 24, 3, 24, 15, 17, 15, 14, 13]), [m[2]])
+	shape(pts([16, 3, 18, 1, 24, 1, 26, 2, 26, 3]), [m[2]])
+	for x in range(18, 25): put(x, 1, m[3])
+	line(Vector2(18, 3), Vector2(26, 3), m[1])
+	shape(FIST_CUFF, BAND)
+	for i in 4:
+		var y := 4 + i * 3
+		var tip := 28 if i in [1, 2] else 27
+		# The finger past the knuckle falls into shade.
+		for x in range(24, tip):
+			put(x, y, m[2])
+			put(x, y + 1, m[1])
+		# The knuckle itself catches the light.
+		for x in range(21, 24):
+			put(x, y, m[3])
+			put(x, y + 1, m[3] if x < 23 else m[2])
+		put(24, y, m[1])
+		# A crease between fingers, and a faint tendon running back to the wrist.
+		if i < 3:
+			for x in range(22, tip): put(x, y + 2, m[0])
+			put(21, y + 2, m[1])
+			for x in range(17, 20): put(x, y + 2, m[1])
+
+## David's fist and his shot, a blade of wind, plus the cuff's light map.
+func david() -> void:
+	var dir := "classes/duffel"
+	start(32, 16)
+	fist()
+	outline()
+	big(dir + "/weapon")
+	start(32, 16)
+	img.fill(Color.BLACK)
+	shape(FIST_CUFF, WHITE)
+	big(dir + "/weapon_trim")
+	scene("duffel", false)
+	rock()
+
+func rock() -> void:
+	DirAccess.make_dir_recursive_absolute(DIR + "fx")
+	start(16, 16)
+	# A chipped lump of rock: flat faces, each catching the light differently.
+	shape(pts([2, 8, 4, 4, 8, 5, 10, 2, 14, 5, 13, 9, 14, 11, 10, 14, 7, 12, 4, 13]), [STONE[1]], 1.0, 0.0)
+	shape(pts([2, 8, 4, 4, 8, 5, 7, 9]), [STONE[3]], 1.0, 0.0)
+	shape(pts([8, 5, 10, 2, 12, 6, 7, 9]), [STONE[2]], 1.0, 0.0)
+	shape(pts([10, 14, 7, 12, 11, 9, 14, 11]), [STONE[0]], 1.0, 0.0)
+	big("fx/shot_duffel")
+
 func characters() -> void:
 	DirAccess.make_dir_recursive_absolute(DIR + "classes")
 	start(16, 12)
+	flat = true
 	shape(pts([2, 3, 10, 3, 14, 7, 14, 10, 2, 10]), DARK, 0.9)
+	flat = false
 	outline()
 	big("classes/foot")
 	# Marble: a bust on a plinth, crowned with laurel.
 	var marble := [[box(17, 45, 30, 5), MARBLE], [box(19, 43, 26, 3), BAND], [pts([14, 43, 17, 36, 25, 32, 39, 32, 47, 36, 50, 43]), MARBLE],
-		[box(27, 27, 11, 8), MARBLE], [oval(32, 21, 11, 12), MARBLE]]
-	for c in [[23, 14], [27, 11], [32, 10], [37, 11], [41, 14], [43, 19], [21, 19]]: marble.append([oval(c[0], c[1], 3.4, 3.4), MARBLE])
+		[box(27, 27, 11, 8), MARBLE], [oval(32, 23, 11, 12), [MARBLE[1]]], [oval(32, 21, 11, 12), MARBLE]]
+	for c in [[23, 14], [27, 11], [32, 10], [37, 11], [41, 14], [43, 19], [21, 19]]: marble.append_array([[oval(c[0], c[1] + 1, 3.6, 3.6), [MARBLE[1]]], [oval(c[0], c[1], 3.4, 3.4), MARBLE]])
 	for c in [[20, 17], [22, 13], [26, 9], [38, 9], [42, 13], [44, 17]]: marble.append([oval(c[0], c[1], 2.6, 1.8), BAND])
 	character("duffel", marble, func():
 		eyes(27, 36, 20, MARBLE[0], 2)
@@ -366,17 +425,15 @@ func characters() -> void:
 		for x in range(35, 40): put(x, 18, MARBLE[1])
 		for y in range(21, 26): put(33, y, MARBLE[1])
 		for x in range(30, 36): put(x, 28, MARBLE[0]),
-		func():
-			shape(box(4, 4, 24, 8), MARBLE, 0.95, 0.3)
-			shape(box(26, 3, 4, 10), MARBLE, 0.7)
-			shape(box(8, 4, 2, 8), HOT), false)
+		fist, false)
+	david()
 	ninja()
 	dolphin()
 	# Kitsune: a fox spirit with a big tail.
-	character("cosy", [[pts([23, 44, 10, 44, 5, 34, 7, 24, 12, 20, 13, 30, 18, 36, 25, 38]), FUR], [pts([7, 24, 12, 20, 13, 29, 9, 30]), BAND],
+	character("cosy", [[pts([23, 44, 10, 44, 5, 34, 7, 24, 12, 20, 13, 30, 18, 36, 25, 38]), [FUR[1]]], [pts([7, 24, 12, 20, 13, 29, 9, 30]), BAND],
 		[pts([21, 46, 21, 36, 26, 31, 40, 31, 45, 36, 45, 46]), FUR],
 		[pts([20, 18, 20, 5, 29, 12]), FUR], [pts([46, 18, 46, 5, 37, 12]), FUR], [pts([22, 15, 22, 9, 26, 13]), BAND], [pts([44, 15, 44, 9, 40, 13]), BAND],
-		[pts([19, 16, 27, 11, 39, 11, 47, 16, 46, 26, 36, 33, 30, 33, 20, 26]), FUR], [box(24, 34, 18, 4), BAND], [oval(33, 40, 2.6, 2.6), HOT]],
+		[pts([19, 18, 27, 13, 39, 13, 47, 18, 46, 28, 36, 35, 30, 35, 20, 28]), [FUR[1]]], [pts([19, 16, 27, 11, 39, 11, 47, 16, 46, 26, 36, 33, 30, 33, 20, 26]), FUR], [box(24, 34, 18, 4), BAND], [oval(33, 40, 2.6, 2.6), HOT]],
 		func():
 			for i in 5:
 				put(25 + i, 20 + i / 2, INK)
@@ -390,22 +447,89 @@ func characters() -> void:
 			for e in [Vector2(27, 1), Vector2(31, 8), Vector2(27, 14)]: line(Vector2(8, 8), e, HOT[0])
 			shape(box(4, 6, 5, 4), MARBLE), true)
 
+## Taunt faces, one per character: heavy lids, a cocked brow and a toothy smirk. Saved as grin.png beside face.png.
+func grins() -> void:
+	var save_as := func(id: String, name: String, draw: Callable) -> void:
+		start(64, 64)
+		draw.call()
+		big("classes/%s/%s" % [id, name])
+	# David: one eyebrow up, very pleased with himself.
+	save_as.call("duffel", "grin", func():
+		lid(27, 20, MARBLE[0])
+		lid(36, 20, MARBLE[0])
+		line(Vector2(25, 18), Vector2(30, 19), MARBLE[1])
+		line(Vector2(35, 17), Vector2(37, 15), MARBLE[0])
+		line(Vector2(37, 15), Vector2(40, 16), MARBLE[0])
+		for y in range(22, 25): put(33, y, MARBLE[1])
+		smirk(25, 39, 29, 2, MARBLE[0]))
+	# Shinobi: eyes squeezed shut with glee.
+	save_as.call("pincushion", "grin", func():
+		for x in [28, 36]:
+			for p in [[0, 22], [1, 21], [2, 21], [3, 21], [4, 22]]: put(x + p[0], p[1], INK)
+		smirk(27, 41, 26, 1, INK))
+	# Kitsune: a wink and a tongue out.
+	save_as.call("cosy", "grin", func():
+		line(Vector2(24, 20), Vector2(28, 22), INK)
+		line(Vector2(28, 22), Vector2(24, 24), INK)
+		lid(38, 20, INK)
+		line(Vector2(37, 18), Vector2(41, 16), INK)
+		for x in [22, 23, 43, 44]: put(x, 25, HOT[2])
+		eyes(32, 32, 24, INK, 1)
+		smirk(25, 41, 28, 1, INK)
+		for y in range(30, 33):
+			for x in range(34, 37): put(x, y, HOT[2] if x < 36 else HOT[1]))
+	# Dolphin: the smirk runs right along the snout, in all three views.
+	save_as.call("mitten", "grin", func():
+		lid(37, 20, INK)
+		line(Vector2(36, 17), Vector2(40, 16), INK)
+		smirk(40, 53, 28, 1, INK))
+	save_as.call("mitten", "grin_34", func():
+		lid(29, 20, INK)
+		lid(41, 20, INK)
+		line(Vector2(40, 17), Vector2(44, 16), INK)
+		smirk(35, 51, 30, 1, INK))
+	save_as.call("mitten", "grin_front", func():
+		lid(23, 20, INK)
+		lid(39, 20, INK)
+		line(Vector2(38, 17), Vector2(42, 16), INK)
+		smirk(24, 40, 30, 1, INK))
+
+## A half-closed eye.
+func lid(x: int, y: int, c: Color) -> void:
+	for i in 4: put(x - 1 + i, y, c)
+	for i in 2:
+		put(x + i, y + 1, c)
+		put(x + i, y + 2, c)
+
+## A curved mouth full of teeth. y is the top of the teeth in the middle; the corners curl up.
+func smirk(x1: int, x2: int, y: int, teeth: int, ink: Color) -> void:
+	for x in range(x1, x2 + 1):
+		var u := (x - x1) / float(x2 - x1) * 2.0 - 1.0
+		var top := y - roundi(u * u * 3.0)
+		put(x, top - 1, ink)
+		for j in teeth: put(x, top + j, ink if x in [x1, x2] else Color.WHITE)
+		if teeth > 1 and (x - x1) % 3 == 0: put(x, top + teeth - 1, ink)
+		put(x, top + teeth, ink)
+
 func shots() -> void:
 	DirAccess.make_dir_recursive_absolute(DIR + "fx")
 	start(16, 16)
 	star(Vector2(8, 8), 7.5, MARBLE)
 	big("fx/shot_pincushion")
 	start(16, 16)
-	shape(oval(8, 8, 6, 6), SEA, 1.0, 0.6)
-	put(6, 5, Color.WHITE)
-	put(5, 6, Color.WHITE)
+	# A bubble: a bright skin round a clear middle, two glints.
+	shape(oval(8, 8, 6, 6), [Color("9df4ff")], 1.0, 0.0)
+	shape(oval(8, 8, 5, 5), [Color(0.18, 0.55, 0.85, 0.55)], 1.0, 0.0)
+	for p in [[5, 5], [6, 5], [5, 6], [6, 4], [10, 10]]: put(p[0], p[1], Color.WHITE)
+	for p in [[10, 11], [11, 10], [9, 11]]: put(p[0], p[1], Color("ff9be8"))
 	big("fx/shot_mitten")
 	start(16, 16)
-	shape(pts([3, 5, 9, 2, 14, 7, 11, 13, 4, 12]), MARBLE, 1.0, 0.7)
-	big("fx/shot_duffel")
-	start(16, 16)
-	shape(pts([2, 8, 6, 5, 6, 8, 9, 3, 13, 7, 13, 11, 9, 14, 5, 12]), HOT, 1.0, 0.4)
-	shape(oval(10, 9, 2, 2), FUR, 1.0, 0.1)
+	# An old gold coin with a square hole.
+	shape(oval(8, 8, 6, 6), [Color("b8741a")], 1.0, 0.0)
+	shape(oval(8, 8, 5, 5), COIN, 1.0, 0.6)
+	shape(pts([6, 6, 10, 6, 10, 10, 6, 10]), [Color("b8741a")], 1.0, 0.0)
+	shape(pts([7, 7, 9, 7, 9, 9, 7, 9]), [INK], 1.0, 0.0)
+	for p in [[5, 4], [4, 5], [4, 6]]: put(p[0], p[1], Color.WHITE)
 	big("fx/shot_cosy")
 
 func hills_layer() -> void:

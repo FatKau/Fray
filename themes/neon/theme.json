@@ -3,8 +3,8 @@
 "colours": ["2ee6ff", "ff4fd8", "b98cff", "4d7bff"],
 "words": {"pick_title": "INSTALL AN UPGRADE", "owned": "Installed", "fray": "SYSTEM MELTDOWN", "draw": "Total wipeout: nobody scores", "kills": "flatlines", "subtitle": "フレイ ・ N E O N"},
 "classes": {
-	"duffel": {"name": "Marble", "blurb": "A heavy bust."},
-	"pincushion": {"name": "Shinobi", "blurb": "Double tap to dash. Tears easily."},
+	"duffel": {"name": "David", "blurb": "A heavy bust."},
+	"pincushion": {"name": "Shinobi", "blurb": "{dash}. Tears easily."},
 	"mitten": {"name": "Dolphin", "blurb": "Slippery and quick through the air."},
 	"cosy": {"name": "Kitsune", "blurb": "Blocking heals. Hold jump to glide."}
 },

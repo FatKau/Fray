@@ -12,6 +12,7 @@ class_name FighterSkin extends Node2D
 @onready var anim: AnimationPlayer = get_node_or_null("AnimationPlayer")
 var wall_side := 0       # set while touching a wall
 var slipping := false    # the grip is about to run out
+var gaze := 1.0          # how far the face shifts towards the aim
 var kind := ""           # class id: each squats its own way
 var _low := 0.0          # how far down the squat is, eased
 var _mats: Array[ShaderMaterial] = []
@@ -26,26 +27,58 @@ var _swing := [-0.5, -0.9]
 var _views := []               # [body, lights, face] from side on to head on, if the art has them
 var _turn := 1.0               # follows aim.x, so turning passes through the views in between
 var _tilt := 0.0
+const TAUNT := 1.2          # seconds a taunt lasts
+var _taunt := 0.0
+var _plain: Texture2D       # the everyday face
+var _grins := []            # taunt faces, one per view
+var _set := {}              # the last value of each shader setting, for clothes put on later
+var gear: Array[Sprite2D] = []   # what the outfit adds
+var _gear_views := {}       # each of those -> its textures, one per view
+var _plain_weapon: Texture2D
+var _eyes: Material         # skin eye colour, off while taunting so the teeth stay white
 
 func _ready() -> void:
-	for n in [body, feet[0], feet[1], get_node_or_null("Body/TailA"), get_node_or_null("Body/TailB")]:
+	for n in [body, weapon, feet[0], feet[1], get_node_or_null("Body/TailA"), get_node_or_null("Body/TailB")]:
 		if n != null and n.material is ShaderMaterial:
 			n.material = n.material.duplicate()
 			_mats.append(n.material)
 	for n in [body, face, feet[0], feet[1], weapon]:
 		if n != null: _rest[n] = n.transform
 	_param("trim", trim)
+	if body != null and body.material is ShaderMaterial: body.material.set_shader_parameter("form_light", 1.0)
+	if face != null: _plain = face.texture
+	if weapon != null: _plain_weapon = weapon.texture
 	_find_views()
+	_find_grins()
 
 ## Turning views are body_34.png, trim_34.png, face_34.png and the same for "front", beside body.png.
 func _find_views() -> void:
 	if body == null or face == null or body.texture == null: return
 	var dir := body.texture.resource_path.get_base_dir() + "/"
 	if not ResourceLoader.exists(dir + "body_front.png"): return
-	if body.material is ShaderMaterial: body.material.set_shader_parameter("form_light", 1.0)
 	_views = [[body.texture, load(dir + "trim.png"), face.texture]]
 	for s in ["34", "front"]:
 		_views.append([load(dir + "body_%s.png" % s), load(dir + "trim_%s.png" % s), load(dir + "face_%s.png" % s)])
+
+## Taunt faces are grin.png, and grin_34.png and grin_front.png where the character turns.
+func _find_grins() -> void:
+	if body == null or face == null or body.texture == null: return
+	var dir := body.texture.resource_path.get_base_dir() + "/"
+	for s in ["", "_34", "_front"] if not _views.is_empty() else [""]:
+		if ResourceLoader.exists(dir + "grin%s.png" % s): _grins.append(load(dir + "grin%s.png" % s))
+
+## Starts a taunt. False if one is still going.
+func taunt() -> bool:
+	if _taunt > 0.0: return false
+	_taunt = TAUNT
+	return true
+
+func _pull_face() -> void:
+	if face == null or _grins.is_empty(): return
+	var side := absf(_turn)
+	if _taunt > 0.0: face.texture = _grins[mini(_grins.size() - 1, 0 if side > 0.75 else 1 if side > 0.35 else 2)]
+	elif _views.is_empty(): face.texture = _plain
+	face.material = null if _taunt > 0.0 else _eyes
 
 ## Swaps in the view for where we are looking. Returns true when facing left.
 func _turn_to(aim: Vector2, dt: float) -> bool:
@@ -62,18 +95,20 @@ func _turn_to(aim: Vector2, dt: float) -> bool:
 	return _turn < 0.0
 
 func _param(p: String, v: Variant) -> void:
+	_set[p] = v
 	for m in _mats: m.set_shader_parameter(p, v)
 
 func set_dye(c: Color) -> void: _param("dye", c)
 func set_wear(w: float) -> void: _param("wear", w)
 func set_flash(v: float) -> void: _param("flash", v)
 func kick() -> void: _kick = 1.0
-## Puts an unlockable skin on. It repaints what the character already has: bands, body or eyes.
+## Puts an unlockable outfit on: it repaints the bands and body, and adds drawn clothes and a weapon to match.
 func dress(id: String) -> void:
 	var s: Dictionary = Achievements.skins().get(id, {})
 	_param("skin_trim", Color(s.trim) if s.has("trim") else Color(0, 0, 0, 0))
 	_param("skin_body", Color(s.body) if s.has("body") else Color(0, 0, 0, 0))
 	_param("skin_cycle", 1.0 if s.get("cycle", false) else 0.0)
+	_wear_gear(id if not s.is_empty() else "")
 	if face == null: return
 	var eyes: ShaderMaterial = null
 	if s.has("eyes"):
@@ -81,6 +116,45 @@ func dress(id: String) -> void:
 		eyes.shader = load("res://shaders/eyes.gdshader")
 		eyes.set_shader_parameter("colour", Color(s.eyes))
 	face.material = eyes
+	_eyes = eyes
+
+## The outfit's own art lies beside the character's: gear/<outfit>_back.png, _paint.png, _front.png, _face.png and _weapon.png.
+## The dolphin has each layer three times over, one per view.
+func _wear_gear(id: String) -> void:
+	for n in gear:
+		_mats.erase(n.material)
+		n.queue_free()
+	gear.clear()
+	_gear_views.clear()
+	if weapon != null: weapon.texture = _plain_weapon
+	if id == "" or body == null or body.texture == null: return
+	var base := body.texture.resource_path.get_base_dir() + "/gear/" + id + "_"
+	if weapon != null and ResourceLoader.exists(base + "weapon.png"): weapon.texture = load(base + "weapon.png")
+	for part in ["back", "paint", "face", "front"]:
+		if not ResourceLoader.exists(base + part + ".png"): continue
+		var s := Sprite2D.new()
+		s.name = part
+		s.show_behind_parent = part == "back"
+		s.material = ShaderMaterial.new()
+		s.material.shader = body.material.shader
+		s.material.set_shader_parameter("rim", 0.0 if part in ["paint", "face"] else 1.0)
+		var views := []
+		for suffix in ["", "_34", "_front"] if not _views.is_empty() else [""]:
+			var lit: String = base + part + suffix + "_trim.png"
+			views.append([load(base + part + suffix + ".png"), load(lit) if ResourceLoader.exists(lit) else null])
+		_gear_views[s] = views
+		(face if part == "face" and face != null else body).add_child(s)
+		gear.append(s)
+		_mats.append(s.material)
+		for p in ["dye", "wear", "flash", "trim", "skin_trim", "skin_cycle"]:
+			if _set.has(p): s.material.set_shader_parameter(p, _set[p])
+		_gear_view(s, 0)
+
+func _gear_view(s: Sprite2D, n: int) -> void:
+	var view: Array = _gear_views[s][mini(n, _gear_views[s].size() - 1)]
+	if s.texture == view[0]: return
+	s.texture = view[0]
+	s.material.set_shader_parameter("trim_map", view[1])
 
 ## Bolts on the theme's attachment for each patch that has one (themes/<name>/mods.json).
 func equip(cards: Array) -> void:
@@ -118,15 +192,23 @@ func animate(state: String, vel: Vector2, aim: Vector2, dt: float) -> void:
 		weapon.rotation = aim.angle()
 		weapon.flip_v = left
 		weapon.position = _rest[weapon].origin + aim * (18.0 - _kick * 14.0)
+	_taunt = maxf(0.0, _taunt - dt)
 	var turned := left
 	if not _views.is_empty(): turned = _turn_to(aim, dt)
-	if body != null: body.flip_h = turned
+	_pull_face()
+	if body != null:
+		body.flip_h = turned
+		if body.material is ShaderMaterial: body.material.set_shader_parameter("mirrored", turned)
+	var side := absf(_turn)
+	for g in gear:
+		g.flip_h = turned
+		_gear_view(g, 0 if _views.is_empty() or side > 0.75 else 1 if side > 0.35 else 2)
 	for m in _mods:
 		if m.has_meta("gun"): m.flip_v = left
 		else: m.flip_h = turned
 	if face != null:
 		face.flip_h = turned
-		face.position = _rest[face].origin + aim * Vector2(12, 8)
+		face.position = _rest[face].origin + aim * Vector2(12, 8) * gaze
 	_low = lerpf(_low, 1.0 if state == "squat" else 0.0, 1.0 - exp(-18.0 * dt))
 	if weapon != null: weapon.position.y += 14.0 * _low
 	_fly_tails(vel, aim, dt)
@@ -185,6 +267,10 @@ func _procedural(state: String, vel: Vector2, facing: float) -> void:
 		"block": s += 0.1
 		"hurt": s += sin(_t * 60.0) * 0.06
 		"win": hop = absf(sin(_t * 8.0)) * 22.0; s += cos(_t * 16.0) * 0.06
+	# Shoulders shaking with laughter.
+	if _taunt > 0.0:
+		hop += absf(sin(_t * 20.0)) * 5.0
+		s += sin(_t * 40.0) * 0.04
 	if body != null:
 		var r: Transform2D = _rest[body]
 		var q := _squat(facing)

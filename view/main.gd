@@ -12,6 +12,8 @@ var quit := func(): get_tree().quit()
 static var use_garden := true
 var _classic := false
 var _post: CanvasLayer
+var editor: LevelEditor
+var _draft := {}               # the map being edited, while it is test played
 
 func _ready() -> void:
 	_ui.layer = 10
@@ -33,9 +35,7 @@ func open_lobby() -> void:
 		lobby.opts = _saved[1]
 	_ui.add_child(lobby)
 	lobby.start.connect(start_match)
-	lobby.practice.connect(func(d, c, colour, extra):
-		_skin = extra
-		start_sandbox(d, c, colour))
+	lobby.practice.connect(func(crew): start_sandbox(crew))
 
 ## The theme's full-screen shader, if it has one.
 func _screen_effects() -> void:
@@ -60,6 +60,8 @@ func _clear() -> void:
 	for c in _ui.get_children(): c.queue_free()
 	if match_view != null: match_view.queue_free()
 	match_view = null
+	if editor != null: editor.queue_free()
+	editor = null
 	lobby = null
 	sandbox = null
 	_pause = null
@@ -81,42 +83,80 @@ func start_match(players: Array, options: Dictionary, sources: Array, colours: A
 func _keep_class(dev: LocalInput, class_id: String) -> void:
 	if _saved.is_empty(): return
 	for s in _saved[0]:
-		if s != null and s.device == dev: s["class"] = Content.classes().keys().find(class_id)
+		if s != null and s.device == dev: Lobby.change_class(s, Content.classes().keys().find(class_id))
 
-## Practice against dummies. Changing class starts it again with the same patches.
-func start_sandbox(dev: LocalInput, class_id: String, colour: Color, cards := [], motion := Dummy.Motion.WALK, menu := false) -> void:
+## Practice against dummies, everyone together. Changing class starts it again with the same patches.
+## crew: {dev, class_id, colour, skin, cards} for each player.
+func start_sandbox(crew: Array, motion := Dummy.Motion.WALK, menu := -1) -> void:
 	var jumps: int = lobby.opts.jumps if lobby != null else match_view.sim.config.jumps
 	if lobby != null: _saved = [lobby.slots, lobby.opts]
 	_clear()
 	_ranked = false
-	var players := [{"name": "You", "class_id": class_id, "team": 0, "handicap": 100, "skin": _skin}]
-	var sources: Array = [dev]
-	for i in range(1, 4):
-		# Cosy has the plain 100 health, so readouts are easy to compare.
-		players.append({"name": "Target" if i == 3 else "Dummy", "class_id": "cosy", "team": i, "handicap": 100})
-		sources.append(Dummy.new(i))
+	var players := []
+	var sources := []
+	var colours := []
+	var ids := []                # where each of the crew sits among the fighters: 0, then after the dummies
+	for k in crew.size():
+		ids.append(0 if k == 0 else k + 3)
+	for i in 3 + crew.size():
+		var k := ids.find(i)
+		if k < 0:
+			# Cosy has the plain 100 health, so readouts are easy to compare.
+			players.append({"name": "Target" if i == 3 else "Dummy", "class_id": "cosy", "team": i, "handicap": 100})
+			sources.append(Dummy.new(i))
+			colours.append(Color("c6b6ff"))
+		else:
+			var p: Dictionary = crew[k]
+			players.append({"name": "You" if crew.size() == 1 else "P%d" % (k + 1), "class_id": p.class_id, "team": i, "handicap": 100, "skin": p.get("skin", "")})
+			sources.append(p.dev)
+			colours.append(p.colour)
+	# The other players start beside the first.
+	var arena: Dictionary = Content.sandbox_arena().duplicate()
+	var spots: Array = arena.spawns.duplicate()
+	for k in range(1, crew.size()): spots.append(spots[0] + Vector2(75 * k, 0))
+	arena.spawns = spots
 	match_view = MatchView.new()
 	match_view.setup(Content.match_config(players, {"sandbox": true, "opening_pick": false, "powerups": "off", "jumps": jumps,
-		"arenas": [Content.sandbox_arena()]}), sources, [colour] + Content.COLOURS.filter(func(c): return c != colour))
+		"healers": ids, "arenas": [arena]}), sources, colours)
 	add_child(match_view)
 	sandbox = Sandbox.new()
 	_ui.add_child(sandbox)
-	sandbox.setup(match_view, dev, cards, motion)
-	sandbox.change_class.connect(func(c):
-		_keep_class(dev, c)
-		start_sandbox.call_deferred(dev, c, colour, sandbox.me().cards, sandbox.motion, true))
-	Input.mouse_mode = Input.MOUSE_MODE_CONFINED if dev.kind == "mouse" else Input.MOUSE_MODE_HIDDEN
-	if menu: sandbox._toggle()
+	sandbox.setup(match_view, crew, ids, motion)
+	sandbox.change_class.connect(func(k, c):
+		_keep_class(crew[k].dev, c)
+		var next := []
+		for i in crew.size():
+			var p: Dictionary = crew[i].duplicate()
+			p.cards = match_view.sim.fighters[ids[i]].cards.duplicate()
+			if i == k:
+				p.class_id = c
+				for s in _saved[0] if _saved.size() else []: if s != null and s.device == p.dev: p.skin = s.skin if Achievements.unlocked(s.skin, Achievements.load_stats()) else ""
+			next.append(p)
+		start_sandbox.call_deferred(next, sandbox.motion, k))
+	var mouse: bool = crew.any(func(p): return p.dev.kind == "mouse")
+	Input.mouse_mode = Input.MOUSE_MODE_CONFINED if mouse else Input.MOUSE_MODE_HIDDEN
+	if menu >= 0:
+		sandbox.pick(menu)
+		sandbox._toggle()
 
 func _on_finished(sim: Sim) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if not _draft.is_empty():
+		_leave_match()
+		return
 	var r := Results.new()
 	_ui.add_child(r)
 	r.setup(sim, match_view.names, match_view.colours, match_view.sources, _ranked, match_view.achievements.fresh if match_view.achievements != null else [])
-	r.closed.connect(open_lobby)
+	r.closed.connect(_leave_match)
+
+func _input(ev: InputEvent) -> void: Prompts.note(ev)
 
 func _unhandled_input(ev: InputEvent) -> void:
 	if not ev.is_pressed() or ev.is_echo(): return
+	if ev is InputEventKey and ev.keycode == KEY_F2 and editor == null and _can_edit():
+		edit_level(_draft.get("path", match_view.sim.arena().path if match_view != null and sandbox == null else ""))
+		return
+	if editor != null: return
 	if ev is InputEventKey and ev.keycode == KEY_F11:
 		var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
@@ -130,6 +170,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 		_lobby_input(ev)
 		return
 	if match_view == null or match_view.sim.phase == Sim.Phase.MATCH_END: return
+	if match_view.replaying:
+		if ev.is_action_pressed("ui_cancel") or (ev is InputEventJoypadButton and ev.button_index == JOY_BUTTON_START): match_view.skip_replay()
+		return
 	var toggle: bool = (ev is InputEventKey and ev.keycode == KEY_ESCAPE) or (ev is InputEventJoypadButton and ev.button_index == JOY_BUTTON_START)
 	var leave: bool = (ev is InputEventKey and ev.keycode == KEY_Q) or (ev is InputEventJoypadButton and ev.button_index == JOY_BUTTON_BACK)
 	if toggle:
@@ -138,10 +181,10 @@ func _unhandled_input(ev: InputEvent) -> void:
 			_pause.get_parent().queue_free()
 			_pause = null
 		else:
-			_notice("Paused\n\nEsc or Start: carry on\nQ or Back: leave the match")
+			_notice("Paused\n\n%s: carry on\n%s: %s\nF2: edit this level" % [Prompts.btn("start"), Prompts.btn("back"), "leave the match" if _draft.is_empty() else "back to the editor"])
 	elif leave and not match_view.running:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		open_lobby()
+		_leave_match()
 
 ## Esc or Back asks before quitting, so a stray press in the lobby loses nothing.
 func _lobby_input(ev: InputEvent) -> void:
@@ -151,7 +194,7 @@ func _lobby_input(ev: InputEvent) -> void:
 		if key == KEY_ESCAPE and lobby.close_options(): return
 		if key != KEY_ESCAPE and btn != JOY_BUTTON_BACK: return
 		lobby.set_process(false)
-		_notice("Quit Fray?\n\nEsc or B: stay\nQ or Back: quit")
+		_notice("Quit Fray?\n\n%s: stay\n%s: quit" % [Prompts.btn("block") if Prompts.is_pad() else "Esc", Prompts.btn("back")])
 	elif key == KEY_Q or btn == JOY_BUTTON_BACK: quit.call()
 	elif key == KEY_ESCAPE or btn == JOY_BUTTON_B or btn == JOY_BUTTON_START:
 		_pause.get_parent().queue_free()
@@ -175,4 +218,41 @@ func _notice(text: String) -> void:
 ## The screen effects glow and fringe small text, so they rest while upgrades are being read.
 func _process(_dt: float) -> void:
 	if _post != null:
-		_post.visible = not (is_instance_valid(match_view) and match_view.sim.phase == Sim.Phase.PICK)
+		_post.visible = not (is_instance_valid(match_view) and match_view.sim.phase == Sim.Phase.PICK) and editor == null
+
+# --- Level editor ------------------------------------------------------------
+
+## From the garden or the panel menu, or from a match while it is paused.
+func _can_edit() -> bool:
+	if sandbox != null: return false
+	return lobby != null and _pause == null or match_view != null and (not match_view.running or not _draft.is_empty())
+
+func edit_level(path := "") -> void:
+	if lobby != null:
+		lobby.remember()
+		_saved = [lobby.slots, lobby.opts]
+	var back := _draft
+	_draft = {}
+	_clear()
+	editor = LevelEditor.new()
+	add_child(editor)
+	editor.closed.connect(open_lobby)
+	editor.play.connect(_play_draft)
+	if not back.is_empty(): editor.resume(back.path, back.scene, back.dirty)
+	else: editor.open(path if path in Content.arena_paths() else Content.arena_paths()[0])
+
+## A quick match on the map as it stands: you, every controller plugged in, and a bot if you are alone.
+func _play_draft(data: Dictionary) -> void:
+	_draft = {"path": editor.path, "scene": editor.pack(), "dirty": editor.dirty}
+	var devices: Array = [LocalInput.new("mouse")]
+	for pad in Input.get_connected_joypads(): if devices.size() < mini(4, data.spawns.size()): devices.append(LocalInput.new("pad", pad))
+	if devices.size() < 2: devices.append(Bot.new(1, 0.5, randi()))
+	var ids := Content.classes().keys()
+	var players := range(devices.size()).map(func(i): return {"name": "Bot" if devices[i] is Bot else "P%d" % (i + 1), "class_id": ids[i % ids.size()], "team": i, "handicap": 100})
+	start_match(players, {"arenas": [data], "arena": 0, "opening_pick": false, "rounds_to_win": 5}, devices, Content.COLOURS)
+	match_view.achievements = null      # trying out a map earns nothing
+	match_view.replays = false
+
+func _leave_match() -> void:
+	if _draft.is_empty(): open_lobby()
+	else: edit_level()

@@ -11,6 +11,7 @@ uniform vec4 skin_body : source_color = vec4(0.0);
 uniform float skin_cycle = 0.0;                          // 1 = the bands run through the rainbow
 // Light and shade painted here, not into the art, so turning a sprite over does not swap them.
 uniform float form_light = 0.0;
+uniform float rim = 1.0;                                 // 0 for paint and masks, which keep their own colours at the edge
 uniform bool mirrored = false;                           // the sprite is flipped left to right
 uniform float wear : hint_range(0.0, 1.0) = 0.0;
 uniform float flash : hint_range(0.0, 1.0) = 0.0;
@@ -37,13 +38,14 @@ void fragment() {
 	vec2 art = floor(UV * 64.0);
 	float sx = mirrored ? 63.0 - art.x : art.x;
 	float shade = (sx - 14.0) / 38.0 * 0.75 + (art.y - 10.0) / 44.0 * 0.25 + (mod(art.x + art.y, 2.0) - 0.5) * 0.09;
-	float form = form_light * (1.0 - light) * step(0.07, lum);
+	// Warm skin is left clean: a band of shade across a face reads as a smudge.
+	float form = form_light * (1.0 - light) * step(0.07, lum) * step(t.r, t.b);
 	c = mix(c, mix(c, vec3(1.0), 0.38), form * step(shade, 0.34));
 	c = mix(c, c * vec3(0.55, 0.5, 0.78), form * step(0.62, shade));
 	// Rim light in the player's colour.
 	vec2 o = TEXTURE_PIXEL_SIZE * 5.0;
 	float inner = texture(TEXTURE, uv + vec2(o.x, 0)).a * texture(TEXTURE, uv - vec2(o.x, 0)).a * texture(TEXTURE, uv + vec2(0, o.y)).a * texture(TEXTURE, uv - vec2(0, o.y)).a;
-	c = mix(c, dye.rgb, (1.0 - inner) * t.a * 0.55);
+	c = mix(c, dye.rgb, (1.0 - inner) * t.a * 0.55 * rim);
 	vec2 block = floor(UV * 20.0);
 	float dead = step(hash(block), wear * 0.3) * (1.0 - light);
 	float spark = step(0.86, hash(block + floor(TIME * 12.0)));

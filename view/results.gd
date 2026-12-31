@@ -41,8 +41,8 @@ func setup(sim: Sim, names: Array, colours: Array, sources_: Array, ranked: bool
 		s += "[/font_size]\n"
 	if not ranked: s += "\n[color=#cdbad6]Unranked match, nothing saved[/color]"
 	elif handicapped: s += "\n[color=#cdbad6]Handicaps were on: wins and losses count, Elo doesn't[/color]"
-	if opened.size() > 0: s += "\n\n[color=#ff9be8]New skins: %s[/color]" % ", ".join(opened.map(func(id): return Achievements.skins()[id].name))
-	t.text = s + "\n\n[color=#cdbad6]Jump to go back to the lobby[/color][/center]"
+	if opened.size() > 0: s += "\n\n[color=#ff9be8]New outfits: %s[/color]" % ", ".join(opened.map(func(id): return Achievements.skins()[id].name))
+	t.text = s + "\n\n[color=#cdbad6]%s to go back to the lobby[/color][/center]" % Prompts.btn("jump")
 	add_child(t)
 
 func _process(dt: float) -> void:

@@ -58,6 +58,7 @@ func _init() -> void:
 func unit() -> void:
 	test_movement()
 	test_walls()
+	test_edge_save()
 	test_range()
 	test_combat()
 	test_synergy()
@@ -137,6 +138,45 @@ func on_wall(cls := "pincushion", y := -300.0) -> Sim:
 	run(s, 12, 0, SimInput.make(Vector2.RIGHT, Vector2.RIGHT, 0))
 	return s
 
+## Off the edge of every map, from the sides and down every gap: block brings you back unhurt, once.
+func test_edge_save() -> void:
+	var block := SimInput.make(Vector2.ZERO, Vector2.RIGHT, SimInput.BLOCK)
+	var tried := 0
+	var maps := Content.arena_data()
+	for n in maps.size():
+		var a: Dictionary = maps[n]
+		var low := -INF
+		for b in a.blocks: low = maxf(low, b.rect.position.y)
+		var box: Rect2 = a.bounds
+		var from := [Vector2(box.position.x - 60, 0), Vector2(box.end.x + 60, 0), Vector2(box.position.x - 200, low), Vector2(box.end.x + 200, low)]
+		for k in 9: from.append(Vector2(lerpf(box.position.x + 40, box.end.x - 40, k / 8.0), minf(low + 100, box.end.y + 20)))
+		for at in from:
+			var s := Sim.new(Content.match_config(players(2), {"opening_pick": false, "arena": n, "powerups": "off"}))
+			while s.phase != Sim.Phase.FIGHT: s.step(idle(2))
+			var f := s.fighters[0]
+			f.pos = at
+			f.vel = Vector2(0, 900)
+			if a.blocks.any(func(b): return b.rect.intersects(f.rect())): continue
+			tried += 1
+			s.step([block, SimInput.new()])
+			var saved := false
+			for t in Tuning.SAVE_TIME + 6:
+				s.step([SimInput.new(), SimInput.new()])
+				saved = saved or s.events.any(func(e): return e.type == "save")
+				if f.back_t > 0: s._hurt(f, 30.0, 1, "shot")
+			ok(saved and f.alive and f.hp == f.stats.max_hp and box.has_point(f.pos) and f.back_t == 0, "%s: block saves from %s, now at %s" % [a.title, at, f.pos])
+			ok(f.grounded, "%s: saved from %s onto solid footing, at %s" % [a.title, at, f.pos])
+	print("edge saves tried: ", tried)
+	var s := flat()
+	var f := s.fighters[0]
+	f.block_cd = 100
+	f.pos = Vector2(-1350, 700)
+	run(s, 60, 0, block)
+	ok(not f.alive, "no save while block recharges")
+	s = flat(); f = s.fighters[0]
+	run(s, 10, 0, block)
+	ok(f.back_t == 0 and f.grounded, "an ordinary block stays put")
+
 func test_walls() -> void:
 	var right := SimInput.make(Vector2.RIGHT, Vector2.RIGHT, 0)
 	var right_jump := SimInput.make(Vector2.RIGHT, Vector2.RIGHT, SimInput.JUMP)
@@ -204,8 +244,8 @@ func test_range() -> void:
 	var near := flown([])
 	var far := flown(["long_thread"])
 	print("shot range: %d, with Long Thread %d" % [near, far])
-	ok(near > 800 and near < 1200, "starting range is short, got %f" % near)
-	ok(far > near * 1.4 and far < INF, "Long Thread extends it, got %f" % far)
+	ok(near > 1200 and near < 1700, "starting range is short, got %f" % near)
+	ok(far > near + 250 and far < INF, "Long Thread extends it, got %f" % far)
 
 func duel(s: Sim) -> void:
 	for i in s.fighters.size():

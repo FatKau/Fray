@@ -1,7 +1,9 @@
 extends SceneTree
 ## Writes the game's sounds into content/sfx. Existing files are kept: add `-- force` to redo them all.
 ##   godot --headless --path . -s tools/make_sfx.gd
-## Layers: ["t", from Hz, to Hz, start, length, volume] is a pitched tone,
+## Layers: ["v", from Hz, to Hz, start, length, volume, head size] is a voice going "ah",
+##         ["o", ...] is the same voice going "ooh".
+##         ["t", from Hz, to Hz, start, length, volume] is a pitched tone,
 ##         ["n", from cutoff, to cutoff, start, length, volume] is filtered noise.
 ##         ["w", from Hz, to Hz, start, length, volume] is a warbling whistle that swells and fades,
 ##         ["s", from cutoff, to cutoff, start, length, volume] is a hiss chopped by something spinning.
@@ -38,6 +40,23 @@ const SOUNDS := {
 	"step_pincushion": [0.04, 1.0, [["m", 650, 250, 0.0, 0.04, 1.0]]],
 	"step_duffel": [0.11, 1.0, [["t", 95, 50, 0.0, 0.09, 1.0], ["m", 500, 150, 0.0, 0.07, 0.8]]],
 	"step_cosy": [0.055, 1.0, [["m", 420, 160, 0.0, 0.065, 1.0], ["t", 130, 80, 0.0, 0.04, 0.35]]],
+	# Taunts: a mocking laugh each, ending in a long drawn-out "haaaa".
+	# David: slow, deep and smug.
+	"taunt_duffel": [0.5, 1.2, [["h", 1500, 900, 0.0, 0.08, 0.5], ["v", 135, 115, 0.05, 0.20, 0.8, 0.85], ["h", 1500, 900, 0.25, 0.08, 0.5], ["v", 130, 110, 0.30, 0.20, 0.8, 0.85], ["h", 1500, 900, 0.50, 0.08, 0.6], ["v", 150, 92, 0.55, 0.75, 1.0, 0.85]]],
+	# Ninja: a quick nasal snigger.
+	"taunt_pincushion": [0.42, 1.2, [["v", 230, 205, 0.0, 0.10, 0.7, 1.05], ["v", 245, 215, 0.13, 0.10, 0.75, 1.05], ["v", 260, 225, 0.26, 0.10, 0.8, 1.05], ["h", 2600, 1500, 0.37, 0.07, 0.5], ["v", 290, 190, 0.41, 0.55, 1.0, 1.05]]],
+	# Dolphin: a squeaky chatter that slides up.
+	"taunt_mitten": [0.36, 1.0, [["v", 520, 600, 0.0, 0.08, 0.7, 1.5], ["v", 560, 650, 0.10, 0.08, 0.75, 1.5], ["v", 600, 700, 0.20, 0.08, 0.8, 1.5], ["v", 640, 760, 0.30, 0.08, 0.85, 1.5], ["v", 520, 840, 0.41, 0.60, 1.0, 1.5], ["w", 1500, 2600, 0.45, 0.50, 0.2]]],
+	# Kitsune: a sly one that swoops down.
+	"taunt_cosy": [0.4, 1.1, [["h", 2400, 1400, 0.0, 0.07, 0.45], ["v", 340, 390, 0.04, 0.15, 0.75, 1.25], ["h", 2400, 1400, 0.20, 0.07, 0.45], ["v", 480, 270, 0.25, 0.85, 1.0, 1.25]]],
+	# Hurt: a short "ooo" from each. David: a deep winded groan, with a knock on stone.
+	"hurt_duffel": [0.55, 1.2, [["t", 180, 80, 0.0, 0.09, 0.6], ["o", 165, 88, 0.02, 0.42, 1.0, 0.85], ["h", 700, 400, 0.24, 0.20, 0.25]]],
+	# Ninja: clipped, through gritted teeth.
+	"hurt_pincushion": [0.45, 1.2, [["h", 2200, 1200, 0.0, 0.05, 0.35], ["o", 285, 200, 0.02, 0.20, 1.0, 1.05]]],
+	# Dolphin: a squeaky "oo-oo" with a whistle in it.
+	"hurt_mitten": [0.4, 1.0, [["o", 700, 560, 0.0, 0.12, 0.9, 1.6], ["o", 620, 400, 0.13, 0.26, 1.0, 1.6], ["w", 2300, 1300, 0.02, 0.26, 0.16]]],
+	# Kitsune: a wounded little yelp that wilts.
+	"hurt_cosy": [0.42, 1.1, [["o", 380, 520, 0.0, 0.10, 0.85, 1.25], ["o", 520, 300, 0.08, 0.32, 1.0, 1.25]]],
 	# Movement: soft and short, so it never covers the guns.
 	"jump": [0.28, 1.0, [["t", 220, 460, 0.0, 0.11, 0.8], ["n", 2500, 700, 0.0, 0.06, 0.3]]],
 	"air_jump": [0.3, 1.0, [["t", 340, 720, 0.0, 0.13, 0.8], ["n", 5000, 1500, 0.0, 0.09, 0.3]]],
@@ -100,6 +119,11 @@ func _save(path: String, spec: Array, rng: RandomNumberGenerator) -> void:
 			elif l[0] == "w":
 				phase += hz * (1.0 + 0.07 * sin(i / float(RATE) * TAU * 55.0)) / RATE
 				v = sin(phase * TAU) * 0.85 + sin(phase * 2.0 * TAU) * 0.15
+			elif l[0] in ["v", "o"]:
+				# A voice saying "ah": harmonics shaped by the mouth. The seventh number is the size of the head, higher is smaller.
+				phase += hz * (1.0 + 0.025 * sin(i / float(RATE) * TAU * 6.5)) / RATE
+				v = 0.0
+				for k in range(1, mini(30, int(5000.0 / hz)) + 1): v += sin(phase * k * TAU) / k * _mouth(hz * k / l[6], l[0] == "o")
 			elif l[0] == "l":
 				var k := 1.0 - exp(-TAU * hz / RATE)
 				low += (rng.randf_range(-1, 1) - low) * k
@@ -127,6 +151,7 @@ func _save(path: String, spec: Array, rng: RandomNumberGenerator) -> void:
 			if l[0] in ["w", "s"]: env = pow(sin(PI * t), 0.8)
 			if l[0] == "h": env = pow(sin(PI * t), 1.6)
 			if l[0] == "l": env = 1.0
+			if l[0] in ["v", "o"]: env = minf(1.0, t / 0.1) * minf(1.0, (1.0 - t) / 0.4)
 			mix[first + i] += v * l[5] * env
 	# A loop: fold the last tenth of a second over the first, so there is no seam.
 	if spec[2][0][0] == "l":
@@ -149,3 +174,11 @@ func _save(path: String, spec: Array, rng: RandomNumberGenerator) -> void:
 	w.mix_rate = RATE
 	w.data = data
 	w.save_to_wav(path)
+
+## How strongly a grinning "ah" lets each pitch through.
+## Rounded lips let through only the low part.
+func _mouth(hz: float, round_ := false) -> float:
+	var g := 0.02 if round_ else 0.05
+	var shape := [[360.0, 130.0, 1.6], [760.0, 160.0, 0.6], [2300.0, 300.0, 0.03]] if round_ else [[850.0, 220.0, 1.0], [1550.0, 260.0, 0.9], [2700.0, 400.0, 0.6]]
+	for f in shape: g += exp(-pow((hz - f[0]) / f[1], 2.0)) * f[2] * hz / 500.0
+	return g

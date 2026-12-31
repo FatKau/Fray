@@ -19,6 +19,17 @@ uniform float smog = 0.0;
 uniform vec4 smog_colour : source_color = vec4(0.3, 0.3, 0.2, 1.0);
 uniform float rain = 0.0;
 uniform float stars = 1.0;
+uniform float moon = 0.0;         // 1 = a great cratered moon over a neon grid, in place of the sun and sea
+// Darkens, and holds bright parts down, so bullets stand out (see haze.gdshader).
+uniform float shade = 1.0;
+uniform float cap = 1.0;
+vec3 tame(vec3 c) {
+	c = min(c, vec3(1.0)) * shade;
+	float l = dot(c, vec3(0.3, 0.59, 0.11));
+	if (l <= cap) return c;
+	// Pale skies turn to dusk rather than grey.
+	return c * (cap + (l - cap) * 0.3) / l * mix(vec3(1.0), vec3(0.86, 0.86, 1.3), smoothstep(cap, cap + 0.3, l));
+}
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float bayer(vec2 c) {
@@ -59,8 +70,21 @@ void fragment() {
 	float slit = step(phase + 0.5, floor(low * low * 0.6 * period + 0.5));
 	float halo = smoothstep(r * 2.1, r, length(s));
 	col += halo * mix(sun_low.rgb * 0.35, vec3(0.35, 0.08, 0.35), dream) * step(0.01, r) * floor(halo * 4.0 + d) / 4.0;
-	if (length(s) < r && slit < 0.5)
-		col = mix(sun_top.rgb, sun_low.rgb, floor((s.y / r * 0.5 + 0.5 + d * 0.15) * 6.0) / 6.0);
+	if (length(s) < r && slit < 0.5) {
+		float down = floor((s.y / r * 0.5 + 0.5 + d * 0.15) * 6.0) / 6.0;
+		col = mix(sun_top.rgb, sun_low.rgb, down);
+		if (moon > 0.5) {
+			col = down < 0.5 ? mix(sun_top.rgb, vec3(0.62, 0.42, 1.0), down * 2.0) : mix(vec3(0.62, 0.42, 1.0), sun_low.rgb, down * 2.0 - 1.0);
+			// Craters: a dark bowl, lit along the lower edge.
+			vec3 pits[8] = vec3[](vec3(-0.42, -0.38, 0.20), vec3(0.30, -0.55, 0.13), vec3(0.48, -0.08, 0.22), vec3(-0.10, 0.02, 0.12),
+				vec3(-0.62, 0.12, 0.11), vec3(0.05, -0.74, 0.07), vec3(-0.12, -0.36, 0.06), vec3(0.16, 0.36, 0.15));
+			for (int i = 0; i < 8; i++) {
+				vec2 q = s / r - pits[i].xy;
+				if (length(q) < pits[i].z) col *= length(q + vec2(0.0, pits[i].z * 0.25)) < pits[i].z * 0.85 ? 0.74 : 1.12;
+			}
+			col *= 1.0 - 0.3 * smoothstep(0.75, 1.0, length(s) / r);
+		}
+	}
 	// Heaven: soft drifting cloud banks and slow rays.
 	float cloud = noise(vec2(uv.x * aspect * 3.0 + TIME * 0.03, uv.y * 9.0)) + 0.5 * noise(vec2(uv.x * aspect * 9.0 - TIME * 0.05, uv.y * 22.0));
 	col = mix(col, vec3(0.93, 0.78, 0.99), dream * step(1.3 - uv.y * 0.2 + d * 0.1, cloud));
@@ -73,6 +97,16 @@ void fragment() {
 		float glint = step(abs(s.x + sin(depth * 60.0 + TIME * 2.0) * 0.015), r * (1.0 - depth * 1.6));
 		col = mix(col, glint_colour.rgb, glint * step(0.001, sun_size) * step(0.6, fract(depth * 26.0 - TIME * 0.6)));
 		col += glint_colour.rgb * step(depth, 0.008);
+		if (moon > 0.5) {
+			// The rolling grid.
+			float z = 0.16 / (depth + 0.05);
+			float across = abs(fract((uv.x - 0.5) * aspect * z * 16.0) - 0.5);
+			float along = fract(z * 5.0 + TIME * 0.25);
+			float line = max(step(0.5 - 0.0022 * z * 16.0, across), step(along, 0.05 + z * 0.12));
+			col = mix(sea_near.rgb, sea_far.rgb, floor(depth * 5.0 + d) / 5.0);
+			col = mix(col, glint_colour.rgb, line * (0.35 + 0.5 * depth));
+			col += glint_colour.rgb * step(depth, 0.012);
+		}
 	}
 	if (dream < 0.5) {
 		// Layered cloud banks, then low smog, then rain.
@@ -93,5 +127,5 @@ void fragment() {
 			if (uv.y + d * 0.012 > top) col = mix(vec3(0.34, 0.27, 0.66), vec3(0.82, 0.66, 0.92), k / 2.0) - vec3(floor(clamp((uv.y - top) * 7.0, 0.0, 0.999) * 3.0 + d) * 0.07);
 		}
 	}
-	COLOR = vec4(col, 1.0);
+	COLOR = vec4(tame(col), 1.0);
 }

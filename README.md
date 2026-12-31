@@ -6,7 +6,23 @@
 |---|---|---|---|---|---|
 | Keyboard + mouse | WASD | Mouse | Space or W | Left click | Right click or Shift |
 | Arrow keys | Arrows | Arrows | / | . | , |
-| Controller | Left stick | Right stick | A or LB | RT, RB or X | LT or B |
+| Controller | Left stick | Right stick | A or LB | RT or RB | LT or B |
+
+Shinobi dashes with a double tap, or with square (X on Xbox) on a controller.
+
+Triangle (Y on Xbox), T or M on the arrow keys taunts: a smug grin and a laugh, nothing more.
+
+On Windows, PS5 controllers get adaptive triggers: each gun has its own pull, set in `input/triggers.gd`. A small helper does it, `input/triggers/triggers.exe`, built from the `triggers.cs` beside it with `build.ps1`.
+
+F2 opens the level editor, from the garden or a paused match. It saves straight into `content/arenas`, and Restore original undoes that.
+
+When a round ends, tap block to give the level up to five stars, or ignore the card. The average shows under the map name, in the lobby's map setting and in the level editor's list, and is saved on this computer.
+
+A finished match shows the winning blow again in slow motion. Jump or Esc skips it.
+
+Blocking when you are off the side of the map or below its floors throws you back to safe ground, unhurt. If block is still recharging, you fall.
+
+Every character has twelve outfits of its own, chosen at the Mirror Pool (press down in its left half for outfits, its right half for classes) or in the panel menu. Three are open from the start and the rest are earned. They are listed in `content/cosmetics/skins.json` and drawn by `tools/make_outfits.gd`.
 
 Down + jump drops through a ribbon ledge. Holding down falls faster. Esc or Start pauses, F11 is full screen. F3 shows or hides the map name (dev mode, on by default).
 

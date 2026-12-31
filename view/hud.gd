@@ -5,6 +5,7 @@ var names: Array = []
 var colours: Array = []
 ## Dev mode: always shows which map this is. F3 switches it; set to false here before a release.
 static var dev := true
+var replay := ""               # the caption while the winning blow plays again
 var _toasts := []             # [text, seconds left]
 
 func toast(text: String) -> void:
@@ -25,6 +26,9 @@ func _text(s: String, at: Vector2, width: float, size_: int, c: Color, align := 
 
 func _draw() -> void:
 	if sim == null: return
+	if replay != "":
+		_draw_replay()
+		return
 	var n := sim.fighters.size()
 	var w := 330.0
 	for f in sim.fighters:
@@ -45,8 +49,11 @@ func _draw() -> void:
 		if sim.phase != Sim.Phase.PICK: _draw_build(f, x, w)
 	if dev and sim.arena_idx >= 0:
 		_text("Map %d: %s" % [sim.arena_idx + 1, sim.arena().title], Vector2(0, 162), size.x, 26, Content.accent())
+		_draw_score(sim.arena().path)
+	# Up out of the way of the rating card.
+	var low := size.y - (200 if sim.phase == Sim.Phase.ROUND_END else 40)
 	for i in _toasts.size():
-		_text(_toasts[i][0], Vector2(0, size.y - 40 - i * 40), size.x, 30, Content.accent())
+		_text(_toasts[i][0], Vector2(0, low - i * 40), size.x, 30, Content.accent())
 	var mid := size.y * 0.36
 	match sim.phase:
 		Sim.Phase.COUNTDOWN:
@@ -59,6 +66,22 @@ func _draw() -> void:
 		Sim.Phase.ROUND_END:
 			var t := winner_text(sim.round_winner)
 			_text(t[0], Vector2(0, mid), size.x, 80, t[1])
+
+## What people here think of this level so far.
+func _draw_score(level: String) -> void:
+	var votes := Ratings.votes(level)
+	if votes == 0: return
+	var score := Ratings.score(level)
+	var mid := size.x * 0.5
+	for i in 5: RateView.star(self, Vector2(mid - 142 + i * 27, 186), 11.0, clampf(score - i, 0.0, 1.0), Content.accent())
+	_text("%.1f  (%d vote%s)" % [score, votes, "" if votes == 1 else "s"], Vector2(mid - 6, 193), 300, 20, Color("fff2de"), HORIZONTAL_ALIGNMENT_LEFT)
+
+func _draw_replay() -> void:
+	for y in [0.0, size.y - 96.0]: draw_rect(Rect2(0, y, size.x, 96), Color("120a1a"))
+	if Time.get_ticks_msec() % 1000 < 650: draw_circle(Vector2(58, 48), 11, Color("ff5a5a"))
+	_text("REPLAY", Vector2(84, 60), 400, 36, Color("fff2de"), HORIZONTAL_ALIGNMENT_LEFT)
+	_text(replay, Vector2(0, size.y - 36), size.x, 36, Content.accent())
+	_text("%s to skip" % Prompts.btn("jump"), Vector2(size.x - 460, 58), 420, 24, Color("cdbad6"), HORIZONTAL_ALIGNMENT_RIGHT)
 
 ## Each patch once with a count.
 func _draw_build(f: SimFighter, x: float, w: float) -> void:

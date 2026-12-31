@@ -9,68 +9,113 @@
 [node name="Arena" type="Node2D"]
 script = ExtResource("1")
 title = "Sky Garden"
-bounds = Rect2(-1900, -900, 3800, 2400)
+bounds = Rect2(-1500, -1200, 5320, 2400)
 block_texture = ExtResource("4")
 ledge_texture = ExtResource("5")
 
 [node name="Block1" type="Node2D" parent="."]
-position = Vector2(-300, 480)
+position = Vector2(-1500, 480)
 script = ExtResource("2")
-size = Vector2(600, 40)
+size = Vector2(2140, 560)
 
 [node name="Block2" type="Node2D" parent="."]
-position = Vector2(-720, 330)
+position = Vector2(880, 600)
 script = ExtResource("2")
-size = Vector2(300, 30)
+size = Vector2(1980, 440)
 
 [node name="Block3" type="Node2D" parent="."]
-position = Vector2(-1280, 180)
+position = Vector2(3100, 480)
 script = ExtResource("2")
-size = Vector2(440, 30)
+size = Vector2(720, 560)
 
 [node name="Block4" type="Node2D" parent="."]
-position = Vector2(420, 480)
+position = Vector2(640, 500)
 script = ExtResource("2")
-size = Vector2(280, 30)
+size = Vector2(40, 540)
 
 [node name="Block5" type="Node2D" parent="."]
-position = Vector2(780, 330)
+position = Vector2(680, 520)
 script = ExtResource("2")
-size = Vector2(320, 30)
+size = Vector2(40, 520)
 
 [node name="Block6" type="Node2D" parent="."]
-position = Vector2(1220, 180)
+position = Vector2(720, 540)
 script = ExtResource("2")
-size = Vector2(320, 30)
+size = Vector2(40, 500)
 
 [node name="Block7" type="Node2D" parent="."]
-position = Vector2(-220, 340)
+position = Vector2(760, 560)
 script = ExtResource("2")
-size = Vector2( 200, 24)
-one_way = true
+size = Vector2(40, 480)
 
 [node name="Block8" type="Node2D" parent="."]
-position = Vector2(40, 200)
+position = Vector2(800, 580)
 script = ExtResource("2")
-size = Vector2( 200, 24)
-one_way = true
+size = Vector2(40, 460)
 
 [node name="Block9" type="Node2D" parent="."]
-position = Vector2(-220, 60)
+position = Vector2(840, 600)
 script = ExtResource("2")
-size = Vector2( 200, 24)
-one_way = true
+size = Vector2(40, 440)
 
 [node name="Block10" type="Node2D" parent="."]
-position = Vector2(40, -80)
+position = Vector2(2860, 580)
 script = ExtResource("2")
-size = Vector2(200, 24)
-one_way = true
+size = Vector2(40, 460)
 
 [node name="Block11" type="Node2D" parent="."]
-position = Vector2(-270, -240)
+position = Vector2(2900, 560)
 script = ExtResource("2")
-size = Vector2(540, 30)
+size = Vector2(40, 480)
+
+[node name="Block12" type="Node2D" parent="."]
+position = Vector2(2940, 540)
+script = ExtResource("2")
+size = Vector2(40, 500)
+
+[node name="Block13" type="Node2D" parent="."]
+position = Vector2(2980, 520)
+script = ExtResource("2")
+size = Vector2(40, 520)
+
+[node name="Block14" type="Node2D" parent="."]
+position = Vector2(3020, 500)
+script = ExtResource("2")
+size = Vector2(40, 540)
+
+[node name="Block15" type="Node2D" parent="."]
+position = Vector2(3060, 480)
+script = ExtResource("2")
+size = Vector2(40, 560)
+
+[node name="Block16" type="Node2D" parent="."]
+position = Vector2(3160, 130)
+script = ExtResource("2")
+size = Vector2(480, 30)
+one_way = true
+
+[node name="Block17" type="Node2D" parent="."]
+position = Vector2(2980, 360)
+script = ExtResource("2")
+size = Vector2(150, 24)
+one_way = true
+
+[node name="Block18" type="Node2D" parent="."]
+position = Vector2(3010, 245)
+script = ExtResource("2")
+size = Vector2(130, 24)
+one_way = true
+
+[node name="Block19" type="Node2D" parent="."]
+position = Vector2(3670, 360)
+script = ExtResource("2")
+size = Vector2(150, 24)
+one_way = true
+
+[node name="Block20" type="Node2D" parent="."]
+position = Vector2(3660, 245)
+script = ExtResource("2")
+size = Vector2(130, 24)
 one_way = true
 
 [node name="Spawn1" type="Node2D" parent="."]

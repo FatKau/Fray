@@ -1,0 +1,153 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://content/arenas/arena.gd" id="1_trayw"]
+[ext_resource type="Texture2D" path="res://content/arenas/block_denim.png" id="2_8vsku"]
+[ext_resource type="Texture2D" path="res://content/arenas/ledge_ribbon.png" id="3_k3f1w"]
+[ext_resource type="Texture2D" path="res://content/arenas/backdrop_far.png" id="4_0m23o"]
+[ext_resource type="Texture2D" path="res://content/arenas/backdrop_near.png" id="5_ejknm"]
+[ext_resource type="Script" path="res://content/arenas/arena_block.gd" id="6_ynmf4"]
+[ext_resource type="Script" path="res://content/arenas/arena_crate.gd" id="7_5xy80"]
+[ext_resource type="Script" path="res://content/arenas/arena_spawn.gd" id="8_nw4yd"]
+[ext_resource type="Script" path="res://content/arenas/arena_powerup.gd" id="9_76sh3"]
+
+[node name="Arena" type="Node2D" unique_id=913856234]
+script = ExtResource("1_trayw")
+title = "Moon Quarry"
+bounds = Rect2(-1600, -800, 3200, 1600)
+block_texture = ExtResource("2_8vsku")
+ledge_texture = ExtResource("3_k3f1w")
+backdrop = Array[Texture2D]([ExtResource("4_0m23o"), ExtResource("5_ejknm")])
+gravity = 0.5
+
+[node name="Solid1" type="Node2D" parent="." unique_id=640044375]
+position = Vector2(-460, 480)
+script = ExtResource("6_ynmf4")
+size = Vector2(920, 160)
+
+[node name="Ledge2" type="Node2D" parent="." unique_id=1945306957]
+position = Vector2(-140, 150)
+script = ExtResource("6_ynmf4")
+size = Vector2(280, 28)
+one_way = true
+
+[node name="Ledge3" type="Node2D" parent="." unique_id=396968185]
+position = Vector2(-140, -460)
+script = ExtResource("6_ynmf4")
+size = Vector2(280, 28)
+one_way = true
+
+[node name="Solid4" type="Node2D" parent="." unique_id=386554590]
+position = Vector2(-1600, 480)
+script = ExtResource("6_ynmf4")
+size = Vector2(380, 160)
+
+[node name="Solid5" type="Node2D" parent="." unique_id=463763370]
+position = Vector2(-1600, 0)
+script = ExtResource("6_ynmf4")
+size = Vector2(330, 50)
+
+[node name="Solid6" type="Node2D" parent="." unique_id=553913837]
+position = Vector2(-980, 480)
+script = ExtResource("6_ynmf4")
+size = Vector2(360, 160)
+
+[node name="Ledge7" type="Node2D" parent="." unique_id=2066722880]
+position = Vector2(-840, 60)
+script = ExtResource("6_ynmf4")
+size = Vector2(240, 28)
+one_way = true
+
+[node name="Ledge8" type="Node2D" parent="." unique_id=2107937640]
+position = Vector2(-420, -200)
+script = ExtResource("6_ynmf4")
+size = Vector2(240, 28)
+one_way = true
+
+[node name="Crate9" type="Node2D" parent="." unique_id=1730595722]
+position = Vector2(-800, 390)
+script = ExtResource("7_5xy80")
+size = Vector2(90, 90)
+
+[node name="Crate10" type="Node2D" parent="." unique_id=237527910]
+position = Vector2(-250, 390)
+script = ExtResource("7_5xy80")
+size = Vector2(90, 90)
+
+[node name="Crate11" type="Node2D" parent="." unique_id=1299711491]
+position = Vector2(-780, -40)
+script = ExtResource("7_5xy80")
+size = Vector2(100, 100)
+
+[node name="Solid12" type="Node2D" parent="." unique_id=208287857]
+position = Vector2(1220, 480)
+script = ExtResource("6_ynmf4")
+size = Vector2(380, 160)
+
+[node name="Solid13" type="Node2D" parent="." unique_id=1428340524]
+position = Vector2(1270, 0)
+script = ExtResource("6_ynmf4")
+size = Vector2(330, 50)
+
+[node name="Solid14" type="Node2D" parent="." unique_id=672178469]
+position = Vector2(620, 480)
+script = ExtResource("6_ynmf4")
+size = Vector2(360, 160)
+
+[node name="Ledge15" type="Node2D" parent="." unique_id=266598630]
+position = Vector2(600, 60)
+script = ExtResource("6_ynmf4")
+size = Vector2(240, 28)
+one_way = true
+
+[node name="Ledge16" type="Node2D" parent="." unique_id=2135126586]
+position = Vector2(180, -200)
+script = ExtResource("6_ynmf4")
+size = Vector2(240, 28)
+one_way = true
+
+[node name="Crate17" type="Node2D" parent="." unique_id=587406942]
+position = Vector2(710, 390)
+script = ExtResource("7_5xy80")
+size = Vector2(90, 90)
+
+[node name="Crate18" type="Node2D" parent="." unique_id=239327859]
+position = Vector2(160, 390)
+script = ExtResource("7_5xy80")
+size = Vector2(90, 90)
+
+[node name="Crate19" type="Node2D" parent="." unique_id=1852718536]
+position = Vector2(680, -40)
+script = ExtResource("7_5xy80")
+size = Vector2(100, 100)
+
+[node name="Spawn20" type="Node2D" parent="." unique_id=203735304]
+position = Vector2(-1500, 480)
+script = ExtResource("8_nw4yd")
+
+[node name="Spawn21" type="Node2D" parent="." unique_id=1591334303]
+position = Vector2(1500, 480)
+script = ExtResource("8_nw4yd")
+
+[node name="Spawn22" type="Node2D" parent="." unique_id=2121642908]
+position = Vector2(-1500, 0)
+script = ExtResource("8_nw4yd")
+
+[node name="Spawn23" type="Node2D" parent="." unique_id=267095896]
+position = Vector2(1500, 0)
+script = ExtResource("8_nw4yd")
+
+[node name="Powerup24" type="Node2D" parent="." unique_id=877466200]
+position = Vector2(0, 90)
+script = ExtResource("9_76sh3")
+
+[node name="Powerup25" type="Node2D" parent="." unique_id=178527328]
+position = Vector2(0, -520)
+script = ExtResource("9_76sh3")
+
+[node name="Powerup26" type="Node2D" parent="." unique_id=2056306893]
+position = Vector2(-300, -260)
+script = ExtResource("9_76sh3")
+
+[node name="Powerup27" type="Node2D" parent="." unique_id=1218492626]
+position = Vector2(300, -260)
+script = ExtResource("9_76sh3")

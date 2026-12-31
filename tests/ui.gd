@@ -45,6 +45,7 @@ func run() -> void:
 	Main.use_garden = false
 	Records.path_ = "user://test_ui.json"
 	Achievements.path_ = "user://test_achievements.json"
+	Ratings.path_ = "user://test_ratings.json"
 	DirAccess.remove_absolute(Records.path_)
 	var m: Main = load("res://view/main.tscn").instantiate()
 	root.add_child(m)
@@ -85,6 +86,7 @@ func run() -> void:
 	ok(m.match_view != null, "match starts")
 	if m.match_view != null:
 		var v := m.match_view
+		v.replays = false
 		await key(KEY_ESCAPE)
 		ok(not v.running, "pauses")
 		await key(KEY_ESCAPE)

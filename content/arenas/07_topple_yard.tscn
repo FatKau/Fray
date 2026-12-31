@@ -10,7 +10,7 @@
 [ext_resource type="Texture2D" path="res://content/arenas/backdrop_near.png" id="8"]
 [ext_resource type="Script" path="res://content/arenas/arena_crate.gd" id="crate"]
 
-[node name="Arena" type="Node2D"]
+[node name="Arena" type="Node2D" unique_id=951765071]
 script = ExtResource("1")
 title = "Topple Yard"
 bounds = Rect2(-1600, -800, 3200, 1600)
@@ -18,147 +18,157 @@ block_texture = ExtResource("5")
 ledge_texture = ExtResource("6")
 backdrop = Array[Texture2D]([ExtResource("7"), ExtResource("8")])
 
-[node name="Block1" type="Node2D" parent="."]
+[node name="Block1" type="Node2D" parent="." unique_id=1421825403]
 position = Vector2(-1600, 520)
 script = ExtResource("2")
 size = Vector2(3200, 140)
 
-[node name="Block2" type="Node2D" parent="."]
+[node name="Block2" type="Node2D" parent="." unique_id=1117300634]
 position = Vector2(-120, 380)
 script = ExtResource("2")
 size = Vector2(240, 140)
 
-[node name="Block3" type="Node2D" parent="."]
+[node name="Block3" type="Node2D" parent="." unique_id=160962383]
 position = Vector2(-1040, 330)
 script = ExtResource("2")
 size = Vector2(340, 28)
 one_way = true
 
-[node name="Block4" type="Node2D" parent="."]
+[node name="Block4" type="Node2D" parent="." unique_id=10914064]
 position = Vector2(700, 330)
 script = ExtResource("2")
 size = Vector2(340, 28)
 one_way = true
 
-[node name="Block5" type="Node2D" parent="."]
+[node name="Block5" type="Node2D" parent="." unique_id=977595996]
 position = Vector2(-420, 140)
 script = ExtResource("2")
 size = Vector2(840, 28)
 one_way = true
 
-[node name="Crate6" type="Node2D" parent="."]
+[node name="Crate6" type="Node2D" parent="." unique_id=678277705]
 position = Vector2(360, 320)
 script = ExtResource("crate")
 size = Vector2(40, 200)
 
-[node name="Crate7" type="Node2D" parent="."]
+[node name="Crate7" type="Node2D" parent="." unique_id=1668342685]
 position = Vector2(-400, 320)
 script = ExtResource("crate")
 size = Vector2(40, 200)
 
-[node name="Crate8" type="Node2D" parent="."]
+[node name="Crate8" type="Node2D" parent="." unique_id=374138292]
 position = Vector2(520, 320)
 script = ExtResource("crate")
 size = Vector2(40, 200)
 
-[node name="Crate9" type="Node2D" parent="."]
+[node name="Crate9" type="Node2D" parent="." unique_id=298743181]
 position = Vector2(-560, 320)
 script = ExtResource("crate")
 size = Vector2(40, 200)
 
-[node name="Crate10" type="Node2D" parent="."]
+[node name="Crate10" type="Node2D" parent="." unique_id=543936485]
 position = Vector2(-35, 310)
 script = ExtResource("crate")
 size = Vector2(70, 70)
 
-[node name="Crate11" type="Node2D" parent="."]
+[node name="Crate11" type="Node2D" parent="." unique_id=1819892827]
 position = Vector2(-35, 240)
 script = ExtResource("crate")
 size = Vector2(70, 70)
 
-[node name="Crate12" type="Node2D" parent="."]
+[node name="Crate12" type="Node2D" parent="." unique_id=437904691]
 position = Vector2(-35, 170)
 script = ExtResource("crate")
 size = Vector2(70, 70)
 
-[node name="Crate13" type="Node2D" parent="."]
+[node name="Crate13" type="Node2D" parent="." unique_id=753079660]
 position = Vector2(1180, 440)
 script = ExtResource("crate")
 size = Vector2(80, 80)
 
-[node name="Crate14" type="Node2D" parent="."]
+[node name="Crate14" type="Node2D" parent="." unique_id=1931877741]
 position = Vector2(-1260, 440)
 script = ExtResource("crate")
 size = Vector2(80, 80)
 
-[node name="Crate15" type="Node2D" parent="."]
+[node name="Crate15" type="Node2D" parent="." unique_id=257158432]
 position = Vector2(1180, 360)
 script = ExtResource("crate")
 size = Vector2(80, 80)
 
-[node name="Crate16" type="Node2D" parent="."]
+[node name="Crate16" type="Node2D" parent="." unique_id=2063300739]
 position = Vector2(-1260, 360)
 script = ExtResource("crate")
 size = Vector2(80, 80)
 
-[node name="Crate17" type="Node2D" parent="."]
+[node name="Crate17" type="Node2D" parent="." unique_id=819663240]
 position = Vector2(-760, 130)
 script = ExtResource("crate")
 size = Vector2(40, 200)
 
-[node name="Crate18" type="Node2D" parent="."]
+[node name="Crate18" type="Node2D" parent="." unique_id=456521069]
 position = Vector2(-1020, 130)
 script = ExtResource("crate")
 size = Vector2(40, 200)
 
-[node name="Crate19" type="Node2D" parent="."]
+[node name="Crate19" type="Node2D" parent="." unique_id=1460244488]
 position = Vector2(720, 130)
 script = ExtResource("crate")
 size = Vector2(40, 200)
 
-[node name="Crate20" type="Node2D" parent="."]
+[node name="Crate20" type="Node2D" parent="." unique_id=52644008]
 position = Vector2(980, 130)
 script = ExtResource("crate")
 size = Vector2(40, 200)
 
-[node name="Crate21" type="Node2D" parent="."]
+[node name="Crate21" type="Node2D" parent="." unique_id=1437801002]
 position = Vector2(-210, -40)
 script = ExtResource("crate")
 size = Vector2(40, 180)
 
-[node name="Crate22" type="Node2D" parent="."]
+[node name="Crate22" type="Node2D" parent="." unique_id=1273421499]
 position = Vector2(170, -40)
 script = ExtResource("crate")
 size = Vector2(40, 180)
 
-[node name="Spawn23" type="Node2D" parent="."]
+[node name="Spawn23" type="Node2D" parent="." unique_id=1433751868]
 position = Vector2(-1420, 520)
 script = ExtResource("3")
 
-[node name="Spawn24" type="Node2D" parent="."]
+[node name="Spawn24" type="Node2D" parent="." unique_id=688652262]
 position = Vector2(1420, 520)
 script = ExtResource("3")
 
-[node name="Spawn25" type="Node2D" parent="."]
-position = Vector2(-230, 520)
+[node name="Spawn25" type="Node2D" parent="." unique_id=974725565]
+position = Vector2(-1490, 60)
 script = ExtResource("3")
 
-[node name="Spawn26" type="Node2D" parent="."]
-position = Vector2(230, 520)
+[node name="Spawn26" type="Node2D" parent="." unique_id=2092575099]
+position = Vector2(1490, 60)
 script = ExtResource("3")
 
-[node name="Powerup27" type="Node2D" parent="."]
+[node name="Powerup27" type="Node2D" parent="." unique_id=896620933]
 position = Vector2(0, 80)
 script = ExtResource("4")
 
-[node name="Powerup28" type="Node2D" parent="."]
+[node name="Powerup28" type="Node2D" parent="." unique_id=2048177083]
 position = Vector2(-80, 330)
 script = ExtResource("4")
 
-[node name="Powerup29" type="Node2D" parent="."]
+[node name="Powerup29" type="Node2D" parent="." unique_id=680033668]
 position = Vector2(-870, 270)
 script = ExtResource("4")
 
-[node name="Powerup30" type="Node2D" parent="."]
+[node name="Powerup30" type="Node2D" parent="." unique_id=819322571]
 position = Vector2(870, 270)
 script = ExtResource("4")
+
+[node name="StartFloorL" type="Node2D" parent="." unique_id=187582927]
+position = Vector2(-1600, 60)
+script = ExtResource("2")
+size = Vector2(250, 50)
+
+[node name="StartFloorR" type="Node2D" parent="." unique_id=144434726]
+position = Vector2(1350, 60)
+script = ExtResource("2")
+size = Vector2(250, 50)

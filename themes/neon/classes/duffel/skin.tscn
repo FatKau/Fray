@@ -7,6 +7,7 @@
 [ext_resource type="Texture2D" path="res://themes/neon/classes/duffel/body.png" id="5"]
 [ext_resource type="Texture2D" path="res://themes/neon/classes/duffel/face.png" id="6"]
 [ext_resource type="Texture2D" path="res://themes/neon/classes/duffel/weapon.png" id="7"]
+[ext_resource type="Texture2D" path="res://themes/neon/classes/duffel/weapon_trim.png" id="8"]
 
 [sub_resource type="ShaderMaterial" id="a"]
 shader = ExtResource("2")
@@ -17,6 +18,10 @@ shader = ExtResource("2")
 [sub_resource type="ShaderMaterial" id="c"]
 shader = ExtResource("2")
 shader_parameter/trim_map = ExtResource("4")
+
+[sub_resource type="ShaderMaterial" id="d"]
+shader = ExtResource("2")
+shader_parameter/trim_map = ExtResource("8")
 
 [node name="Skin" type="Node2D"]
 texture_filter = 1
@@ -32,6 +37,7 @@ texture = ExtResource("5")
 texture = ExtResource("6")
 
 [node name="Weapon" type="Sprite2D" parent="."]
+material = SubResource("d")
 position = Vector2(0, 10)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("7")

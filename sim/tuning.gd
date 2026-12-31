@@ -4,8 +4,8 @@ const TICK := 1.0 / 60.0
 
 const BASE := {
 	"max_hp": 100.0, "damage": 35.0, "ammo": 2.0, "reload": 2.2, "fire_gap": 0.4,
-	"speed": 620.0, "jump": 1270.0, "jumps": 1.0, "size": 1.0, "knock_resist": 0.0,
-	"shot_speed": 1400.0, "range": 1.0, "shot_size": 9.0, "knock": 660.0, "pellets": 1.0, "spread": 0.0,
+	"speed": 558.0, "jump": 1270.0, "jumps": 1.0, "size": 1.0, "knock_resist": 0.0,
+	"shot_speed": 1680.0, "range": 1.0, "shot_size": 9.0, "knock": 660.0, "pellets": 1.0, "spread": 0.0,
 	"bounce": 0.0, "pierce": 0.0, "explode": 0.0, "burn": 0.0, "slow": 0.0, "homing": 0.0,
 	"lifesteal": 0.0, "regen": 0.0, "thorns": 0.0,
 	"block_time": 0.3, "block_cd": 4.0, "block_heal": 0.0, "block_heal_allies": 0.0,
@@ -14,6 +14,12 @@ const BASE := {
 	"burn_burst": 0.0, "vs_burn": 0.0, "vs_slow": 0.0, "bounce_dmg": 0.0, "far_dmg": 0.0, "bulk": 0.0, "overheal": 0.0,
 	"block_load": 0.0, "last_shot": 0.0, "hit_ammo": 0.0, "jump_ammo": 0.0, "air_dmg": 0.0,
 	"ignore_shield": 0.0, "poison": 0.0, "bounce_home": 0.0,
+	# What these do is in powers.gd.
+	"burst": 0.0, "hp_cost": 0.0, "daze": 0.0, "fuse": 0.0, "thrust": 0.0, "drill": 0.0, "steer": 0.0, "cloud": 0.0, "sneak": 0.0,
+	"echo": 0.0, "frost": 0.0, "mend_field": 0.0, "bombs": 0.0, "emp": 0.0, "implode": 0.0, "shock": 0.0, "overpower": 0.0,
+	"radar": 0.0, "charge": 0.0, "blink": 0.0, "mute": 0.0, "tesla": 0.0, "saw": 0.0, "nova": 0.0,
+	"brawl": 0.0, "chase": 0.0, "horizon": 0.0, "chill": 0.0, "payload": 0.0, "siphon": 0.0, "reboot": 0.0, "vent": 0.0,
+	"refresh": 0.0, "failsafe": 0.0, "rush": 0.0, "decay": 0.0, "pristine": 0.0,
 }
 const HITBOX := Vector2(60, 72)
 
@@ -32,6 +38,7 @@ const CROUCH_DUCK := 0.35           # how much of your height drops out of the w
 const GRAVITY := 3700.0          # raise together with jump, wall hop and wall jump to keep heights the same
 const FALL_GRAVITY := 1.2        # extra pull on the way down
 const MAX_FALL := 1450.0
+const SAVE_TIME := 32            # ticks to fly back after blocking off the edge
 const FAST_FALL := 2100.0
 const FAST_FALL_GRAVITY := 2.0
 const GLIDE_FALL := 260.0          # top falling speed while the Kitsune holds up or jump
@@ -78,8 +85,10 @@ const RESPAWN := 180              # ticks out of play in practice and the garden
 const HALVES := 1                 # fights needed to take a round (settings can make it 2)
 const FAR_RANGE := 1100.0           # flight distance at which a long-range shot reaches full strength
 const FADE_WARN := 90              # ticks a vanishing platform lasts once landed on
-const FADE_GRACE := 150             # ticks into a fight before any platform starts to go
-const HAND := 3
+const FADE_GRACE := 0                # ticks into a fight before any platform starts to go
+const FADE_GONE := 180              # ticks a vanished platform is sure to stay away
+const FADE_BACK := 5.0             # after that it returns at a random moment, this many seconds later on average
+const HAND := 5
 const LINK_WEIGHT := 1.5         # how much likelier a patch is per patch it works with (up to 2)
 const CREDIT := 300              # ticks a hit still earns the kill if the victim falls off
 const FRAY_AFTER := 60.0         # seconds until everyone starts to unravel
@@ -115,3 +124,6 @@ const TOPPLE_SHOVE := 1.6           # swing speed (radians a second) from a full
 const TOPPLE_SHOT := 0.9            # and from a standard shot; harder hits start it faster
 const TOPPLE_HIT := 40.0            # damage from a pillar swinging at full speed
 const CRATE_SLIP := 160.0          # sideways nudge for a crate balanced past its support
+const CABLE := 60.0                # shot damage a hanging block's cable takes
+const WIND_TURN := 840.0           # ticks for the wind to blow one way, then the other
+const PULSE := 360                 # ticks in one beat of the timed platforms: half solid, a sixth flickering, a third gone

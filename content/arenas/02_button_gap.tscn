@@ -83,11 +83,11 @@ position = Vector2(1450, 420)
 script = ExtResource("7_ewedx")
 
 [node name="Spawn20" type="Node2D" parent="." unique_id=1911312184]
-position = Vector2(-170, 440)
+position = Vector2(-1490, 0)
 script = ExtResource("7_ewedx")
 
 [node name="Spawn21" type="Node2D" parent="." unique_id=417901004]
-position = Vector2(170, 440)
+position = Vector2(1490, 0)
 script = ExtResource("7_ewedx")
 
 [node name="Powerup22" type="Node2D" parent="." unique_id=1539123155]
@@ -120,45 +120,55 @@ position = Vector2(780, 420)
 script = ExtResource("9_ee8nn")
 launch = Vector2(0, -1850)
 
-[node name="Spring40" type="Node2D" parent="."]
+[node name="Spring40" type="Node2D" parent="." unique_id=2068136567]
 position = Vector2(-1300, 420)
 script = ExtResource("9_ee8nn")
 launch = Vector2(0, -1700)
 
-[node name="Spring41" type="Node2D" parent="."]
+[node name="Spring41" type="Node2D" parent="." unique_id=593725021]
 position = Vector2(1300, 420)
 script = ExtResource("9_ee8nn")
 launch = Vector2(0, -1700)
 
-[node name="Island" type="Node2D" parent="."]
+[node name="Island" type="Node2D" parent="." unique_id=460935438]
 position = Vector2(-260, 440)
 script = ExtResource("6_1fy66")
 size = Vector2(520, 60)
 
-[node name="Post" type="Node2D" parent="."]
+[node name="Post" type="Node2D" parent="." unique_id=2020833592]
 position = Vector2(-40, 300)
 script = ExtResource("6_1fy66")
 size = Vector2(80, 140)
 
-[node name="WingL" type="Node2D" parent="."]
+[node name="WingL" type="Node2D" parent="." unique_id=790205456]
 position = Vector2(-440, 250)
 script = ExtResource("6_1fy66")
 size = Vector2(220, 28)
 one_way = true
 
-[node name="WingR" type="Node2D" parent="."]
+[node name="WingR" type="Node2D" parent="." unique_id=1368683649]
 position = Vector2(220, 250)
 script = ExtResource("6_1fy66")
 size = Vector2(220, 28)
 one_way = true
 
-[node name="Crown" type="Node2D" parent="."]
+[node name="Crown" type="Node2D" parent="." unique_id=609793785]
 position = Vector2(-180, 60)
 script = ExtResource("6_1fy66")
 size = Vector2(360, 28)
 one_way = true
 
-[node name="SpringMid" type="Node2D" parent="."]
+[node name="SpringMid" type="Node2D" parent="." unique_id=326864000]
 position = Vector2(0, 300)
 script = ExtResource("9_ee8nn")
 launch = Vector2(0, -1800)
+
+[node name="StartFloorL" type="Node2D" parent="." unique_id=400807585]
+position = Vector2(-1600, 0)
+script = ExtResource("6_1fy66")
+size = Vector2(230, 50)
+
+[node name="StartFloorR" type="Node2D" parent="." unique_id=1326720791]
+position = Vector2(1370, 0)
+script = ExtResource("6_1fy66")
+size = Vector2(230, 50)

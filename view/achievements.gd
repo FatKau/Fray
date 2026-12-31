@@ -18,6 +18,13 @@ func _init(humans: Array) -> void:
 
 static func skins() -> Dictionary: return Content.json("res://content/cosmetics/skins.json")
 
+## The outfits made for one character.
+static func outfits(class_id: String) -> Array:
+	return skins().keys().filter(func(id): return skins()[id]["class"] == class_id)
+
+static func fits(id: String, class_id: String) -> bool:
+	return id == "" or skins().has(id) and skins()[id]["class"] == class_id
+
 static func load_stats() -> Dictionary:
 	if not FileAccess.file_exists(path_): return {}
 	var d = JSON.parse_string(FileAccess.get_file_as_string(path_))

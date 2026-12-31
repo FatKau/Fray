@@ -29,8 +29,9 @@ static func weight(e: Dictionary) -> float:
 func play(e: Dictionary, colour := Color.WHITE) -> void:
 	var w := maxf(0.1, weight(e))
 	var tier := "_light" if w < 0.85 else "_heavy" if w > 1.5 else ""
-	var sound: String = {"crate_drop": "bounce", "crate_land": "hit_heavy", "dash": "air_jump"}.get(e.type, e.type)
-	if e.type == "step": sound = "step_" + e["class"]
+	var sound: String = {"crate_drop": "bounce", "crate_land": "hit_heavy", "dash": "air_jump", "save": "spring", "reboot": "pickup", "daze": "chain",
+		"ring": {"heat": "", "push": "reflect", "pulse": "explode"}.get(e.get("kind", ""), "chain")}.get(e.type, e.type)
+	if e.type in ["step", "taunt", "hurt"]: sound = e.type + "_" + e["class"]
 	# A character's own shot sound beats the weight tiers, and bends in pitch further to make up.
 	var voice: AudioStream = null
 	if e.type == "shoot" and e.has("class"): voice = _find("res://content/sfx/shot_" + e["class"], [".ogg", ".wav"])
@@ -46,6 +47,7 @@ func play(e: Dictionary, colour := Color.WHITE) -> void:
 		v.pitch_scale = (clampf(pow(w, -0.3), 0.7, 1.25) if voice != null else clampf(pow(w, -0.2), 0.82, 1.2)) * randf_range(0.95, 1.05)
 		v.volume_db = -12.0 + clampf(4.0 * log(w) / log(2.0), -4.0, 4.0)
 		v.play()
+	if e.type == "shoot" and e.get("class", "") == "duffel": Gust.spawn(self, e.pos, e.dir, colour)
 	var scene: PackedScene = _find("res://content/fx/" + e.type, [".tscn"])
 	if scene != null:
 		var n := scene.instantiate()
@@ -67,12 +69,25 @@ func _placeholder(e: Dictionary, c: Color) -> void:
 		"land": Puff.spawn(self, e.pos, Color("d9cde0"), 5, 160, Vector2.UP)
 		"dash": Puff.spawn(self, e.pos, c.lightened(0.4), 10, 220)
 		"jump", "air_jump", "wall_jump": Puff.spawn(self, e.pos, Color("d9cde0"), 5, 180, Vector2.DOWN)
-		"shoot": Puff.spawn(self, e.pos, Color("fff0c0"), 3, 260, e.dir)
+		"shoot":
+			# David punches air: no muzzle sparks.
+			if e.get("class", "") != "duffel": Puff.spawn(self, e.pos, Color("fff0c0"), 3, 260, e.dir)
 		"shot_wall", "bounce": Puff.spawn(self, e.pos, Color("fff0c0"), 4, 220)
 		"reflect": Puff.ring(self, e.pos, Color("dbe8ff"), 60)
+		"save":
+			Puff.ring(self, e.pos, Color("dbe8ff"), 110)
+			Puff.spawn(self, e.pos, c.lightened(0.4), 14, 420, Vector2.UP)
+		"ring":
+			var tone: Color = {"frost": Color("9df4ff"), "pull": Color("a44bff"), "push": Color("dbe8ff"), "pulse": Color("ff6ad5"), "mute": Color("ff4fd8"), "heat": Color("ffb35c")}[e.kind]
+			Puff.ring(self, e.pos, tone, e.radius)
+		"reboot":
+			Puff.ring(self, e.pos, Color("fff0c0"), 160)
+			Puff.spawn(self, e.pos, Color("fff0c0"), 22, 520, Vector2.UP)
 		"heal": Puff.spawn(self, e.pos, Color("8fe08a"), 8, 200, Vector2.UP)
-		"pickup": Puff.ring(self, e.pos, Color("ffe08a"), 80)
-		"pickup_spawn": Puff.ring(self, e.pos, Color.WHITE, 50)
+		"pickup":
+			Puff.ring(self, e.pos, PickupView.INFO[e.kind][1], 90)
+			FloatText.pickup(self, e.pos, e.kind)
+		"pickup_spawn": Puff.ring(self, e.pos, PickupView.INFO[e.kind][1], 120)
 		"spring": Puff.spawn(self, e.pos, Color("ffd98a"), 8, 380, Vector2.UP)
 		"teleport":
 			for at in [e.pos, e.to]: Puff.ring(self, at, c.lightened(0.3), 90)
