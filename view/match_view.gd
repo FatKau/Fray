@@ -127,7 +127,6 @@ func _ready() -> void:
 		var edge := EdgeView.new()
 		edge.sim = sim
 		edge.colours = colours
-		edge.sources = sources
 		_world.add_child(edge)
 	_world.add_child(_fx)
 	_fx.z_index = 5
