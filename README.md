@@ -56,6 +56,8 @@ In the lobby, jump joins and confirms, block goes back or leaves your seat, Esc 
 - **Map:** duplicate a scene in `content/arenas/`. It joins the rotation by itself. Needs at least 4 spawns, each on top of a block. `ArenaSpring` throws fighters, two `ArenaPortal` nodes with the same `link` teleport fighters and shots. Run `tests/maps.gd` to check that nobody can be hit from another start. Retired maps are in `content/graveyard/`: they are never played, and moving a file back into `content/arenas/` brings one back.
 - **Moving parts:** `ArenaMover` is a block that swings on ropes, rides up and down, drifts across or closes in, with spikes if you like. `ArenaRound` is a log or a rainbow, `ArenaSlope` a deck or a dune, and `ArenaPendulum`, `ArenaRazor` and `ArenaCannon` hurt. `ArenaScenery` paints the surroundings. On the map itself, `slippery`, `top_down`, `loose_items` and `safe_start` (nobody can be shot at first, for maps where starts see each other) change the rules. Positions come from `sim/ground.gd`, and `tests/ground.gd` checks them. `tools/make_sketch_maps.gd` shows how the drawn maps were made.
 
+The lobby shows a build number and the latest change in its bottom left corner while you develop (`view/build_tag.gd`). They come from git: each merge into `main` adds one, and the pull request's title is the text, so write titles that make sense in the game.
+
 ## Tests
 
 `run_tests.ps1` runs everything. `tests/balance.gd` plays bot matches and counts wins per class.
