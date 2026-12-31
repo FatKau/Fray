@@ -84,6 +84,8 @@ static func find(base: String, exts: Array) -> Resource:
 
 const LEVELS := "user://levels/"      # levels made in the game: they stay when the game is closed, moved or updated
 
+const GRAVEYARD := "res://content/graveyard/"      # retired maps: never played, kept to bring back
+
 static func my_levels() -> Array:
 	if not DirAccess.dir_exists_absolute(LEVELS): return []
 	var out := []
@@ -97,6 +99,7 @@ static func arena_paths() -> Array:
 		if f.ends_with(".tscn"): out.append("res://content/arenas/" + f)
 	out.sort()
 	for p in my_levels():
+		if FileAccess.file_exists(GRAVEYARD + p.get_file()): continue      # a changed copy of a retired map
 		var own: String = "res://content/arenas/" + p.get_file()
 		if own in out: out[out.find(own)] = p
 		else: out.append(p)
@@ -111,6 +114,12 @@ static func arena_data() -> Array:
 			if d.spawns.size() >= 4: out.append(d)
 		_cache["arenas"] = out
 	return _cache["arenas"]
+
+## The retired maps. Move a file back into content/arenas to play it again.
+static func graveyard() -> Array:
+	var out := []
+	for f in ResourceLoader.list_directory(GRAVEYARD): if f.ends_with(".tscn"): out.append(_read_arena(GRAVEYARD + f))
+	return out
 
 static func _read_arena(path: String) -> Dictionary:
 	var a: Arena = load(path).instantiate()

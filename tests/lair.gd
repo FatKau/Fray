@@ -227,10 +227,10 @@ func rules() -> void:
 		var good := true
 		for i in range(1, fights.size()): if (fights[i][0] != fights[i - 1][0]) != fights[i - 1][1]: good = false
 		ok(good, "BO%d: a new map only when a point is won %s" % [halves, fights])
-	var canopy: Array = Content.arena_data().filter(func(d): return d.title == "Lantern Canopy")
+	var canopy: Array = Content.graveyard().filter(func(d): return d.title == "Lantern Canopy")
 	var s := Sim.new(Content.match_config(ps, {"opening_pick": false, "arenas": canopy}))
 	var roomy := true
-	for m in Content.arena_data():
+	for m in Content.arena_data() + Content.graveyard():
 		var w := Sim.new(Content.match_config(ps, {"opening_pick": false, "arenas": [m]}))
 		for c in w.crates:
 			if c.hung and (w.arena().blocks.any(func(b): return b.rect.intersects(c.peg_rect())) or w.crates.any(func(o): return o != c and o.rect().intersects(c.peg_rect()))):

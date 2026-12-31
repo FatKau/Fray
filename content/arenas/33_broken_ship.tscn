@@ -1,0 +1,68 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://content/arenas/arena.gd" id="1_ym0sm"]
+[ext_resource type="Script" path="res://content/arenas/arena_scenery.gd" id="2_ay3be"]
+[ext_resource type="Script" path="res://content/arenas/arena_slope.gd" id="3_qn4la"]
+[ext_resource type="Script" path="res://content/arenas/arena_mover.gd" id="4_o2ffs"]
+[ext_resource type="Script" path="res://content/arenas/arena_cannon.gd" id="5_vfxqn"]
+[ext_resource type="Script" path="res://content/arenas/arena_spawn.gd" id="6_nwje0"]
+[ext_resource type="Script" path="res://content/arenas/arena_powerup.gd" id="7_saqub"]
+
+[node name="Arena" type="Node2D" unique_id=1638931252]
+script = ExtResource("1_ym0sm")
+title = "Broken Ship"
+bounds = Rect2(-1450, -950, 2700, 1470)
+safe_start = 1.5
+
+[node name="Scenery1" type="Node2D" parent="." unique_id=25686982]
+script = ExtResource("2_ay3be")
+kind = "sea"
+
+[node name="Bow2" type="Node2D" parent="." unique_id=1163053531]
+position = Vector2(-1235, -384)
+script = ExtResource("3_qn4la")
+reach = Vector2(618, 400)
+
+[node name="Mover3" type="Node2D" parent="." unique_id=1957540230]
+position = Vector2(-350, -60)
+script = ExtResource("4_o2ffs")
+motion = 1
+period = 9.0
+size = Vector2(1395, 520)
+look = "ship"
+
+[node name="Cannon4" type="Node2D" parent="." unique_id=162666951]
+position = Vector2(930, -60)
+script = ExtResource("5_vfxqn")
+
+[node name="Spawn5" type="Node2D" parent="." unique_id=2100354017]
+position = Vector2(-1090, -290.14886)
+script = ExtResource("6_nwje0")
+
+[node name="Spawn6" type="Node2D" parent="." unique_id=1042301753]
+position = Vector2(-734.42, -60)
+script = ExtResource("6_nwje0")
+
+[node name="Spawn7" type="Node2D" parent="." unique_id=1565076703]
+position = Vector2(-100, -60)
+script = ExtResource("6_nwje0")
+
+[node name="Spawn8" type="Node2D" parent="." unique_id=602651252]
+position = Vector2(534.42, -60)
+script = ExtResource("6_nwje0")
+
+[node name="Powerup9" type="Node2D" parent="." unique_id=1655932518]
+position = Vector2(-480, -230)
+script = ExtResource("7_saqub")
+
+[node name="Powerup10" type="Node2D" parent="." unique_id=1503159162]
+position = Vector2(150, -260)
+script = ExtResource("7_saqub")
+
+[node name="Powerup11" type="Node2D" parent="." unique_id=676989306]
+position = Vector2(-1000, -430)
+script = ExtResource("7_saqub")
+
+[node name="Powerup12" type="Node2D" parent="." unique_id=1689573372]
+position = Vector2(700, -300)
+script = ExtResource("7_saqub")

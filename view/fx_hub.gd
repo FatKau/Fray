@@ -51,7 +51,7 @@ static func weight(e: Dictionary) -> float:
 func play(e: Dictionary, colour := Color.WHITE) -> void:
 	var w := maxf(0.1, weight(e))
 	var tier := "_light" if w < 0.85 else "_heavy" if w > 1.5 else ""
-	var sound: String = {"crate_drop": "bounce", "crate_land": "hit_heavy", "burst": "obliterate", "peg": "chain", "dash": "air_jump", "save": "spring", "reboot": "pickup", "daze": "chain",
+	var sound: String = {"crate_drop": "bounce", "crate_land": "hit_heavy", "burst": "obliterate", "peg": "chain", "dash": "air_jump", "save": "spring", "reboot": "pickup", "daze": "chain", "map_hit": "hit_heavy", "cannon": "explode",
 		"ring": {"heat": "", "push": "reflect", "pulse": "explode"}.get(e.get("kind", ""), "chain")}.get(e.type, e.type)
 	if e.type in ["step", "taunt", "hurt"]: sound = e.type + "_" + e["class"]
 	# A character's own shot sound beats the weight tiers, and bends in pitch further to make up.
@@ -100,6 +100,8 @@ static func jolt(e: Dictionary) -> float:
 func _placeholder(e: Dictionary, c: Color) -> void:
 	match e.type:
 		"hit": Puff.spawn(self, e.pos, c, 9, 420, e.dir)
+		"map_hit": Puff.spawn(self, e.pos, Style.GOLD, 10, 420)
+		"cannon": Puff.spawn(self, e.pos, Style.LIGHT, 16, 520, e.dir)
 		"explode":
 			Puff.spawn(self, e.pos, Color("ffb35c"), clampi(roundi(e.radius / 6.0), 8, 50), 620 * clampf(e.radius / 110.0, 0.5, 2.5))
 			Puff.ring(self, e.pos, Color("ffd9a0"), e.radius)

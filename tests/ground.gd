@@ -1,0 +1,245 @@
+extends SceneTree
+## Maps with moving parts: riding, ropes, spikes, closing hedges, rolling logs, wet ground, cannon, razors, the view from above.
+## godot --headless --path . -s tests/ground.gd
+var fails := 0
+var maps := {}
+
+func ok(c: bool, what: String) -> void:
+	if c: return
+	fails += 1
+	printerr("FAIL: ", what)
+
+func still() -> SimInput: return SimInput.make(Vector2.ZERO, Vector2.UP, 0)
+func press(x: float, y := 0.0, btn := 0) -> SimInput: return SimInput.make(Vector2(x, y), Vector2.UP, btn)
+
+## A duel on the named map, at the start of the fight. The second player is parked out of the way.
+func world(title: String, guarded := false) -> Sim:
+	var ps := range(2).map(func(i): return {"name": str(i), "class_id": "duffel", "team": i})
+	var s := Sim.new(Content.match_config(ps, {"arenas": [maps[title]], "arena": 0, "opening_pick": false, "powerups": "off", "seed": 5}))
+	while s.phase != Sim.Phase.FIGHT: s.step([still(), still()])
+	if not guarded: for f in s.fighters: f.safe_t = 0
+	return s
+
+func put(s: Sim, x: float, feet: float) -> SimFighter:
+	var f := s.fighters[0]
+	f.pos = Vector2(x, feet - f.half.y)
+	f.vel = Vector2.ZERO
+	return f
+
+func run(s: Sim, ticks: int, i: SimInput = null) -> void:
+	for t in ticks:
+		s.fighters[1].hp = s.fighters[1].stats.max_hp
+		s.phase_t = mini(s.phase_t, 600)
+		s.step([i if i != null else still(), still()])
+
+func _init() -> void:
+	for d in Content.arena_data() + Content.graveyard(): maps[d.title] = d
+	var playing: Array = Content.arena_data().map(func(d): return d.title)
+	ok("Phase Grid" in playing and "Log Roll" in playing and not "Conveyor Works" in playing and not "Denim Yard" in playing, "only the kept maps are played: %s" % [playing])
+	ok(Content.graveyard().size() == 23, "the others are in the graveyard")
+	swings()
+	lift()
+	log_()
+	wet()
+	drift()
+	ship()
+	hedges()
+	above()
+	belts()
+	razors()
+	safe()
+	same_again()
+	print("ground: %d failed" % fails)
+	quit(1 if fails else 0)
+
+func swings() -> void:
+	var s := world("Sky Swings")
+	var f := s.fighters[0]
+	var i: int = range(s.cuts.size()).filter(func(n): return absf(s._fixed[n].rect.position.y - f.pos.y - f.half.y) < 3.0 and s._fixed[n].rect.grow(5.0).has_point(f.pos + Vector2(0, f.half.y)))[0]
+	var off: float = f.pos.x - s._fixed[i].rect.position.x
+	var from := f.pos.x
+	run(s, 70)
+	ok(f.grounded and absf(f.pos.x - s._fixed[i].rect.position.x - off) < 5.0 and absf(f.pos.x - from) > 30.0, "a swing carries its rider: %s, %s to %s" % [off, f.pos, s._fixed[i].rect])
+	s._wear(i, Tuning.ROPE_HP - 1.0)
+	ok(s.cuts[i] == 0, "ropes hold until worn through")
+	s._wear(i, 2.0)
+	var y := f.pos.y
+	run(s, 40)
+	ok(s.cuts[i] > 0 and f.pos.y > y + 60.0, "then it drops, with its rider")
+
+func lift() -> void:
+	var s := world("Pendulum Works")
+	var f := put(s, 420, 30.0)
+	f.pos.y = s._fixed.filter(func(b): return b.has("mover"))[0].rect.position.y - f.half.y
+	f.hazard_t = 9999
+	run(s, 100)
+	ok(f.grounded and absf(f.pos.y + f.half.y - s._fixed.filter(func(b): return b.has("mover"))[0].rect.position.y) < 6.0, "a lift carries its rider down")
+	for squat in [false, true]:
+		s = world("Pendulum Works")
+		f = put(s, 420, 500.0)
+		run(s, 240, press(0.0, 1.0) if squat else null)
+		ok((f.hp == f.stats.max_hp) == squat, "spikes reach people standing under them, not squatting: %s %s" % [squat, f.hp])
+	s = world("Pendulum Works")
+	f = s.fighters[0]
+	f.pos = Ground.ball_at(s.arena().pendulums[0], s.ground_t + 20)
+	run(s, 22)
+	ok(f.hp < f.stats.max_hp, "the pendulum hits")
+
+func log_() -> void:
+	var s := world("Log Roll")
+	var f := put(s, 0, -400.0)
+	run(s, 60)
+	ok(f.grounded and f.pos.x > 40.0, "the log carries you right, to %s" % f.pos)
+	var x := f.pos.x
+	run(s, 60, press(-1.0))
+	ok(f.pos.x < x, "running beats it")
+	s = world("Log Roll")
+	var fell := false
+	for t in 900:
+		run(s, 1)
+		fell = fell or s.events.any(func(e): return e.type == "fall")
+	ok(fell, "standing still ends in the water")
+
+func wet() -> void:
+	var slid := []
+	for title in ["Storm Clouds", "Pendulum Works"]:
+		var s := world(title)
+		var f := put(s, -300, 480.0 if title == "Storm Clouds" else 500.0)
+		f.hazard_t = 9999
+		run(s, 10)
+		f.vel.x = 480.0
+		var x := f.pos.x
+		run(s, 60)
+		slid.append(f.pos.x - x)
+	ok(slid[0] > slid[1] * 3.0, "rain makes you slide: %s" % [slid])
+
+func drift() -> void:
+	var s := world("Asteroid Belt")
+	var f := s.fighters[0]
+	var x := f.pos.x
+	run(s, 60)
+	ok(f.grounded and f.pos.x < x - 80.0, "asteroids carry you left")
+
+func ship() -> void:
+	var s := world("Broken Ship")
+	var f := put(s, -900, -167.0)
+	run(s, 30)
+	ok(f.grounded and f.round_ == 0 and absf(f.pos.y + f.half.y - Ground.top_at(s.arena().rounds[0], f.pos.x)) < 1.0, "the bow can be stood on")
+	run(s, 40, press(1.0))
+	ok(f.grounded and f.pos.x > -760.0, "and walked down")
+	run(s, 40, press(-1.0))
+	ok(f.grounded and f.pos.x < -760.0, "and up")
+	put(s, 0, 0.0)
+	f.pos.y = s._fixed[0].rect.position.y - f.half.y
+	var fired := false
+	var hurt := false
+	for t in 800:
+		f.hp = f.stats.max_hp
+		run(s, 1)
+		fired = fired or s.events.any(func(e): return e.type == "cannon")
+		hurt = hurt or s.events.any(func(e): return e.type == "map_hit")
+	ok(fired and hurt, "the cannon fires at people who stand still, and hits: %s %s" % [fired, hurt])
+	ok(f.grounded and f.alive, "the stern goes down and up with whoever is on it")
+
+## In every closing gap, on both mazes: scratched at worst, and free again afterwards.
+func hedges() -> void:
+	for title in ["Hedge Maze", "Hedge Maze From Above"]:
+		var m: Dictionary = maps[title]
+		var movers: Array = m.blocks.filter(func(b): return b.has("move"))
+		for n in range(0, movers.size(), 2):
+			var s := world(title)
+			var a: Rect2 = movers[n].rect
+			var b: Rect2 = movers[n + 1].rect
+			a.position += movers[n].move.travel
+			b.position += movers[n + 1].move.travel
+			var f := s.fighters[0]
+			f.pos = a.merge(b).get_center()
+			var snagged := false
+			var worst := 0.0
+			for t in int((21.0 - movers[n].move.delay) * 60.0):
+				# Held in the gap for the first closing, then left alone until it has opened.
+				run(s, 1)
+				if t < 800 and s.top_down(): f.pos = f.pos.lerp(a.merge(b).get_center(), 0.2)
+				snagged = snagged or f.snag_t > 0
+				worst = maxf(worst, f.stats.max_hp - f.hp)
+			ok(f.alive and worst < f.stats.max_hp * 0.5, "%s gap %d: nobody is killed, lost %.0f" % [title, n / 2, worst])
+			ok(f.snag_t == 0, "%s gap %d: free again" % [title, n / 2])
+			ok(not s._fixed.any(func(o): return not o.one_way and o.rect.grow(-4.0).intersects(f.rect())), "%s gap %d: not left inside a hedge, at %s" % [title, n / 2, f.pos])
+			if title.ends_with("Above"): ok(snagged, "gap %d: caught when it shuts" % (n / 2))
+
+func above() -> void:
+	var s := world("Hedge Maze From Above")
+	var f := s.fighters[0]
+	var at := f.pos
+	run(s, 30)
+	ok(f.pos == at, "nothing falls")
+	run(s, 15, press(0.0, -1.0))
+	ok(f.pos.y < at.y - 40.0 and absf(f.pos.x - at.x) < 1.0, "walks up")
+	at = f.pos
+	run(s, 10, press(1.0, 0.0, SimInput.JUMP))
+	ok(f.pos.x - at.x > 110.0, "jump lunges, %.0f" % (f.pos.x - at.x))
+	run(s, 200, press(1.0))
+	ok(not s._blocks.any(func(b): return b.rect.grow(-1.0).intersects(f.rect())), "hedges stop people")
+	s.step([SimInput.make(Vector2.ZERO, Vector2.LEFT, SimInput.SHOOT), still()])
+	run(s, 6)
+	ok(s.shots.all(func(o): return absf(o.vel.y) < 1.0), "shots fly straight")
+
+func belts() -> void:
+	var s := world("Spike Line")
+	var f := put(s, 300, 480.0)
+	var x := f.pos.x
+	run(s, 60)
+	ok(f.pos.x < x - 100.0, "the long belt runs left")
+	var p := SimPickup.new()
+	p.pos = Vector2(300, -700)
+	p.life = 9999
+	s.pickups.append(p)
+	f.pos = Vector2(-800, 0)
+	run(s, 150)
+	ok(absf(p.pos.y - 450.0) < 2.0 or absf(p.pos.y - 195.0) < 2.0, "power-ups drop on to a belt, at %s" % p.pos)
+	x = p.pos.x
+	run(s, 20)
+	ok(absf(p.pos.x - x) > 30.0, "and ride along")
+	for side in ["top", "left"]:
+		s = world("Spike Line")
+		var i: int = range(s.arena().blocks.size()).filter(func(n): return s.arena().blocks[n].get("spike_side", "") == side)[0]
+		var r: Rect2 = s._fixed.filter(func(b): return b.get("mover", -1) == i)[0].rect
+		f = put(s, r.get_center().x if side == "top" else r.position.x - 50.0, r.position.y - 40.0 if side == "top" else 480.0)
+		run(s, 30, null if side == "top" else press(1.0))
+		ok(f.hp < f.stats.max_hp, "spikes on the %s hurt" % side)
+
+func razors() -> void:
+	var s := world("Razor Dune")
+	var f := put(s, 0, -420.0)
+	run(s, 60)
+	ok(f.hp == f.stats.max_hp and f.grounded, "there is room to stand on the top")
+	run(s, 30, press(0.0, 0.0, SimInput.JUMP))
+	ok(f.hp < f.stats.max_hp and f.alive, "but not to jump")
+	put(s, -300, -227.0)
+	for t in 80:
+		f.hazard_t = 60
+		run(s, 1, press(1.0))
+	ok(f.grounded and f.pos.x > 200.0, "walks over the top, to %s" % f.pos)
+
+func safe() -> void:
+	var s := world("Log Roll", true)
+	s._hurt(s.fighters[0], 50.0, 1, "shot")
+	ok(s.fighters[0].hp == s.fighters[0].stats.max_hp, "nobody is shot in the first moments")
+	run(s, 95)
+	s._hurt(s.fighters[0], 50.0, 1, "shot")
+	ok(s.fighters[0].hp < s.fighters[0].stats.max_hp, "after that they are")
+
+## A match put back to an earlier moment plays out the same.
+func same_again() -> void:
+	for title in maps:
+		if maps[title].path.begins_with(Content.GRAVEYARD): continue
+		var s := world(title)
+		var bots := range(2).map(func(n): return Bot.new(n, 0.7, 3))
+		for t in 120: s.step(bots.map(func(b): return b.frame(s)))
+		var back: Variant = s.snapshot()
+		var ends := []
+		for go in 2:
+			if go: s.load_snapshot(back)
+			for t in 200: s.step([press(1.0 if t % 90 < 45 else -1.0, 0.0, SimInput.JUMP if t % 40 == 0 else 0), press(-0.5)])
+			ends.append(var_to_str(s.snapshot()).hash())
+		ok(ends[0] == ends[1], title + " replays the same")

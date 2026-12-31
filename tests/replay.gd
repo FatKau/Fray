@@ -49,7 +49,7 @@ func run() -> void:
 			v.bot = Bot.new(i, 0.7, seed_)
 			v.want = [4, 3 if seed_ != 16 else 0, 0][i]
 			src.append(v if i < 2 else v.bot)
-		m.start_match(ps, {"seed": seed_, "rounds_to_win": 1, "powerups": "lots", "arena": 5 + seed_ % 7, "opening_pick": false}, src, Content.COLOURS)
+		m.start_match(ps, {"seed": seed_, "rounds_to_win": 1, "powerups": "lots", "arena": 4 + seed_ % 7, "opening_pick": false}, src, Content.COLOURS)
 		var view: MatchView = m.match_view
 		for i in 2: src[i].view = view
 		if before_shot(view):

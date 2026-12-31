@@ -109,7 +109,7 @@ func run() -> void:
 	DirAccess.remove_absolute(file)
 	DirAccess.remove_absolute(LevelEditor.KEEP + file.get_file())
 	Content.forget_arenas()
-	m.editor.open(Content.arena_paths()[5])
+	m.editor.open(Content.arena_paths()[0])
 	m.editor._select(m.editor.map.get_child(12))
 	if DisplayServer.get_name() != "headless":
 		await create_timer(0.5).timeout

@@ -689,6 +689,6 @@ func _check() -> void:
 	var bad: Array[String] = []
 	if d.spawns.size() < 4: bad.append("Needs 4 starts, has %d." % d.spawns.size())
 	for s: Vector2 in d.spawns:
-		if not d.blocks.any(func(b): return absf(b.rect.position.y - s.y) < 1.0 and s.x > b.rect.position.x and s.x < b.rect.end.x): bad.append("Start at %d, %d is not standing on a block." % [s.x, s.y])
+		if not Ground.holds(d, s): bad.append("Start at %d, %d is not standing on a block." % [s.x, s.y])
 	if d.portals.any(func(p): return p.to < 0): bad.append("A portal has no partner.")
 	_status.text = ("Unsaved changes. " if dirty else "") + (" ".join(bad) if bad.size() else "Ready to play.")

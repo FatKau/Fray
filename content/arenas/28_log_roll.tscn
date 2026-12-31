@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://content/arenas/arena.gd" id="1_6yli7"]
+[ext_resource type="Script" path="res://content/arenas/arena_scenery.gd" id="2_0itja"]
+[ext_resource type="Script" path="res://content/arenas/arena_round.gd" id="3_3s5yt"]
+[ext_resource type="Script" path="res://content/arenas/arena_spawn.gd" id="4_iloul"]
+[ext_resource type="Script" path="res://content/arenas/arena_powerup.gd" id="5_y5yu0"]
+
+[node name="Arena" type="Node2D" unique_id=844472809]
+script = ExtResource("1_6yli7")
+title = "Log Roll"
+bounds = Rect2(-1300, -900, 2600, 1420)
+safe_start = 1.5
+
+[node name="Scenery1" type="Node2D" parent="." unique_id=1952717573]
+script = ExtResource("2_0itja")
+kind = "stream"
+
+[node name="Log2" type="Node2D" parent="." unique_id=1745786727]
+position = Vector2(0, 300)
+script = ExtResource("3_3s5yt")
+roll = 110.0
+roll_max = 300.0
+
+[node name="Spawn3" type="Node2D" parent="." unique_id=1876336444]
+position = Vector2(-510, -179.47888)
+script = ExtResource("4_iloul")
+
+[node name="Spawn4" type="Node2D" parent="." unique_id=1861796448]
+position = Vector2(-170, -379.04346)
+script = ExtResource("4_iloul")
+
+[node name="Spawn5" type="Node2D" parent="." unique_id=558639309]
+position = Vector2(170, -379.04346)
+script = ExtResource("4_iloul")
+
+[node name="Spawn6" type="Node2D" parent="." unique_id=2020667975]
+position = Vector2(510, -179.47888)
+script = ExtResource("4_iloul")
+
+[node name="Powerup7" type="Node2D" parent="." unique_id=1298100769]
+position = Vector2(0, -540)
+script = ExtResource("5_y5yu0")
+
+[node name="Powerup8" type="Node2D" parent="." unique_id=1877357456]
+position = Vector2(-400, -420)
+script = ExtResource("5_y5yu0")
+
+[node name="Powerup9" type="Node2D" parent="." unique_id=1868574649]
+position = Vector2(400, -420)
+script = ExtResource("5_y5yu0")

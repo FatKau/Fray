@@ -41,7 +41,7 @@ func go() -> void:
 	s.step([SimInput.make(Vector2.ZERO, Vector2(1, -0.12), SimInput.SHOOT), idle])
 	for i in 40: s.step([idle, idle])
 	ok(s.fighters[1].hp < s.fighters[1].stats.max_hp, "and so does a bullet")
-	var maps := Content.arena_data().filter(func(d): return not d.ghosts.is_empty() and d.path.begins_with("res://"))
+	var maps := (Content.arena_data() + Content.graveyard()).filter(func(d): return not d.ghosts.is_empty() and d.path.begins_with("res://"))
 	ok(maps.size() == 5, "%d maps have them" % maps.size())
 	for m in maps:
 		s = start(m)

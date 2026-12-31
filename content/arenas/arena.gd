@@ -15,18 +15,48 @@ class_name Arena extends Node2D
 @export var wind := 0.0
 ## Seconds until a loose block that dropped off the map comes back. 0 never.
 @export var restock := 0.0
+## Power-ups drop from where they are placed and ride along on belts.
+@export var loose_items := false
+## Wet underfoot: slow to get going, slow to stop.
+@export var slippery := false
+## Seen from above: no gravity, everyone walks in all directions and shots fly straight.
+@export var top_down := false
+## Seconds nobody can be shot for at the start. For open maps, where starts can see each other.
+@export var safe_start := 0.0
 
 func to_data() -> Dictionary:
-	var d := {"title": title, "bounds": bounds, "blocks": [], "spawns": [], "powerups": [], "springs": [], "portals": [], "crates": [], "ghosts": [], "gravity": gravity, "wind": wind, "restock": restock}
+	var d := {"title": title, "bounds": bounds, "blocks": [], "spawns": [], "powerups": [], "springs": [], "portals": [], "crates": [], "ghosts": [], "gravity": gravity, "wind": wind, "restock": restock,
+		"rounds": [], "pendulums": [], "cannons": [], "razors": [], "slippery": slippery, "loose_items": loose_items, "top_down": top_down, "safe_start": safe_start, "shifting": false}
+	var hulls := []
 	for n in find_children("*", "Node2D", true, false):
 		var at: Vector2 = _offset(n)
 		if n is ArenaBlock and n.ghost: d.ghosts.append({"rect": Rect2(at, n.size), "one_way": false})
-		elif n is ArenaBlock: d.blocks.append({"rect": Rect2(at, n.size), "one_way": n.one_way, "fades": n.fades, "belt": n.belt, "pulse": n.pulse})
+		elif n is ArenaBlock:
+			d.blocks.append({"rect": Rect2(at, n.size), "one_way": n.one_way, "fades": n.fades, "belt": n.belt, "pulse": n.pulse})
+			if n is ArenaMover:
+				d.blocks[-1].move = n.motion_data()
+				d.blocks[-1].spikes = n.spikes
+				d.blocks[-1].spike_side = n.spike_side
+				d.shifting = d.shifting or n.motion in [ArenaMover.Motion.SWING, ArenaMover.Motion.LIFT]
+		elif n is ArenaRound: d.rounds.append({"pos": at, "radius": n.radius, "span": n.span, "one_way": n.one_way, "roll": n.roll, "roll_max": n.roll_max})
+		elif n is ArenaSlope:
+			d.rounds.append(n.to_ground(at))
+			hulls.append_array(n.hull(at))
+		elif n is ArenaPendulum: d.pendulums.append(n.to_data(at))
+		elif n is ArenaRazor: d.razors.append({"pos": at, "radius": n.radius})
+		elif n is ArenaCannon: d.cannons.append({"pos": at, "every": n.every, "on": -1})
 		elif n is ArenaSpawn: d.spawns.append(at)
 		elif n is ArenaPowerup: d.powerups.append(at)
 		elif n is ArenaSpring: d.springs.append({"pos": at, "launch": n.launch})
 		elif n is ArenaPortal: d.portals.append({"pos": at, "link": n.link, "to": -1})
 		elif n is ArenaCrate: d.crates.append({"rect": Rect2(at, n.size), "hung": n.hung})
+	# Nothing underfoot stays put.
+	if not d.blocks.is_empty() and d.blocks.all(func(b): return b.has("move")): d.shifting = true
+	for c in d.cannons:
+		for i in d.blocks.size():
+			var r: Rect2 = d.blocks[i].rect
+			if absf(r.position.y - c.pos.y) < 1.0 and c.pos.x > r.position.x and c.pos.x < r.end.x: c.on = i
+	d.blocks.append_array(hulls)      # last, so the other blocks keep their numbers
 	for i in d.portals.size():
 		for j in d.portals.size():
 			if i != j and d.portals[i].link == d.portals[j].link: d.portals[i].to = j

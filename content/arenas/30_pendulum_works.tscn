@@ -1,0 +1,70 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://content/arenas/arena.gd" id="1_jqlru"]
+[ext_resource type="Script" path="res://content/arenas/arena_scenery.gd" id="2_vvgkp"]
+[ext_resource type="Script" path="res://content/arenas/arena_block.gd" id="3_4eaey"]
+[ext_resource type="Script" path="res://content/arenas/arena_mover.gd" id="4_63tie"]
+[ext_resource type="Script" path="res://content/arenas/arena_pendulum.gd" id="5_f7v2n"]
+[ext_resource type="Script" path="res://content/arenas/arena_spawn.gd" id="6_vsif2"]
+[ext_resource type="Script" path="res://content/arenas/arena_powerup.gd" id="7_i8ydr"]
+
+[node name="Arena" type="Node2D" unique_id=185357947]
+script = ExtResource("1_jqlru")
+title = "Pendulum Works"
+bounds = Rect2(-1300, -900, 2600, 1500)
+safe_start = 1.5
+
+[node name="Scenery1" type="Node2D" parent="." unique_id=423779012]
+script = ExtResource("2_vvgkp")
+kind = "factory"
+
+[node name="Block2" type="Node2D" parent="." unique_id=1898314931]
+position = Vector2(-1300, 500)
+script = ExtResource("3_4eaey")
+size = Vector2(2600, 140)
+look = "steel"
+
+[node name="Mover3" type="Node2D" parent="." unique_id=1990800531]
+position = Vector2(-500, 30)
+script = ExtResource("4_63tie")
+motion = 1
+period = 6.8
+spikes = 56.0
+size = Vector2(1000, 50)
+look = "steel"
+
+[node name="Pendulum4" type="Node2D" parent="." unique_id=187951366]
+position = Vector2(0, -930)
+script = ExtResource("5_f7v2n")
+
+[node name="Spawn5" type="Node2D" parent="." unique_id=787984130]
+position = Vector2(-1150, 500)
+script = ExtResource("6_vsif2")
+
+[node name="Spawn6" type="Node2D" parent="." unique_id=1519363269]
+position = Vector2(-750, 500)
+script = ExtResource("6_vsif2")
+
+[node name="Spawn7" type="Node2D" parent="." unique_id=1972134510]
+position = Vector2(750, 500)
+script = ExtResource("6_vsif2")
+
+[node name="Spawn8" type="Node2D" parent="." unique_id=2017791308]
+position = Vector2(1150, 500)
+script = ExtResource("6_vsif2")
+
+[node name="Powerup9" type="Node2D" parent="." unique_id=883772134]
+position = Vector2(0, 440)
+script = ExtResource("7_i8ydr")
+
+[node name="Powerup10" type="Node2D" parent="." unique_id=1257066934]
+position = Vector2(0, -20)
+script = ExtResource("7_i8ydr")
+
+[node name="Powerup11" type="Node2D" parent="." unique_id=650382330]
+position = Vector2(-1000, 330)
+script = ExtResource("7_i8ydr")
+
+[node name="Powerup12" type="Node2D" parent="." unique_id=1310328841]
+position = Vector2(1000, 330)
+script = ExtResource("7_i8ydr")

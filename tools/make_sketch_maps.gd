@@ -1,0 +1,240 @@
+extends SceneTree
+## Writes the maps drawn from sketches: log, sky, factory, storm, asteroid belt, broken ship, the hedge maze twice, belts and dune.
+## Existing maps are never overwritten, so edit them freely in Godot.
+var map: Arena
+
+func _init() -> void:
+	log_roll()
+	sky_swings()
+	pendulum_works()
+	storm_clouds()
+	asteroid_belt()
+	broken_ship()
+	hedge_maze()
+	hedge_maze_top()
+	spike_line()
+	razor_dune()
+	quit()
+
+func start(title: String, scenery: String, bounds: Rect2, safe := 1.5) -> void:
+	map = Arena.new()
+	map.name = "Arena"
+	map.title = title
+	map.bounds = bounds
+	map.safe_start = safe
+	var s := ArenaScenery.new()
+	s.kind = scenery
+	add(s, "Scenery", Vector2.ZERO)
+
+func add(n: Node2D, label: String, at: Vector2) -> Node2D:
+	n.position = at
+	map.add_child(n, true)
+	n.name = label + str(map.get_child_count())
+	n.owner = map
+	return n
+
+func block(at: Vector2, size: Vector2, look: String, one_way := false) -> void:
+	var b := ArenaBlock.new()
+	b.size = size
+	b.look = look
+	b.one_way = one_way
+	add(b, "Block", at)
+
+func mover(motion: ArenaMover.Motion, at: Vector2, size: Vector2, look: String) -> ArenaMover:
+	var b := ArenaMover.new()
+	b.motion = motion
+	b.size = size
+	b.look = look
+	return add(b, "Mover", at)
+
+func belt(at: Vector2, size: Vector2, speed: float) -> void:
+	var b := ArenaBlock.new()
+	b.size = size
+	b.belt = speed
+	add(b, "Belt", at)
+
+func starts(all: Array) -> void: for at in all: add(ArenaSpawn.new(), "Spawn", at)
+func powerups(all: Array) -> void: for at in all: add(ArenaPowerup.new(), "Powerup", at)
+
+func save(id: String) -> void:
+	var path := "res://content/arenas/%s.tscn" % id
+	if not FileAccess.file_exists(path):
+		var ps := PackedScene.new()
+		ps.pack(map)
+		print(path, " ", ResourceSaver.save(ps, path))
+	map.free()
+
+## One big log rolling right in a stream. Run against it, or it carries you into the water.
+func log_roll() -> void:
+	start("Log Roll", "stream", Rect2(-1300, -900, 2600, 1420))
+	var r := ArenaRound.new()
+	r.roll = 110.0
+	r.roll_max = 300.0
+	add(r, "Log", Vector2(0, 300))
+	var top := func(x: float) -> Vector2: return Vector2(x, 300.0 - sqrt(700.0 * 700.0 - x * x))
+	starts([top.call(-510.0), top.call(-170.0), top.call(170.0), top.call(510.0)])
+	powerups([Vector2(0, -540), Vector2(-400, -420), Vector2(400, -420)])
+	save("28_log_roll")
+
+## Two rows of platforms on ropes that can be shot down, and three below that stay.
+func sky_swings() -> void:
+	start("Sky Swings", "sky", Rect2(-1500, -800, 3000, 1300))
+	for p in [[-930, 9, 4.6], [-300, -9, 5.2], [340, 9, 4.9], [970, -9, 4.4]]:
+		var m := mover(ArenaMover.Motion.SWING, Vector2(p[0] - 160, -170), Vector2(320, 50), "plank")
+		m.rope = 830.0
+		m.swing = p[1]
+		m.period = p[2]
+	for p in [[-615, -10, 5.6], [20, 10, 6.2], [655, -10, 5.8]]:
+		var m := mover(ArenaMover.Motion.SWING, Vector2(p[0] - 140, 25), Vector2(280, 50), "plank")
+		m.rope = 1025.0
+		m.swing = p[1]
+		m.period = p[2]
+	for x in [-820, -30, 840]: block(Vector2(x - 130, 220), Vector2(260, 50), "cloud")
+	starts([Vector2(-950, -170), Vector2(-635, 25), Vector2(635, 25), Vector2(950, -170)])
+	powerups([Vector2(-820, 160), Vector2(-30, 160), Vector2(840, 160), Vector2(20, -330)])
+	save("29_sky_swings")
+
+## A platform with spikes underneath rides up into the path of a swinging ball, and down onto whoever hides below.
+func pendulum_works() -> void:
+	start("Pendulum Works", "factory", Rect2(-1300, -900, 2600, 1500))
+	block(Vector2(-1300, 500), Vector2(2600, 140), "steel")
+	var m := mover(ArenaMover.Motion.LIFT, Vector2(-500, 30), Vector2(1000, 50), "steel")
+	m.travel = Vector2(0, 300)
+	m.period = 6.8
+	m.spikes = 56.0
+	add(ArenaPendulum.new(), "Pendulum", Vector2(0, -930))
+	starts([Vector2(-1150, 500), Vector2(-750, 500), Vector2(750, 500), Vector2(1150, 500)])
+	powerups([Vector2(0, 440), Vector2(0, -20), Vector2(-1000, 330), Vector2(1000, 330)])
+	save("30_pendulum_works")
+
+## Cloud hills in a storm, with a rainbow to cross between two high clouds. Everything is slippery.
+func storm_clouds() -> void:
+	start("Storm Clouds", "storm", Rect2(-1600, -800, 3200, 1500))
+	map.slippery = true
+	block(Vector2(-800, 480), Vector2(1600, 260), "cloud")
+	for side in [-1, 1]:
+		block(Vector2(-1180 if side < 0 else 800, 370), Vector2(380, 370), "cloud")
+		block(Vector2(-1600 if side < 0 else 1180, 240), Vector2(420, 500), "cloud")
+		block(Vector2(-1150 if side < 0 else 585, 40), Vector2(565, 28), "cloud", true)
+	var r := ArenaRound.new()
+	r.look = "rainbow"
+	r.radius = 710.0
+	r.span = 600.0
+	r.one_way = true
+	add(r, "Rainbow", Vector2(0, 420))
+	starts([Vector2(-1420, 240), Vector2(-880, 40), Vector2(880, 40), Vector2(1420, 240)])
+	powerups([Vector2(0, -350), Vector2(0, 420), Vector2(-1000, 310), Vector2(1000, 310)])
+	save("31_storm_clouds")
+
+## Asteroids drift left for ever under a big moon: keep hopping right. Everything falls slowly.
+func asteroid_belt() -> void:
+	start("Asteroid Belt", "belt", Rect2(-1600, -800, 3200, 1600))
+	map.gravity = 0.4
+	for p in [[-1145, -450, 480], [-325, -180, 560], [-1080, 15, 440], [-670, 380, 560], [295, 380, 560], [725, -390, 400],
+			[1390, -10, 400], [-1780, 105, 400], [1880, 330, 420]]:
+		mover(ArenaMover.Motion.DRIFT, Vector2(p[0], p[1]), Vector2(p[2], 70), "asteroid")
+	starts([Vector2(-905, -450), Vector2(-520, 380), Vector2(520, 380), Vector2(925, -390)])
+	powerups([Vector2(0, -330), Vector2(-500, -150), Vector2(500, 50), Vector2(0, 200)])
+	save("32_asteroid_belt")
+
+## A pirate ship snapped in two on a rough sea. The bow is stuck at a slant; the stern nearly sinks and comes back up.
+func broken_ship() -> void:
+	start("Broken Ship", "sea", Rect2(-1450, -950, 2700, 1470))
+	var bow := ArenaSlope.new()
+	bow.reach = Vector2(618, 400)
+	add(bow, "Bow", Vector2(-1235, -384))
+	var stern := mover(ArenaMover.Motion.LIFT, Vector2(-350, -60), Vector2(1395, 520), "ship")
+	stern.travel = Vector2(0, 300)
+	stern.period = 9.0
+	add(ArenaCannon.new(), "Cannon", Vector2(930, -60))
+	var deck := func(x: float) -> Vector2: return Vector2(x, -384.0 + (x + 1235.0) * 400.0 / 618.0)
+	starts([deck.call(-1090.0), deck.call(-734.42), Vector2(-100, -60), Vector2(534.42, -60)])
+	powerups([Vector2(-480, -230), Vector2(150, -260), Vector2(-1000, -430), Vector2(700, -300)])
+	save("33_broken_ship")
+
+# The maze as drawn, in the sketch's own measurements: hedges, then pairs that close in with how far each side comes.
+const HEDGES := [[130, 290, 570, 115], [130, 405, 285, 345], [985, 290, 650, 125], [1410, 415, 235, 595], [600, 545, 250, 110], [565, 655, 180, 475],
+	[550, 1130, 405, 215], [980, 530, 330, 120], [1185, 650, 120, 110], [880, 880, 425, 105], [1180, 835, 125, 45], [1105, 1145, 505, 205],
+	[220, 1080, 160, 450], [380, 1440, 1530, 95], [1855, 1150, 60, 290], [1645, 290, 265, 510],
+	[70, 290, 60, 1240], [1910, 290, 60, 1240], [70, 230, 1900, 60], [70, 1530, 1900, 60]]
+const CLOSERS := [[[285, 1150, 90, 180], [90, 0]], [[555, 1150, 90, 180], [-90, 0]], [[1000, 350, 250, 60], [0, 58]], [[1000, 535, 250, 60], [0, -62]],
+	[[1250, 580, 53, 160], [53, 0]], [[1412, 580, 53, 160], [-53, 0]], [[1250, 1300, 250, 48], [0, 45]], [[1250, 1442, 250, 48], [0, -47]],
+	[[675, 890, 68, 90], [68, 0]], [[882, 890, 68, 90], [-68, 0]]]
+
+func maze(title: String, scenery: String, by: Vector2, fountain: String) -> Callable:
+	var at := func(x: float, y: float) -> Vector2: return ((Vector2(x, y) - Vector2(1020, 910)) * by).round()
+	start(title, scenery, Rect2(at.call(70, 230), Vector2(1900, 1360) * by), 0.0)
+	# These go first, so they wait out of sight behind the others.
+	for i in CLOSERS.size():
+		var c: Array = CLOSERS[i][0]
+		var m := mover(ArenaMover.Motion.CLOSE, at.call(c[0], c[1]), (Vector2(c[2], c[3]) * by).round(), "hedge")
+		m.travel = Vector2(CLOSERS[i][1][0], CLOSERS[i][1][1]) * by
+		m.period = 16.0
+		m.delay = 2.0 * (i / 2)
+	for h in HEDGES: block(at.call(h[0], h[1]), (Vector2(h[2], h[3]) * by).round(), "hedge")
+	block(at.call(945, 790), (Vector2(120, 90) * by).round(), fountain)
+	return at
+
+func hedge_maze() -> void:
+	var at := maze("Hedge Maze", "garden", Vector2(1.8, 1.4), "fountain")
+	# Ledges to climb the upright paths: left end, height, width.
+	for p in [[380, 1290, 80], [470, 1150, 80], [415, 1010, 75], [490, 870, 75], [415, 730, 75], [490, 590, 75],
+			[1310, 1010, 100], [1310, 870, 100], [1310, 730, 100], [1310, 590, 100], [745, 1000, 135], [745, 740, 90], [850, 620, 90],
+			[955, 1300, 150], [1610, 1300, 110], [1735, 1160, 120], [1645, 1020, 100], [1755, 880, 100],
+			[130, 1400, 90], [130, 1270, 90], [130, 1140, 90]]:
+		block(at.call(p[0], p[1]), Vector2(p[2] * 1.8, 28), "hedge", true)
+	starts([at.call(480, 1440), at.call(700, 545), at.call(1500, 1145), at.call(1560, 1440)])
+	powerups([at.call(1005, 700), at.call(475, 960), at.call(1360, 480), at.call(1030, 1400)])
+	save("34_hedge_maze")
+
+func hedge_maze_top() -> void:
+	var at := maze("Hedge Maze From Above", "lawn", Vector2(1.5, 1.5), "pool")
+	map.top_down = true
+	starts([at.call(290, 1000), at.call(700, 505), at.call(1030, 1400), at.call(1750, 1000)])
+	powerups([at.call(1005, 720), at.call(480, 960), at.call(1360, 480), at.call(1200, 1065)])
+	save("35_hedge_maze_top")
+
+## Four short belts over one long one, which carries spiked boxes. Loose boxes and power-ups drop in from above.
+func spike_line() -> void:
+	start("Spike Line", "factory", Rect2(-1600, -850, 3200, 1500))
+	map.restock = 4.0
+	map.loose_items = true
+	belt(Vector2(-1800, 480), Vector2(3600, 130), -150.0)
+	belt(Vector2(-1100, 60), Vector2(600, 60), 120.0)
+	belt(Vector2(-280, -140), Vector2(560, 60), -120.0)
+	belt(Vector2(500, 60), Vector2(600, 60), -120.0)
+	belt(Vector2(-320, 225), Vector2(640, 60), 120.0)
+	for i in 2:
+		for one in [[-715.0, Vector2(380, 140), "top", 30.0], [1067.0, Vector2(220, 150), "left", 34.0]]:
+			var x: float = one[0] + 2200.0 * i
+			var m := mover(ArenaMover.Motion.DRIFT, Vector2(x if x < 2200.0 else x - 4400.0, 480.0 - one[1].y), one[1], "box")
+			m.speed = -150.0
+			m.drift_from = -2200.0
+			m.drift_to = 2200.0
+			m.spike_side = one[2]
+			m.spikes = one[3]
+	for p in [Vector2(300, -1100), Vector2(-420, -2000)]:
+		var c := ArenaCrate.new()
+		c.size = Vector2(90, 90)
+		add(c, "Crate", p)
+	starts([Vector2(-800, 60), Vector2(0, 225), Vector2(0, -140), Vector2(800, 60)])
+	powerups([Vector2(-1250, -800), Vector2(-400, -800), Vector2(400, -800), Vector2(1250, -800)])
+	save("36_spike_line")
+
+## One great dune under three turning wheels of blades. The biggest hangs just over the top.
+func razor_dune() -> void:
+	start("Razor Dune", "desert", Rect2(-1400, -950, 2800, 1530))
+	for side in [[Vector2(-1400, 480), Vector2(1400, -900), 200.0], [Vector2(0, -420), Vector2(1400, 900), 1100.0]]:
+		var s := ArenaSlope.new()
+		s.look = "sand"
+		s.reach = side[1]
+		s.depth = side[2]
+		add(s, "Dune", side[0])
+	for w in [[Vector2(0, -1050), 480.0, -0.12], [Vector2(-980, -370), 250.0, -0.3], [Vector2(800, -430), 200.0, -0.4]]:
+		var r := ArenaRazor.new()
+		r.radius = w[1]
+		r.turns = w[2]
+		add(r, "Razor", w[0])
+	starts([Vector2(-1120, 300), Vector2(-420, -150), Vector2(420, -150), Vector2(1120, 300)])
+	powerups([Vector2(0, -500), Vector2(-700, -60), Vector2(700, -60), Vector2(-1250, 250), Vector2(1250, 250)])
+	save("37_razor_dune")
