@@ -234,6 +234,7 @@ func chirps(hub: Hub) -> void:
 		me.pos = Vector2(-side * 300.0, Folk.ground(0.0) - 30.0)
 		frog._process(0.0)
 		hub.view._cam.position = Vector2(me.pos.x, 250)
+		await process_frame            # the camera moves the picture on a drawn frame, however busy the computer is
 		await physics_frame
 		ear.clear_buffer()
 		var had := c.chirps

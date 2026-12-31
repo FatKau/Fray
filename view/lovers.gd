@@ -3,6 +3,7 @@ class_name Lovers extends Node2D
 ## stop to kiss. Anyone who comes across them finds them kissing; come close and they spring apart, then wander off somewhere quieter.
 ## Any of them can be shot dead, and the rest run off. They are back on the next visit, with her in another dress.
 ## A recording in content/hub/voices/lovers is played along with their line. The Lair keeps them from one rebuild to the next.
+signal caught(women: int)      # someone walked in on them
 const LINE := "How did you find us down here???"
 const FROM := -540.0           # their stretch of the floor: clear of the lift and the end wall
 const TO := 980.0
@@ -144,6 +145,7 @@ func _caught(side: float) -> void:
 	if side != 0.0: _way = side
 	_pose("caught")
 	if _voice.stream != null: _voice.play()
+	caught.emit(_all.size() - 1)
 
 ## The best of a few places: a fair walk from here, and away from company.
 func _spot() -> float:

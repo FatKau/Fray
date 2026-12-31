@@ -36,24 +36,42 @@ static func unlocked(id: String, stats: Dictionary) -> bool:
 	if not skins().has(id): return false
 	return stats.get(skins()[id].stat, 0.0) >= skins()[id].goal
 
-## The locked outfits closest to opening: [[id, how many so far, goal]].
+static func open(stats: Dictionary) -> Array: return skins().keys().filter(func(id): return unlocked(id, stats))
+
+## How to open it. One with a hint is a secret: until it is open it gives only that away.
+static func how(id: String, stats: Dictionary) -> String:
+	return skins()[id].how if unlocked(id, stats) else skins()[id].get("hint", skins()[id].how)
+
+## How far along it is, " (3/5)". Counting towards a secret would say nothing.
+static func so_far(id: String, stats: Dictionary) -> String:
+	return "" if skins()[id].has("hint") else " (%d/%d)" % [int(stats.get(skins()[id].stat, 0.0)), int(skins()[id].goal)]
+
+## Counts something done outside a match, and saves it at once. Returns the skins it opened.
+static func feat(stat: String) -> Array:
+	var a := Achievements.new([])
+	var before := open(a._stats)
+	a._add(stat, 1)
+	a._save()
+	return open(a._stats).filter(func(id): return not id in before)
+
+## The locked outfits closest to opening, secrets last.
 static func nearest(stats: Dictionary, n: int, class_id := "") -> Array:
 	var out := []
 	var said := {}
 	for id in skins():
 		var s: Dictionary = skins()[id]
 		if unlocked(id, stats) or class_id != "" and s["class"] != class_id: continue
-		out.append([id, float(stats.get(s.stat, 0.0)), float(s.goal)])
-	out.sort_custom(func(a, b): return a[1] / a[2] > b[1] / b[2])
-	return out.filter(func(o):
-		var how: String = skins()[o[0]].how
-		if said.has(how): return false
-		said[how] = true
+		out.append(id)
+	var near := func(id: String) -> float: return -1.0 if skins()[id].has("hint") else stats.get(skins()[id].stat, 0.0) / skins()[id].goal
+	out.sort_custom(func(a, b): return near.call(a) > near.call(b))
+	return out.filter(func(id):
+		if said.has(skins()[id].how): return false
+		said[skins()[id].how] = true
 		return true).slice(0, n)
 
 ## Looks at one tick of events and returns the skins they opened.
 func step(sim: Sim, events: Array) -> Array:
-	var before := skins().keys().filter(func(id): return unlocked(id, _stats))
+	var before := open(_stats)
 	var save := false
 	for e in events:
 		match e.type:
@@ -92,7 +110,7 @@ func step(sim: Sim, events: Array) -> Array:
 				save = true
 				for i in _humans:
 					if sim.fighters[i].team == e.team: _add("matches", 1)
-	var opened := skins().keys().filter(func(id): return not id in before and unlocked(id, _stats))
+	var opened := open(_stats).filter(func(id): return not id in before)
 	fresh.append_array(opened)
 	if save or opened.size() > 0: _save()
 	return opened
