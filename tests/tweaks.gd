@@ -114,7 +114,7 @@ func go() -> void:
 	for old in [['{"lobby": 0.2, "match": 0.0}', 0.3], ['{"lobby": 0.2, "match": 0.6}', 0.6], ['{"lobby": 0.2, "match": 0.0, "edition": 2}', 0.0]]:
 		FileAccess.open(Music.file(), FileAccess.WRITE).store_string(old[0])
 		Music._file = ""
-		ok(near(Music.volume("match"), old[1]) and near(Music.volume("lobby"), 0.2), "kept as %s: %s" % [old[0], Music.volume("match")])
+		ok(absf(Music.volume("match") - old[1]) < 0.001 and near(Music.volume("lobby"), 0.2), "kept as %s: %s" % [old[0], Music.volume("match")])
 	Music.put("match", 0.0)
 	Music._file = ""
 	ok(Music.volume("match") == 0.0, "switched off, it stays off")
