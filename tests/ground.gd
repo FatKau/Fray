@@ -50,6 +50,7 @@ func _init() -> void:
 	gift()
 	hedges()
 	above()
+	middles()
 	belts()
 	razors()
 	safe()
@@ -337,6 +338,44 @@ func hedges() -> void:
 			ok(not s._fixed.any(func(o): return not o.one_way and o.rect.grow(-4.0).intersects(f.rect())), "%s gap %d: not left inside a hedge, at %s" % [title, n / 2, f.pos])
 			if title.ends_with("Above"): ok(snagged, "gap %d: caught when it shuts" % (n / 2))
 
+## The middle of both mazes has a power-up from the start, whatever else is going on, and it is soon back.
+func middles() -> void:
+	for title in ["Hedge Maze", "Hedge Maze From Above"]:
+		var m: Dictionary = maps[title]
+		var at: Vector2 = m.powerups[m.always[0]]
+		ok(absf(at.x - m.bounds.get_center().x) < 60.0 and absf(at.y - m.bounds.get_center().y) < 280.0, "%s: in the middle, %s" % [title, at - m.bounds.get_center()])
+		for b in m.blocks.filter(func(b): return b.has("move")):
+			var r: Rect2 = b.rect
+			ok(not r.merge(Rect2(r.position + b.move.travel, r.size)).intersects(Rect2(at - Vector2(60, 60), Vector2(120, 120))), title + ": no hedge closes over it")
+		for rate in ["normal", "lots"]:
+			var s := Sim.new(Content.match_config([{"name": "", "class_id": "cosy", "team": 0, "handicap": 100}, {"name": "", "class_id": "cosy", "team": 1, "handicap": 100}], {"arenas": [m], "arena": 0, "opening_pick": false, "powerups": rate, "seed": 5}))
+			var here := func() -> Array: return s.pickups.filter(func(p): return p.pos == at)
+			ok(here.call().size() == 1, title + ": there before the round starts")
+			s._set_phase(Sim.Phase.FIGHT)
+			var always := true
+			for t in 2000:
+				run(s, 1)
+				always = always and here.call().size() == 1 and here.call()[0].life > 180
+			ok(always, title + ": and it stays")
+			var f := s.fighters[0]
+			var home := f.pos
+			f.pos = at
+			run(s, 1)
+			f.pos = home
+			ok(here.call().is_empty(), title + ": it can be taken")
+			run(s, Tuning.PICKUP_BACK + 5)
+			ok(here.call().size() == 1, title + ": and is back in 5 seconds")
+			s._start_round()
+			ok(here.call().size() == 1, title + ": there again next round")
+		# Standing on the fountain is enough to reach it.
+		if not m.top_down:
+			var s := Sim.new(Content.match_config([{"name": "", "class_id": "cosy", "team": 0, "handicap": 100}, {"name": "", "class_id": "cosy", "team": 1, "handicap": 100}], {"arenas": [m], "arena": 0, "opening_pick": false, "seed": 5}))
+			s._set_phase(Sim.Phase.FIGHT)
+			var top: float = m.blocks.filter(func(b): return b.rect.has_point(Vector2(at.x, b.rect.get_center().y)) and b.rect.position.y > at.y).map(func(b): return b.rect.position.y).min()
+			put(s, at.x, top)
+			run(s, 2)
+			ok(s.kept[0] > 0, "within reach from the fountain")
+
 func above() -> void:
 	var s := world("Hedge Maze From Above")
 	var f := s.fighters[0]
@@ -394,7 +433,24 @@ func razors() -> void:
 	run(s, 60)
 	ok(f.hp == f.stats.max_hp and f.grounded, "there is room to stand on the top")
 	run(s, 30, press(0.0, 0.0, SimInput.JUMP))
-	ok(f.hp < f.stats.max_hp and f.alive, "but not to jump")
+	ok(not f.alive, "but jumping into the razor kills at the usual health")
+	for id in Content.classes():
+		s = Sim.new(Content.match_config([{"name": "", "class_id": id, "team": 0, "handicap": 100}, {"name": "", "class_id": "cosy", "team": 1, "handicap": 100}], {"opening_pick": false, "powerups": "off", "arenas": [maps["Razor Dune"]]}))
+		s._set_phase(Sim.Phase.FIGHT)
+		f = put(s, 0, -420.0)
+		run(s, 40, press(0.0, 0.0, SimInput.JUMP))
+		ok(not f.alive, id + " dies on a razor")
+	s = world("Razor Dune")
+	f = put(s, 0, -420.0)
+	f.stats.max_hp *= 1.6
+	f.hp = f.stats.max_hp
+	var fast := 0.0
+	for t in 40:
+		run(s, 1, press(0.0, 0.0, SimInput.JUMP))
+		fast = maxf(fast, f.vel.length())
+	ok(f.alive and f.hp < f.stats.max_hp * 0.5 and fast > 1500.0, "with much more, thrown clear at %.0f px/s" % fast)
+	s = world("Razor Dune")
+	f = put(s, 0, -420.0)
 	put(s, -300, -227.0)
 	for t in 80:
 		f.hazard_t = 60
