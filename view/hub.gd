@@ -11,11 +11,11 @@ const VENUES := [
 	{"id": "class", "x": POOL_AT.x + 165.0, "y": POOL_AT.y, "name": "Class", "colour": Style.CYAN, "reach": 164.0, "sign": 470.0},
 	{"id": "skin", "x": POOL_AT.x - 165.0, "y": POOL_AT.y, "name": "Outfit", "colour": Style.PINK, "reach": 164.0, "sign": 470.0},
 	{"id": "menu", "x": 240.0, "y": 480.0, "name": "Settings", "colour": Style.CYAN, "sign": 350.0},
-	{"id": "hall", "x": 1050.0, "y": 600.0, "name": "Hall of Records", "colour": Style.CYAN, "reach": 110.0, "sign": 440.0},
-	{"id": "ffa", "x": 1660.0, "y": 600.0, "name": "Free-for-All", "colour": Style.PINK, "reach": 230.0, "sign": 480.0},
-	{"id": "teams", "x": 2550.0, "y": 600.0, "name": "Team Temple", "colour": Style.PINK, "reach": 200.0, "sign": 410.0},
-	{"id": "lair", "x": 3400.0, "y": 480.0, "name": "?", "colour": Style.CYAN, "reach": 80.0, "sign": 150.0},
-	{"id": "range", "x": 3400.0, "y": 130.0, "name": "Firing Range", "colour": Style.PINK, "reach": 230.0, "sign": 380.0},
+	{"id": "hall", "x": 1350.0, "y": 600.0, "name": "Hall of Records", "colour": Style.CYAN, "reach": 110.0, "sign": 440.0},
+	{"id": "ffa", "x": 2280.0, "y": 600.0, "name": "Free-for-All", "colour": Style.PINK, "reach": 230.0, "sign": 480.0},
+	{"id": "teams", "x": 3215.0, "y": 600.0, "name": "Team Temple", "colour": Style.PINK, "reach": 200.0, "sign": 410.0},
+	{"id": "lair", "x": 4140.0, "y": 480.0, "name": "?", "colour": Style.CYAN, "reach": 80.0, "sign": 150.0},
+	{"id": "range", "x": 4140.0, "y": 130.0, "name": "Firing Range", "colour": Style.PINK, "reach": 230.0, "sign": 380.0},
 ]
 var home: Node                 # where the garden's world is added
 var view: MatchView
@@ -152,7 +152,7 @@ func _process(dt: float) -> void:
 # The lobby is a ring one lap long, unrolled three times so there is always more to either side.
 
 ## Both flights of steps, walked as smooth slopes along the edges of their treads.
-const SLOPES := [[Vector2(640, 480), Vector2(880, 600)], [Vector2(2820, 600), Vector2(3060, 480)]]
+const SLOPES := [[Vector2(640, 480), Vector2(880, 600)], [Vector2(3560, 600), Vector2(3800, 480)]]
 const LAPS := 2                # copies laid to each side of the first
 
 func _ring(arena: Dictionary) -> Dictionary:
@@ -217,7 +217,7 @@ func _walk() -> void:
 	var lap := roundf((view._cam.position.x - Garden.MIDDLE) / Garden.LAP)
 	if lap != 0.0: view.slide(-lap * Garden.LAP)
 	var dummy: SimFighter = view.sim.fighters[_target]
-	var home_x := Garden.nearest(3400.0, view._cam.position.x)
+	var home_x := Garden.nearest(4140.0, view._cam.position.x)
 	view.sources[_target].post = home_x
 	view.carry(_target, Garden.nearest(dummy.pos.x, home_x) - dummy.pos.x)      # same spot, nearest lap
 	# Knocked off its platform, it is back a moment later.

@@ -159,10 +159,10 @@ func _colosseum(at: Vector2) -> void:
 # --- Ground ------------------------------------------------------------------
 
 func _ground() -> void:
-	var tops := [[-1500.0, 640.0, HIGH], [880.0, 2860.0, LOW], [3100.0, 3820.0, HIGH]]
+	var tops := [[-1500.0, 640.0, HIGH], [880.0, 3600.0, LOW], [3840.0, 4560.0, HIGH]]
 	for i in 6:
 		tops.append([640.0 + i * 40.0, 680.0 + i * 40.0, 500.0 + i * 20.0])
-		tops.append([2860.0 + i * 40.0, 2900.0 + i * 40.0, 580.0 - i * 20.0])
+		tops.append([3600.0 + i * 40.0, 3640.0 + i * 40.0, 580.0 - i * 20.0])
 	for t in tops:
 		var x0: float = t[0]
 		var w: float = t[1] - t[0]
@@ -180,9 +180,9 @@ func _ground() -> void:
 			draw_rect(Rect2(x, y + 2, 3, 12), Style.MARBLE.darkened(0.35))        # joints in the paving
 			x += 80.0
 	# Boulders and carved blocks buried in the rock.
-	for i in 65:
+	for i in 74:
 		var x := -1480.0 + i * 81.0
-		var top := HIGH if x < 640.0 or x > 3100.0 else LOW
+		var top := HIGH if x < 640.0 or x > 3840.0 else LOW
 		var y := top + 50.0 + pick(i, 5) * 210.0
 		var w := 34.0 + pick(i, 8) * 50.0
 		var h := 20.0 + pick(i, 2) * 22.0
@@ -191,7 +191,7 @@ func _ground() -> void:
 		else: _poly([Vector2(x, y + h * 0.6), Vector2(x + w * 0.25, y), Vector2(x + w * 0.8, y + 4), Vector2(x + w, y + h * 0.7), Vector2(x + w * 0.5, y + h)], c)
 
 func _stones() -> void:
-	for r in [Rect2(2980, 360, 150, 24), Rect2(3010, 245, 130, 24), Rect2(3670, 360, 150, 24), Rect2(3660, 245, 130, 24)]:
+	for r in [Rect2(3720, 360, 150, 24), Rect2(3750, 245, 130, 24), Rect2(4410, 360, 150, 24), Rect2(4400, 245, 130, 24)]:
 		var o: Vector2 = r.position
 		var w: float = r.size.x
 		_poly([o, o + Vector2(w, 0), o + Vector2(w * 0.86, 26), o + Vector2(w * 0.55, 50), o + Vector2(w * 0.2, 30)], Style.ROCK)
@@ -199,6 +199,6 @@ func _stones() -> void:
 		draw_rect(Rect2(o.x, o.y, w, 11), Style.MARBLE)
 		draw_rect(Rect2(o.x, o.y, w, 4), Style.PINK)
 	# Smaller ones, only for looks.
-	for p in [Vector2(2920, 210), Vector2(3070, 60), Vector2(3750, 80), Vector2(3860, 200), Vector2(3600, 330), Vector2(3200, 340)]:
+	for p in [Vector2(3660, 210), Vector2(3810, 60), Vector2(4490, 80), Vector2(4600, 200), Vector2(4340, 330), Vector2(3940, 340)]:
 		_poly([p, p + Vector2(46, 0), p + Vector2(34, 16), p + Vector2(20, 26), p + Vector2(8, 12)], Style.ROCK_LIT)
 		draw_rect(Rect2(p.x, p.y, 46, 5), Style.MARBLE)

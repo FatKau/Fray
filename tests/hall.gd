@@ -87,8 +87,8 @@ func go() -> void:
 	m.lobby._build()
 	await process_frame
 	var hub: Hub = m.lobby
-	hub.view.sim.fighters[0].pos = Vector2(1050, 598.0 - hub.view.sim.fighters[0].half.y)
-	hub.view._cam.position = Vector2(1050, 350)
+	hub.view.sim.fighters[0].pos = Vector2(1350, 598.0 - hub.view.sim.fighters[0].half.y)
+	hub.view._cam.position = Vector2(1350, 350)
 	for i in 12: await physics_frame
 	ok(hub._venue_at(hub.view.sim.fighters[0]).get("id", "") == "hall", "the observatory is a place in the garden")
 	await shot("garden")
@@ -125,7 +125,7 @@ func go() -> void:
 	await tap(Vector2.DOWN)
 	for i in 4: await process_frame
 	ok(m.lobby is Hub and m.lobby.humans().size() == 1 and m.lobby.humans()[0].name == "Ada", "the door goes back out")
-	ok(m.lobby is Hub and absf(m.lobby.view.sim.fighters[0].pos.x - 1050.0) < 80.0, "in front of the observatory")
+	ok(m.lobby is Hub and absf(m.lobby.view.sim.fighters[0].pos.x - 1350.0) < 80.0, "in front of the observatory")
 	# The end of a ranked match, with everyone's graph along the bottom.
 	var four := ["Ada", "Ben", "Cleo", "Dev"]
 	var end := Sim.new(Content.match_config(range(4).map(func(i): return {"name": four[i], "class_id": ids[i], "team": i, "handicap": 100})))

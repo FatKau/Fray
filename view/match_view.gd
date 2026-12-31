@@ -597,7 +597,7 @@ func _camera(dt: float) -> void:
 	var b := _arena.bounds.grow(120)
 	if first: box = b
 	if not replaying: box = box.intersection(b) if box.intersects(b) else b
-	var z := clampf(minf(view.x / box.size.x, view.y / box.size.y), 0.42 if hub else 0.5, 1.4 if replaying else 1.05)
+	var z := clampf(minf(view.x / box.size.x, view.y / box.size.y), 0.38 if hub else 0.5, 1.4 if replaying else 1.05)
 	var ease_ := 1.0 - exp(-4.0 * dt)
 	var mid := box.get_center()
 	if hub: mid.y = minf(mid.y, box.end.y - view.y * 0.5 / z)      # zoomed out, the extra goes to the sky

@@ -55,16 +55,16 @@ func run() -> void:
 	await shot("garden_off")
 	var last := 0.0
 	for n in 4:
-		f[n].pos = Vector2(1520 + n * 90, 550)
+		f[n].pos = Vector2(2140 + n * 90, 550)
 		await create_timer(1.6).timeout
 		ok(garden._heat.ffa > last + 0.8, "%d at the gate: %.2f" % [n + 1, garden._heat.ffa])
 		last = garden._heat.ffa
 		if n in [0, 3]: await shot("garden_ffa%d" % (n + 1))
-	for n in 4: f[n].pos = Vector2(2420 + n * 90, 550)
+	for n in 4: f[n].pos = Vector2(3085 + n * 90, 550)
 	await create_timer(1.6).timeout
 	ok(garden._heat.ffa < 0.1 and garden._heat.teams > 3.5, "the flame follows them to the temple")
 	await shot("garden_teams")
-	for n in 4: f[n].pos = Vector2(3270 + n * 80, 70)
+	for n in 4: f[n].pos = Vector2(4010 + n * 80, 70)
 	await create_timer(1.6).timeout
 	ok(f.slice(0, 4).all(func(o): return hub._venue_at(o).get("id", "") == "range"), "the pagoda is the firing range")
 	await shot("garden_range")
@@ -95,7 +95,7 @@ func run() -> void:
 		var y: float = f[0].pos.y
 		var air := 0
 		for h in hands: h.at = way
-		for i in 860:
+		for i in 1000:
 			await physics_frame
 			var d: float = Garden.nearest(f[0].pos.x, x) - x
 			jump = maxf(jump, absf(d))
@@ -113,12 +113,12 @@ func run() -> void:
 		ok(["skin", "class", "menu", "ffa", "teams"].all(func(v): return seen.has(v)), "passes every place: %s" % [seen.keys()])
 		ok(absf(f[0].pos.x - hub.view._cam.position.x) < 900.0 and absf(hub.view._cam.position.x - Garden.MIDDLE) < Garden.LAP * 0.6, "the camera comes round too")
 	# Four players spread evenly are all still on screen, as near each other as the ring allows.
-	for n in 4: f[n].pos = Vector2(-1400 + n * 1300, 380)
+	for n in 4: f[n].pos = Vector2(-1400 + n * 1480, 380)
 	await create_timer(2.5).timeout
 	var xs: Array = f.slice(0, 4).map(func(o): return o.pos.x)
-	ok(xs.max() - xs.min() < 4050.0, "spread out, they span %.0f px" % (xs.max() - xs.min()))
+	ok(xs.max() - xs.min() < 4600.0, "spread out, they span %.0f px" % (xs.max() - xs.min()))
 	await shot("garden_spread")
-	f[1].pos.x = f[0].pos.x + 4900.0
+	f[1].pos.x = f[0].pos.x + 5640.0
 	f[2].pos.x = f[0].pos.x + 100.0
 	f[3].pos.x = f[0].pos.x + 200.0
 	for i in 4: await physics_frame
@@ -127,8 +127,8 @@ func run() -> void:
 	hub.view.sim.config.jumps = 1
 	f[0].class_id = "duffel"
 	hub.view.sim._recompute(f[0])
-	for n in range(1, 4): f[n].pos = Vector2(3320, 430)
-	for hop in [[Vector2(3055, 440), 360.0], [Vector2(3070, 315), 245.0], [Vector2(3110, 200), 130.0]]:
+	for n in range(1, 4): f[n].pos = Vector2(4060, 430)
+	for hop in [[Vector2(3795, 440), 360.0], [Vector2(3810, 315), 245.0], [Vector2(3850, 200), 130.0]]:
 		f[0].pos = Vector2(Garden.nearest(hop[0].x, hub.view._cam.position.x), hop[0].y)
 		f[0].vel = Vector2.ZERO
 		for i in 25: await physics_frame
