@@ -144,6 +144,18 @@ const CANNON_BLAST := 170.0
 const CANNON_FUSE := 60            # ticks it aims and sparks before it fires
 const WET_ACCEL := 0.35            # share of the usual ground acceleration on a slippery map
 const WET_FRICTION := 450.0        # and how fast you slide to a stop (dry: a feel's friction)
+# Under the sea
+const WATER_GRAVITY := 0.25        # share of a feel's gravity
+const WATER_JUMP := 0.65           # and of its jump: slower off the ground, but higher
+const WATER_PACE := 0.8            # running speed
+const WATER_ACCEL := 0.45          # how quickly you get going and turn
+const WATER_DRAG := 500.0          # and drift to a stop off the ground
+const WATER_FALL := 460.0          # top sinking speed
+const WATER_DIVE := 950.0          # and holding down
+const DROWN_RATE := 0.03           # share of max health lost a second outside a bubble
+const BUBBLE_STAY := [5.0, 10.0]   # seconds a bubble lasts, at random between these
+const BUBBLE_GAP := [0.8, 3.0]     # and before it comes up somewhere else
+const BUBBLE_WARN := 90            # ticks it shivers before it pops
 # Seen from above
 const LUNGE_SPEED := 1150.0        # jump is a short lunge
 const LUNGE_TICKS := 8

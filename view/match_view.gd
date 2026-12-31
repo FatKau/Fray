@@ -447,7 +447,7 @@ func _sync_arena() -> void:
 			_ground = ShaderMaterial.new()
 			_ground.shader = load("res://shaders/terrain.gdshader")
 		for n in _arena.find_children("*", "Node2D", true, false): if n is ArenaBlock and n.look == "rock": n.material = _ground
-	_parts = _arena.find_children("*", "Node2D", true, false).filter(func(n): return n is ArenaRound or n is ArenaPendulum or n is ArenaCannon or n is ArenaRazor)
+	_parts = _arena.find_children("*", "Node2D", true, false).filter(func(n): return n is ArenaRound or n is ArenaPendulum or n is ArenaCannon or n is ArenaRazor or n is ArenaBubble)
 	_world.move_child(_arena, 0)
 	var mood := _mood(sim.arena().path.get_file().get_basename())
 	# The same map again keeps the city behind it.
@@ -580,6 +580,17 @@ func _move_ground(k: float) -> void:
 	for n in _parts:
 		if n is ArenaRazor:
 			n.turn = n.turns * TAU * t * Ground.DT
+			n.queue_redraw()
+			continue
+		if n is ArenaBubble:
+			var spot: int = seen.get("air", 0)
+			seen["air"] = spot + 1
+			n.air = 0.0
+			for b in sim.bubbles:
+				if b[0] != spot or b[1] <= 0: continue
+				n.air = 1.0 - pow(1.0 - minf(1.0, (b[2] + k) / 24.0), 3.0)
+				n.leaving = b[1] < Tuning.BUBBLE_WARN
+			n.z_index = 2
 			n.queue_redraw()
 			continue
 		var kind: String = "round" if n is ArenaRound else "ball" if n is ArenaPendulum else "gun"

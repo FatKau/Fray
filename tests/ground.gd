@@ -48,6 +48,7 @@ func _init() -> void:
 	belts()
 	razors()
 	safe()
+	sea()
 	same_again()
 	print("ground: %d failed" % fails)
 	quit(1 if fails else 0)
@@ -228,6 +229,44 @@ func safe() -> void:
 	run(s, 95)
 	s._hurt(s.fighters[0], 50.0, 1, "shot")
 	ok(s.fighters[0].hp < s.fighters[0].stats.max_hp, "after that they are")
+
+## Coral Reef: air only in the bubbles, which move about, and slow floaty jumps.
+func sea() -> void:
+	var s := world("Coral Reef")
+	var f := s.fighters[0]
+	ok(s.air().size() == 3, "three bubbles from the start")
+	put(s, 0, 630.0)
+	s.bubbles = [[4, 9999, 0]]
+	run(s, 60)
+	var lost: float = f.stats.max_hp - f.hp
+	ok(lost > 2.0 and lost < 4.0, "health goes down slowly in the water: %.1f in a second" % lost)
+	f.shield = 40.0
+	run(s, 30)
+	ok(f.shield == 40.0 and f.stats.max_hp - f.hp > lost, "a shield is no help")
+	put(s, s.air()[0].pos.x, 10.0)
+	var hp := f.hp
+	run(s, 60)
+	ok(f.grounded and f.hp == hp, "but not in a bubble")
+	var top := f.pos.y
+	var ticks := 0
+	run(s, 1, press(0, 0, SimInput.JUMP))
+	while f.vel.y < 0.0 and ticks < 200:
+		run(s, 1, press(0, 0, SimInput.JUMP))
+		ticks += 1
+	ok(ticks > 35 and top - f.pos.y > 340.0, "a jump is slow and high: %d ticks, %.0f px" % [ticks, top - f.pos.y])
+	run(s, 60)
+	ok(f.vel.y <= Tuning.WATER_FALL, "and so is coming down")
+	s = world("Coral Reef")
+	var spots := {}
+	var least := 9
+	for t in 3600:
+		run(s, 1)
+		s.fighters[0].hp = s.fighters[0].stats.max_hp
+		least = mini(least, s.air().size())
+		for b in s.bubbles: if b[1] > 0: spots[b[0]] = true
+		var at: Array = s.bubbles.filter(func(b): return b[1] > 0).map(func(b): return b[0])
+		if at.size() == 2 and at[0] == at[1]: ok(false, "two bubbles in one place")
+	ok(spots.size() > 8, "they come up all over: %d places" % spots.size())
 
 ## A match put back to an earlier moment plays out the same.
 func same_again() -> void:

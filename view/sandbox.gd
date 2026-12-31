@@ -3,7 +3,7 @@ class_name Sandbox extends Control
 ## Offline only, so unlike the other views it changes the simulation directly.
 signal change_class(who: int, class_id: String)
 const GAP := 150               # ticks without damage before a new count starts
-const STEADY := ["zone", "burn", "poison", "decay", "fray"]   # damage that comes a little every tick
+const STEADY := ["zone", "burn", "poison", "decay", "fray", "drown"]   # damage that comes a little every tick
 const LULL := 20               # ticks without any before its number lets go
 const BESIDE := Vector2(95, -30)   # where that number sits, clear of the ones that shots throw up
 const COLS := 5

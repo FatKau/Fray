@@ -23,10 +23,15 @@ class_name Arena extends Node2D
 @export var top_down := false
 ## Seconds nobody can be shot for at the start. For open maps, where starts can see each other.
 @export var safe_start := 0.0
+## Under the sea: everyone floats, and slowly runs out of health outside the air bubbles.
+@export var underwater := false
+## How many air bubbles there are at a time. Each comes up at an ArenaBubble chosen at random.
+@export var bubble_count := 3
 
 func to_data() -> Dictionary:
 	var d := {"title": title, "bounds": bounds, "blocks": [], "spawns": [], "powerups": [], "springs": [], "portals": [], "crates": [], "ghosts": [], "gravity": gravity, "wind": wind, "restock": restock,
-		"rounds": [], "pendulums": [], "cannons": [], "razors": [], "slippery": slippery, "loose_items": loose_items, "top_down": top_down, "safe_start": safe_start, "shifting": false}
+		"rounds": [], "pendulums": [], "cannons": [], "razors": [], "slippery": slippery, "loose_items": loose_items, "top_down": top_down, "safe_start": safe_start, "shifting": false,
+		"underwater": underwater, "bubble_count": bubble_count, "bubbles": []}
 	var hulls := []
 	for n in find_children("*", "Node2D", true, false):
 		var at: Vector2 = _offset(n)
@@ -45,6 +50,7 @@ func to_data() -> Dictionary:
 		elif n is ArenaPendulum: d.pendulums.append(n.to_data(at))
 		elif n is ArenaRazor: d.razors.append({"pos": at, "radius": n.radius})
 		elif n is ArenaCannon: d.cannons.append({"pos": at, "every": n.every, "on": -1})
+		elif n is ArenaBubble: d.bubbles.append({"pos": at, "radius": n.radius})
 		elif n is ArenaSpawn: d.spawns.append(at)
 		elif n is ArenaPowerup: d.powerups.append(at)
 		elif n is ArenaSpring: d.springs.append({"pos": at, "launch": n.launch})
