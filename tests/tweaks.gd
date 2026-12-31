@@ -139,6 +139,16 @@ func go() -> void:
 	var panel: Array = main._ui.find_children("*", "TweakPanel", true, false)
 	if panel.is_empty(): panel = main._pause.get_parent().find_children("*", "PanelContainer", true, false)
 	ok(not main.match_view.running and panel.size() == 1, "the pause screen has them")
+	var held := InputEventKey.new()      # still running left as the game stops
+	held.keycode = KEY_A
+	held.physical_keycode = KEY_A
+	held.pressed = true
+	held.echo = true
+	for i in 5: Input.parse_input_event(held)
+	Input.flush_buffered_events()
+	await key(KEY_LEFT)
+	ok(near(Tweaks.values().speed, 1.2), "nothing moves until one is picked")
+	await key(KEY_DOWN)
 	await key(KEY_DOWN)
 	await key(KEY_DOWN)
 	for i in 3: await key(KEY_RIGHT)

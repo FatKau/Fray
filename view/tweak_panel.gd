@@ -9,7 +9,8 @@ const EVERY := 0.06
 var closable := false          # Esc or B shuts it
 var music := false             # a slider for the music in matches as well, on the pause screen
 var _rows: Array = []
-var row := 0
+var row := 0                  # -1 until one is picked: whoever pauses is often still running
+var _pressed := false          # a key since it opened, rather than one held down from before
 var _bars: Array[HSlider] = []
 var _names: Array[Label] = []
 var _values: Array[Label] = []
@@ -22,6 +23,11 @@ var _wait := 0.0
 func _init(can_close := false) -> void: closable = can_close
 
 func _ready() -> void:
+	# A stick that is already over counts only once it has been let go.
+	for pad in Input.get_connected_joypads():
+		for a in 2:
+			var v := Input.get_joy_axis(pad, JOY_AXIS_LEFT_X if a == 0 else JOY_AXIS_LEFT_Y)
+			if absf(v) >= 0.55: _stick[a] = int(signf(v))
 	theme = load(Content.asset("res://content/ui/theme.tres"))
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 14)
@@ -128,7 +134,8 @@ func _show() -> void:
 	_reset.modulate = Content.accent() if row == _bars.size() + 1 else Color("e8ddff")
 
 func _go(d: Vector2i) -> void:
-	if d.y != 0: row = posmod(row + d.y, _bars.size() + 2)
+	if d.y != 0: row = posmod(row + d.y, _bars.size() + 2) if row >= 0 or d.y > 0 else _bars.size() + 1
+	elif row < 0: return
 	elif d.x != 0 and row < _bars.size(): _bars[row].value += d.x * _bars[row].step
 	elif d.x != 0 and row == _bars.size(): _swap()
 	_show()
@@ -147,7 +154,9 @@ func _hold(d: Vector2i) -> void:
 
 func _input(ev: InputEvent) -> void:
 	var used := true
-	if ev is InputEventKey and ev.pressed:
+	if ev is InputEventKey and ev.pressed and ev.echo and not _pressed: pass
+	elif ev is InputEventKey and ev.pressed:
+		_pressed = true
 		match ev.physical_keycode if ev.physical_keycode != 0 else ev.keycode:
 			KEY_LEFT, KEY_A: _go(Vector2i.LEFT)
 			KEY_RIGHT, KEY_D: _go(Vector2i.RIGHT)

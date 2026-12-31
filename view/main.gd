@@ -277,6 +277,7 @@ func _pause_sliders() -> void:
 	_pause.get_parent().add_child(low)
 	var panel := TweakPanel.new()
 	panel.music = true
+	panel.row = -1
 	panel.changed.connect(func():
 		Tweaks.apply(match_view.sim)
 		if match_view._tape != null: match_view._tape.forget())
