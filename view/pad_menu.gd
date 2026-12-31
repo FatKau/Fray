@@ -35,7 +35,8 @@ func nav(dx: int, dy: int, ok: bool, no: bool) -> void:
 	if ok:
 		if r.has("ok"): r.ok.call()
 		elif r.has("turn"): r.turn.call(1)
-	if is_inside_tree(): refresh()
+	# A choice may have closed this list, and deleted the piece its values are read from.
+	if is_inside_tree() and not is_queued_for_deletion(): refresh()
 
 func refresh() -> void:
 	var lines := ["[font_size=38]%s[/font_size]" % title, ""]
