@@ -191,7 +191,7 @@ func test_walls() -> void:
 
 	s = on_wall(); f = s.fighters[0]; y = f.pos.y; f.jumps_left = 0
 	var ev := run(s, 1, 0, right_jump)
-	ok(ev.any(func(e): return e.type == "wall_jump") and f.jumps_left == 1, "hop gives an air jump back")
+	ok(ev.any(func(e): return e.type == "wall_jump") and f.jumps_left == mini(1, s.config.jumps - 1), "hop gives an air jump back")
 	run(s, 18, 0, right_jump)
 	ok(f.pos.y < y - 150 and f.pos.x > 860, "hop goes up the wall, moved %s" % (f.pos.y - y))
 
@@ -328,8 +328,9 @@ func test_synergy() -> void:
 	s.fighters[0].pos = Vector2(-700, -36)
 	run(s, 1, 0, SimInput.make(Vector2.ZERO, Vector2.DOWN, SimInput.SHOOT))
 	var first: float = s.shots[0].damage if s.shots.size() else 0.0
-	run(s, 3)
-	ok(s.shots.size() > 0 and is_equal_approx(s.shots[0].damage, first * 1.6), "bounces add damage")
+	var plain: float = s.fighters[0].stats.damage
+	if is_equal_approx(first, plain): run(s, 3)
+	ok(s.shots.size() > 0 and is_equal_approx(s.shots[0].damage, plain * 1.6), "bounces add damage")
 	s = armed(["spring_loaded"])
 	var f := s.fighters[0]
 	f.ammo = 0; f.pos.y = -400; f.jumps_left = 1; f.vel = Vector2.ZERO
@@ -364,7 +365,7 @@ func test_gadgets() -> void:
 	for t in 40:
 		run(s, 1)
 		top = minf(top, f.pos.y)
-	ok(top < -500 and top > -650 and f.jumps_left == 1, "spring throws high and leaves an air jump, top %f" % top)
+	ok(top < -500 and top > -650 and f.jumps_left == s.config.jumps - 1, "spring throws high and leaves an air jump, top %f" % top)
 	s.fighters[1].pos = Vector2(-900, -36)
 	f.pos = Vector2(150, -36); f.vel = Vector2.ZERO
 	var trips := 0
@@ -394,21 +395,67 @@ func test_pick() -> void:
 
 func test_records() -> void:
 	var d := {}
-	var c := Records.apply(d, [{"name": "A", "team": 0, "place": 1}, {"name": "B", "team": 1, "place": 2}], false, true)
-	ok(is_equal_approx(c.A, 16.0) and is_equal_approx(c.B, -16.0), "even elo is +-16")
+	# The worked example in Glickman's paper on Glicko: 1500 with RD 200 beats 1400, loses to 1550 and 1700.
+	var g := Records.glicko(1500.0, 200.0, [[1400.0, 30.0, 1.0], [1550.0, 100.0, 0.0], [1700.0, 300.0, 0.0]])
+	ok(absf(1500.0 + g[0] - 1464.1) < 0.2 and absf(g[1] - 151.4) < 0.1, "Glicko matches the paper: %.1f, RD %.1f" % [1500.0 + g[0], g[1]])
+	var now := 1.8e9
+	var duel := [{"name": "A", "team": 0, "place": 1}, {"name": "B", "team": 1, "place": 2}]
+	var c := Records.apply(d, duel, false, now)
+	ok(roundi(c.A) == 162 and is_equal_approx(c.A, -c.B) and d.A.rd < 300.0, "two new players: 162 each way, got %.1f" % c.A)
 	ok(d.A.vs.B.w == 1 and d.B.vs.A.l == 1, "head to head")
-	c = Records.apply(d, [{"name": "A", "team": 0, "place": 1}, {"name": "B", "team": 1, "place": 2}], false, false)
-	ok(c.A == 0.0 and d.A.wins == 2, "handicap counts wins, not elo")
+	# Settled players of the same strength move about 8 a game, less for beating someone weaker, more for beating someone stronger.
+	var settled := func(a: float, b: float, first := 1) -> float:
+		var p := {"A": Records.fresh(), "B": Records.fresh()}
+		p.A.merge({"elo": a, "rd": 55.0, "played": now}, true)
+		p.B.merge({"elo": b, "rd": 55.0, "played": now}, true)
+		return Records.apply(p, [{"name": "A", "team": 0, "place": first}, {"name": "B", "team": 1, "place": 3 - first}], false, now).A
+	print("settled: even %+.1f, 200 weaker %+.1f, 200 stronger %+.1f, loss %+.1f" % [settled.call(1500.0, 1500.0), settled.call(1500.0, 1300.0), settled.call(1500.0, 1700.0), settled.call(1500.0, 1500.0, 2)])
+	ok(settled.call(1500.0, 1500.0) > 7.0 and settled.call(1500.0, 1500.0) < 10.0, "settled players move a little")
+	ok(settled.call(1500.0, 1300.0) < settled.call(1500.0, 1500.0) and settled.call(1500.0, 1700.0) > settled.call(1500.0, 1500.0), "by who they beat")
+	var away := Records.fresh()
+	away.merge({"rd": 50.0, "played": now}, true)
+	ok(is_equal_approx(Records.rd_now(away, now), 50.0) and absf(Records.rd_now(away, now + 365.0 * 86400.0) - 350.0) < 1.0, "a year away and the rating is unsure again")
+	Records.apply(d, duel, false, now)
 	var four := []
 	for i in 4: four.append({"name": "N%d" % i, "team": i, "place": i + 1})
-	c = Records.apply({}, four, false, true)
-	ok(is_equal_approx(c.N0 + c.N1 + c.N2 + c.N3, 0.0) and c.N0 > c.N1 and c.N0 <= 16.0, "4p elo sums to 0")
+	c = Records.apply({}, four, false, now)
+	ok(absf(c.N0 + c.N1 + c.N2 + c.N3) < 0.01 and c.N0 > c.N1 and c.N1 > 0.0, "4p elo sums to 0")
 	for i in 4: four[i].team = i / 2; four[i].place = i / 2 + 1
-	c = Records.apply(d, four, true, true)
-	ok(c.N0 == c.N1 and c.N0 == -c.N2 and not d.N0.vs.has("N1"), "2v2 shares elo")
+	c = Records.apply(d, four, true, now)
+	ok(is_equal_approx(c.N0, c.N1) and is_equal_approx(c.N0, -c.N2) and not d.N0.vs.has("N1"), "2v2 shares elo")
 	Records.save_all(d, "user://test_records.json")
 	ok(Records.load_all("user://test_records.json").A.wins == 2, "records reload")
 	DirAccess.remove_absolute("user://test_records.json")
+
+	# A profile from before deviations: kept if it has played, moved to the new start if not.
+	var old := FileAccess.open("user://test_records.json", FileAccess.WRITE)
+	old.store_string(JSON.stringify({"P": {"elo": 1080.0, "matches": 3, "wins": 3, "losses": 0, "vs": {}}, "Q": {"elo": 1000.0, "matches": 0, "wins": 0, "losses": 0, "vs": {}}}))
+	old.close()
+	d = Records.load_all("user://test_records.json")
+	ok(d.P.elo == 1080.0 and d.P.wins == 3 and d.P.rd == 350.0 and d.Q.elo == 1200.0, "old profiles carry over")
+	DirAccess.remove_absolute("user://test_records.json")
+	test_fair_deal()
+
+## Ranked deals everyone the same odds: whatever their class, build, rating or score, their offers are as strong on average.
+func test_fair_deal() -> void:
+	var worth := func(fair: bool, behind: int) -> Array:
+		var s := flat({"fair": fair, "skill_handicap": "score"})
+		s.fighters[0].cards.assign(["popper"])
+		s.fighters[0].class_id = "duffel"
+		s.fighters[1].class_id = "mitten"
+		s.fighters[1 - behind].wins = 4
+		var out := [0.0, 0.0]
+		for i in 4000:
+			for f in s.fighters:
+				var hand := s._deal(f)
+				for id in hand: out[f.id] += s.config.strength.get(id, 0.0) / hand.size() / 4000.0
+		return out
+	var a: Array = worth.call(true, 0)
+	var b: Array = worth.call(true, 1)
+	var c: Array = worth.call(false, 0)
+	print("average strength offered: ranked %s and %s, casual with the score handicap %s" % [a, b, c])
+	ok(absf(a[0] - a[1]) < 0.04 and absf(b[0] - b[1]) < 0.04, "ranked offers are equally strong for both")
+	ok(c[0] - c[1] > 0.1, "casual ones can still help whoever is behind")
 
 func test_content() -> void:
 	var types := {}

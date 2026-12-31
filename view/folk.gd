@@ -505,24 +505,26 @@ func _draw() -> void:
 	draw_rect(Rect2(at, Vector2(52, 7)), Style.INK)
 	draw_rect(Rect2(at + Vector2(1, 1), Vector2(50.0 * maxf(0.0, hp / HP), 5)), LOOK[id][0])
 
+func _draw_bubble() -> void: speech(_bubble, _words, _show, LOOK[id][0])
+
 ## A pixel speech bubble, kept readable as the camera pulls out.
-func _draw_bubble() -> void:
+static func speech(on: Node2D, words: String, show_: float, colour: Color) -> void:
 	var font := ThemeDB.fallback_font
 	var size_ := 19
-	var w := roundf(font.get_string_size(_words, HORIZONTAL_ALIGNMENT_LEFT, -1, size_).x) + 26.0
-	var zoom := clampf(0.85 / maxf(0.1, get_viewport().get_canvas_transform().get_scale().x), 1.0, 1.6)
-	var pop := smoothstep(0.0, 0.12, _show)
-	_bubble.scale = Vector2.ONE * zoom * pop
+	var w := roundf(font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size_).x) + 26.0
+	var zoom := clampf(0.85 / maxf(0.1, on.get_viewport().get_canvas_transform().get_scale().x), 1.0, 1.6)
+	var pop := smoothstep(0.0, 0.12, show_)
+	on.scale = Vector2.ONE * zoom * pop
 	var r := Rect2(-w * 0.5, -46, w, 34)
 	for k in [[3.0, Style.INK], [0.0, Style.LIGHT]]:
 		var g: Rect2 = r.grow(k[0])
 		# Stepped corners.
-		_bubble.draw_rect(g.grow_individual(-6, 0, -6, 0), k[1])
-		_bubble.draw_rect(g.grow_individual(-3, -3, -3, -3), k[1])
-		_bubble.draw_rect(g.grow_individual(0, -6, 0, -6), k[1])
-	_bubble.draw_rect(Rect2(-9, -12, 18, 5), Style.INK)
-	_bubble.draw_rect(Rect2(-6, -7, 12, 5), Style.INK)
-	_bubble.draw_rect(Rect2(-6, -14, 12, 6), Style.LIGHT)
-	_bubble.draw_rect(Rect2(-3, -8, 6, 4), Style.LIGHT)
-	_bubble.draw_rect(Rect2(r.position + Vector2(6, 31), Vector2(w - 12.0, 3)), LOOK[id][0].lerp(Style.LIGHT, 0.45))
-	_bubble.draw_string(font, r.position + Vector2(13, 23), _words, HORIZONTAL_ALIGNMENT_LEFT, -1, size_, Style.INK)
+		on.draw_rect(g.grow_individual(-6, 0, -6, 0), k[1])
+		on.draw_rect(g.grow_individual(-3, -3, -3, -3), k[1])
+		on.draw_rect(g.grow_individual(0, -6, 0, -6), k[1])
+	on.draw_rect(Rect2(-9, -12, 18, 5), Style.INK)
+	on.draw_rect(Rect2(-6, -7, 12, 5), Style.INK)
+	on.draw_rect(Rect2(-6, -14, 12, 6), Style.LIGHT)
+	on.draw_rect(Rect2(-3, -8, 6, 4), Style.LIGHT)
+	on.draw_rect(Rect2(r.position + Vector2(6, 31), Vector2(w - 12.0, 3)), colour.lerp(Style.LIGHT, 0.45))
+	on.draw_string(font, r.position + Vector2(13, 23), words, HORIZONTAL_ALIGNMENT_LEFT, -1, size_, Style.INK)

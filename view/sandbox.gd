@@ -76,7 +76,7 @@ static func gun(s: Dictionary) -> Dictionary:
 	var hit: float = s.damage * (1.0 + s.bulk * maxf(0.0, s.max_hp - 100.0))
 	var clip: float = hit * int(s.pellets) * (n + s.last_shot)
 	return {"hit": hit, "pellets": int(s.pellets), "ammo": n, "empty": empty, "clip": clip, "dps": clip / (empty + s.reload),
-		"reach": s.shot_speed * s.shot_speed / (Tuning.SHOT_GRAVITY / s.range)}
+		"reach": s.shot_speed * s.shot_speed / ((Tuning.FEELS[Tweaks.values().feel].shot_pull) / s.range)}
 
 func _on_step(events: Array) -> void:
 	var sim := view.sim
@@ -269,8 +269,7 @@ func _draw() -> void:
 		_text("Graveyard", g0.position + Vector2(0, -20), g0.size.x, 28, Color("8f86a8"))
 	if _cursor >= HEAD:
 		var id: String = _ids[_cursor - HEAD]
-		var with := view.sim.links(id, me()).map(func(o): return Content.classes()[o].name if Content.classes().has(o) else Content.patches()[o].name)
-		_text(Content.patches()[id].text + (".  Works with " + ", ".join(with) if with.size() else ""), Vector2(0, size.y - 130), size.x, 28, Color("fff2de"))
+		_text(Content.patches()[id].text, Vector2(0, size.y - 130), size.x, 28, Color("fff2de"))
 	_text(gun_line(g), Vector2(0, size.y - 70), size.x, 26, Content.accent())
 
 static func gun_line(g: Dictionary) -> String:

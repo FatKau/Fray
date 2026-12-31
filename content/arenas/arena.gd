@@ -17,10 +17,11 @@ class_name Arena extends Node2D
 @export var restock := 0.0
 
 func to_data() -> Dictionary:
-	var d := {"title": title, "bounds": bounds, "blocks": [], "spawns": [], "powerups": [], "springs": [], "portals": [], "crates": [], "gravity": gravity, "wind": wind, "restock": restock}
+	var d := {"title": title, "bounds": bounds, "blocks": [], "spawns": [], "powerups": [], "springs": [], "portals": [], "crates": [], "ghosts": [], "gravity": gravity, "wind": wind, "restock": restock}
 	for n in find_children("*", "Node2D", true, false):
 		var at: Vector2 = _offset(n)
-		if n is ArenaBlock: d.blocks.append({"rect": Rect2(at, n.size), "one_way": n.one_way, "fades": n.fades, "belt": n.belt, "pulse": n.pulse})
+		if n is ArenaBlock and n.ghost: d.ghosts.append({"rect": Rect2(at, n.size), "one_way": false})
+		elif n is ArenaBlock: d.blocks.append({"rect": Rect2(at, n.size), "one_way": n.one_way, "fades": n.fades, "belt": n.belt, "pulse": n.pulse})
 		elif n is ArenaSpawn: d.spawns.append(at)
 		elif n is ArenaPowerup: d.powerups.append(at)
 		elif n is ArenaSpring: d.springs.append({"pos": at, "launch": n.launch})

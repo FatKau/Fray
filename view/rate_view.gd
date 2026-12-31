@@ -18,7 +18,7 @@ var _tapped := 0               # when the last star was given, in ticks of this 
 
 ## Once per tick, with everyone's input. Returns true when somebody changed their stars.
 func step(frames: Array) -> bool:
-	var open := sim.phase == Sim.Phase.ROUND_END and not devices.is_empty()
+	var open := sim.phase == Sim.Phase.ROUND_END and sim.full_round and not devices.is_empty()
 	if open and _level == "":
 		_level = sim.arena().path
 		_title = sim.arena().title

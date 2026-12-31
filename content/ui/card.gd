@@ -36,8 +36,7 @@ func shape(tall: bool) -> void:
 		var l: Label = find_child(n)
 		if l != null: l.add_theme_font_size_override("font_size", 18)
 
-## works_with: names of things this player already has that combine with the patch.
-func show_card(id: String, selected: bool, owned := 0, works_with := []) -> void:
+func show_card(id: String, selected: bool, owned := 0) -> void:
 	var c: Dictionary = Content.patches()[id]
 	var rare: Array = RARITY[c.get("rarity", "common")]
 	var tint: Color = rare[1]
@@ -48,9 +47,7 @@ func show_card(id: String, selected: bool, owned := 0, works_with := []) -> void
 	_fill("Title", c.name + ("  x%d" % (owned + 1) if owned > 0 else ""))
 	_fill("Text", c.text)
 	var link: Label = find_child("Link")
-	if link != null:
-		link.visible = works_with.size() > 0
-		link.text = "Works with " + ", ".join(works_with)
+	if link != null: link.visible = false
 	var icon: TextureRect = find_child("Icon")
 	if icon != null:
 		icon.texture = Content.icon(id)

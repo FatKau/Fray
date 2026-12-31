@@ -1,12 +1,13 @@
 class_name LevelEditor extends Node
 ## Change the maps with the mouse. F2 opens it from the garden, or from a paused match on that match's map.
-## Drag a piece to move it, drag an edge to resize it. Saving writes the map's own .tscn file; the first save
+## Drag a piece to move it, drag an edge to resize it. PadEditor does the same with a controller. New levels are kept in
+## user://levels, apart from the game. Saving one of the game's own maps writes its own .tscn file; the first save
 ## keeps a copy of the original in user://level_originals, which "Restore original" brings back.
 signal play(data: Dictionary)
 signal closed
 const KEEP := "user://level_originals/"
 const DRAFT := "user://level_draft/"
-const PIECES := ["Solid", "Ledge", "Vanishing", "Timed", "Belt", "Loose block", "Pillar", "Hanging block", "Spring", "Portal pair", "Power-up", "Start"]
+const PIECES := ["Solid", "Ledge", "Vanishing", "Timed", "Belt", "Ghost", "Loose block", "Pillar", "Hanging block", "Spring", "Portal pair", "Power-up", "Start"]
 const PAD := 14.0                 # how close to an edge counts as grabbing it, in screen px
 var path := ""
 var map: Arena
@@ -28,6 +29,9 @@ var _title := LineEdit.new()
 var _fields := {}                 # map settings
 var _props := VBoxContainer.new()
 var _status := Label.new()
+var pad := PadEditor.new()
+var _frame := PanelContainer.new()
+const MAP_FIELDS := [["gravity", "Gravity", 0.2, 2.0, 0.05], ["wind", "Wind", 0.0, 500.0, 10.0], ["restock", "Fallen blocks return (s)", 0.0, 30.0, 0.5]]
 
 func _ready() -> void:
 	add_child(_world)
@@ -42,7 +46,33 @@ func _ready() -> void:
 	_cam.zoom = Vector2.ONE * 0.42
 	_cam.position = Vector2(300, 0)
 	_build_panel()
+	pad.ed = self
+	_world.add_child(pad)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+## The mouse panel makes way while a controller is in use.
+func pad_mode(on: bool) -> void:
+	_frame.visible = not on
+	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if on else Input.MOUSE_MODE_VISIBLE
+
+func is_mine() -> bool: return path.begins_with(Content.LEVELS)
+
+func rename(t: String) -> void:
+	map.title = t
+	_title.text = t
+	_touch()
+
+func set_field(k: String, x: float) -> void:
+	_remember()
+	map.set(k, x)
+	_fields[k].set_value_no_signal(x)
+	_touch()
+
+func delete_level() -> void:
+	if FileAccess.file_exists(path): DirAccess.remove_absolute(path)
+	Content.forget_arenas()
+	dirty = false
+	closed.emit()
 
 # --- Opening and saving ------------------------------------------------------
 
@@ -86,7 +116,10 @@ func pack() -> PackedScene:
 	ps.pack(map)
 	return ps
 
-func save() -> void:
+func save() -> bool:
+	# The game's own files can only be written while it runs from its project. Otherwise the changed map is kept with the new levels.
+	if not is_mine() and not OS.has_feature("editor"): path = Content.LEVELS + path.get_file()
+	DirAccess.make_dir_recursive_absolute(Content.LEVELS)
 	DirAccess.make_dir_recursive_absolute(KEEP)
 	var spare := KEEP + path.get_file()
 	if FileAccess.file_exists(path) and not FileAccess.file_exists(spare): DirAccess.copy_absolute(path, spare)
@@ -94,12 +127,13 @@ func save() -> void:
 	var err := ResourceSaver.save(ps, path)
 	if err != OK:
 		_status.text = "Could not save: %s" % error_string(err)
-		return
+		return false
 	ps.take_over_path(path)
 	Content.forget_arenas()
 	dirty = false
 	_check()
-	_status.text = "Saved.\n" + _status.text
+	_status.text = "Saved. " + _status.text
+	return true
 
 func _restore() -> void:
 	var spare := KEEP + path.get_file()
@@ -111,16 +145,26 @@ func _restore() -> void:
 	_touch()
 	_status.text = "Original is back. Save to keep it."
 
-func _new_map() -> void:
+## A file of its own for a level with this name.
+static func file_for(title: String) -> String:
+	var base := ""
+	for c in title.to_lower(): base += c if c in "abcdefghijklmnopqrstuvwxyz0123456789" else "_"
 	var n := 1
-	while FileAccess.file_exists("res://content/arenas/90_custom_%d.tscn" % n): n += 1
+	var out := Content.LEVELS + base + ".tscn"
+	while FileAccess.file_exists(out):
+		n += 1
+		out = Content.LEVELS + "%s_%d.tscn" % [base, n]
+	return out
+
+func _new_map(title := "") -> void:
+	if map == null: open(Content.arena_paths()[0])
 	var a := Arena.new()
-	a.title = "Custom %d" % n
+	a.title = title if title != "" else "My level %d" % (Content.my_levels().size() + 1)
 	a.bounds = Rect2(-1600, -800, 3200, 1600)
 	a.block_texture = map.block_texture
 	a.ledge_texture = map.ledge_texture
 	a.backdrop = map.backdrop
-	path = "res://content/arenas/90_custom_%d.tscn" % n
+	path = file_for(a.title)
 	_undo.clear()
 	_show(a)
 	for side in [-1, 1]:
@@ -184,7 +228,7 @@ func _crate(size: Vector2, hung := false) -> ArenaCrate:
 	c.hung = hung
 	return c
 
-func add_piece(kind: String) -> void:
+func add_piece(kind: String, where = null) -> void:
 	_remember()
 	var n: Node2D
 	match kind:
@@ -200,6 +244,9 @@ func add_piece(kind: String) -> void:
 		"Belt":
 			n = _block(Vector2(400, 50))
 			n.belt = 180.0
+		"Ghost":
+			n = _block(Vector2(300, 30))
+			n.ghost = true
 		"Loose block": n = _crate(Vector2(80, 80))
 		"Pillar": n = _crate(Vector2(44, 210))
 		"Hanging block": n = _crate(Vector2(200, 60), true)
@@ -211,13 +258,13 @@ func add_piece(kind: String) -> void:
 			for x in [-200, 200]:
 				n = ArenaPortal.new()
 				n.link = link
-				_put(n, _snap(_cam.position + Vector2(x, 0)))
+				_put(n, _snap((_cam.position if where == null else where) + Vector2(x, 0)))
 			_select(n)
 			_touch()
 			return
 		"Power-up": n = ArenaPowerup.new()
 		_: n = ArenaSpawn.new()
-	_put(n, _snap(_cam.position - Vector2(300, 0) - _box(n).size * 0.5))
+	_put(n, _snap((_cam.position - Vector2(300, 0) if where == null else where) - _box(n).size * 0.5))
 	_select(n)
 	_touch()
 
@@ -313,6 +360,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 			_cam.zoom = Vector2.ONE * clampf(_cam.zoom.x * (1.1 if ev.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.1), 0.15, 2.0)
 			_cam.position += was - _mouse()
 	elif ev is InputEventMouseMotion:
+		if ev.relative.length() > 3.0: pad.turn_off()
 		if _panning: _cam.position -= ev.relative / _cam.zoom.x
 		elif _dragging: _drag(_mouse())
 	elif ev is InputEventKey and ev.pressed:
@@ -369,7 +417,9 @@ func _draw_marks() -> void:
 		var r := _box(n)
 		if n is ArenaCrate:
 			if n.hung:
-				for x in [r.position.x + 8.0, r.end.x - 8.0]: _marks.draw_line(Vector2(x, r.position.y), Vector2(x, r.position.y - 900.0), Color(Style.GOLD, 0.4), 3.0)
+				var peg := r.get_center() - Vector2(0, SimCrate.peg_height(r.size))
+				for x in [r.position.x + 8.0, r.end.x - 8.0]: _marks.draw_line(Vector2(x, r.position.y), peg, Color(Style.GOLD, 0.5), 3.0)
+				_marks.draw_rect(Rect2(peg - SimCrate.PEG * 0.5, SimCrate.PEG), Style.PINK)
 			_marks.draw_rect(r, Style.ROCK)
 			_marks.draw_rect(r.grow(-2.5), Style.GOLD, false, 5.0)
 			_marks.draw_line(r.position, r.end, Color(Style.GOLD, 0.5), 3.0)
@@ -433,7 +483,7 @@ func _build_panel() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 20
 	add_child(layer)
-	var frame := PanelContainer.new()
+	var frame := _frame
 	frame.theme = Theme.new()
 	frame.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
 	frame.offset_left = -330
@@ -464,9 +514,9 @@ func _build_panel() -> void:
 	_button("Play", _test, h)
 	_button("Undo", undo, h)
 	h = _row(v)
-	_button("New level", func(): _sure_of("new", _new_map), h)
+	_button("New level", func(): _sure_of("new", _new_map.bind("")), h)
 	_button("Restore original", func(): _sure_of("restore", _restore), h)
-	for f in [["gravity", "Gravity", 0.2, 2.0, 0.05], ["wind", "Wind", 0.0, 500.0, 10.0], ["restock", "Fallen blocks return (s)", 0.0, 30.0, 0.5]]:
+	for f in MAP_FIELDS:
 		_fields[f[0]] = _number(f[1], 0.0, f[2], f[3], f[4], func(x: float):
 			_remember()
 			map.set(f[0], x)
@@ -501,6 +551,17 @@ func _set_prop(prop: String, axis: int, x: float) -> void:
 	picked.queue_redraw()
 	_touch()
 
+## What can be changed about the picked piece: [text, property, axis or -1, least, most, step].
+func prop_rows() -> Array:
+	var rows := [["Across", "position", 0, -4000, 4000, 10], ["Down", "position", 1, -4000, 4000, 10]]
+	if "size" in picked: rows.append(["Width", "size", 0, 20, 4000, 10])
+	if "size" in picked and not (picked is ArenaBlock and picked.one_way): rows.append(["Height", "size", 1, 20, 2000, 10])
+	if picked is ArenaBlock:
+		if not picked.one_way and not picked.ghost: rows.append(["Belt speed (- is left)", "belt", -1, -500, 500, 10])
+		if picked.pulse >= 0: rows.append(["Beat start (0 to 359)", "pulse", -1, 0, 359, 30])
+	if picked is ArenaSpring: rows.append_array([["Throw sideways", "launch", 0, -2400, 2400, 50], ["Throw (- is up)", "launch", 1, -2400, 0, 50]])
+	return rows
+
 func _refresh_props() -> void:
 	for c in _props.get_children(): c.queue_free()
 	if picked == null:
@@ -509,14 +570,7 @@ func _refresh_props() -> void:
 		l.modulate.a = 0.6
 		_props.add_child(l)
 		return
-	var rows := [["Across", "position", 0, -4000, 4000, 10], ["Down", "position", 1, -4000, 4000, 10]]
-	if "size" in picked: rows.append(["Width", "size", 0, 20, 4000, 10])
-	if "size" in picked and not (picked is ArenaBlock and picked.one_way): rows.append(["Height", "size", 1, 20, 2000, 10])
-	if picked is ArenaBlock:
-		if not picked.one_way: rows.append(["Belt speed (- is left)", "belt", -1, -500, 500, 10])
-		if picked.pulse >= 0: rows.append(["Beat start (0 to 359)", "pulse", -1, 0, 359, 30])
-	if picked is ArenaSpring: rows.append_array([["Throw sideways", "launch", 0, -2400, 2400, 50], ["Throw (- is up)", "launch", 1, -2400, 0, 50]])
-	for r in rows:
+	for r in prop_rows():
 		var v = picked.get(r[1])
 		_number(r[0], v if r[2] < 0 else v[r[2]], r[3], r[4], r[5], _setter(r[1], r[2]), _props)
 	if picked is ArenaCrate:

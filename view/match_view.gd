@@ -35,6 +35,8 @@ static func _next_city() -> String:
 var unframed: Array = []        # fighters the camera need not keep in view
 var frozen := {}               # source index -> true while a menu has that player's controls
 var _crates := {}
+var _city := ""
+var _city_for := -1            # the map it was drawn for
 var _faders: Array = []
 var _trails := Trails.new()
 var _sky: ShaderMaterial
@@ -46,8 +48,14 @@ var _hud := Hud.new()
 var _pick := PickView.new()
 var _done := false
 var achievements: Achievements
+var tally: Tally               # what each named player does, for their profile
 var hub := false
 var _shot_mat := ShaderMaterial.new()
+var _ground: ShaderMaterial    # shared by every block of the map, so rings run on from one to the next
+var _graves := {}              # fighter id -> [where they burst, seconds the camera still stays for it]
+var _hits := []                # bullets that struck the ground lately: [place, seconds since, strength]
+var _cooling := {}             # fighter id -> the shield was still recharging last tick
+var _pressed := {}             # fighter id -> the wall they were against last tick
 var _groaned := {}             # fighter id -> when it last cried out, in ms
 var _taunting := {}            # fighter id -> held the taunt button last tick
 var _rate := RateView.new()
@@ -115,9 +123,16 @@ func _ready() -> void:
 	breeze.sim = sim
 	breeze.z_index = 4
 	_world.add_child(breeze)
+	if not hub and not sim.config.get("sandbox", false):
+		var edge := EdgeView.new()
+		edge.sim = sim
+		edge.colours = colours
+		edge.sources = sources
+		_world.add_child(edge)
 	_world.add_child(_fx)
 	_fx.z_index = 5
 	_world.add_child(_cam)
+	_fx.cam = _cam
 	_cam.make_current()
 	var ui := CanvasLayer.new()
 	add_child(ui)
@@ -195,6 +210,7 @@ func advance() -> void:
 	if _tape != null: _tape.after(sim)
 	if _rate.step(frames): _fx.play({"type": "pick_move", "pos": sim.fighters[0].pos})
 	_show_step(frames)
+	if tally != null: tally.step(sim, sim.events)
 	if achievements != null:
 		# One feat can open an outfit for several characters.
 		var opened := {}
@@ -209,6 +225,7 @@ func _show_step(frames: Array) -> void:
 	_sync_arena()
 	_trails.record(sim, colours)
 	_footsteps()
+	_notice()
 	for e in sim.events: _on_event(e)
 
 # --- Action replay -----------------------------------------------------------
@@ -269,6 +286,32 @@ func _taunts(frames: Array) -> void:
 			_fx.play({"type": "taunt", "class": f.class_id, "pos": f.pos})
 		_taunting[f.id] = on
 
+## Things the simulation has no event for: a shield that is ready again, and running or flying into a wall.
+func _notice() -> void:
+	for f in sim.fighters:
+		var cooling := f.block_cd > 0
+		if _cooling.get(f.id, false) and not cooling and f.alive and sim.phase == Sim.Phase.FIGHT:
+			_fx.play({"type": "shield_ready", "pos": f.pos})
+		_cooling[f.id] = cooling and f.alive
+		var was: float = _pressed.get(f.id, 0.0)
+		# How fast it was going sideways a tick ago; nothing now, and a wall there, means it ran into it.
+		if f.alive and f.wall != 0 and absf(was) > 380.0 and absf(f.vel.x) < 40.0 and signf(was) == f.wall:
+			_fx.play({"type": "bump", "pos": f.pos + Vector2(f.half.x * f.wall, 0)})
+		_pressed[f.id] = f.vel.x
+
+func _strike_ground(at: Vector2, power: float) -> void:
+	if _ground == null: return
+	_hits.push_front([at, 0.0, clampf(sqrt(power), 0.45, 1.6)])
+	if _hits.size() > 10: _hits.pop_back()
+
+func _light_ground(dt: float) -> void:
+	if _ground == null: return
+	for h in _hits: h[1] += dt
+	_hits = _hits.filter(func(h): return h[1] < 0.7)
+	var out := PackedVector4Array()
+	for i in 10: out.append(Vector4(_hits[i][0].x, _hits[i][0].y, _hits[i][1], _hits[i][2]) if i < _hits.size() else Vector4.ZERO)
+	_ground.set_shader_parameter("hits", out)
+
 ## Footsteps go by ground covered, so faster legs patter faster.
 func _footsteps() -> void:
 	for f in sim.fighters:
@@ -293,19 +336,25 @@ func _glide(f: SimFighter, moved: float) -> void:
 		if s == null: return
 		s.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		s.loop_end = int(s.get_length() * s.mix_rate)
-		var p := AudioStreamPlayer.new()
+		var p := AudioStreamPlayer2D.new()
+		p.max_distance = 100000.0
+		p.attenuation = 0.0
+		p.panning_strength = FxHub.PAN
 		p.stream = s
 		p.volume_db = -80.0
 		add_child(p)
 		p.play()
 		_glides[f.id] = p
+	_glides[f.id].global_position = f.pos
 	var going := f.alive and f.grounded and sim.phase != Sim.Phase.PICK and moved < 60.0
 	var want: float = clampf(moved / 10.0, 0.0, 1.0) if going else 0.0
 	var now := db_to_linear(_glides[f.id].volume_db + 14.0)
 	_glides[f.id].volume_db = linear_to_db(maxf(0.0001, lerpf(now, want, 0.15))) - 14.0
 
 func _on_event(e: Dictionary) -> void:
-	var c: Color = colours[e.id] if e.has("id") else Color.WHITE
+	var c: Color = colours[e.id] if e.has("id") else colours[e.by] if e.get("by", -1) >= 0 else Color.WHITE
+	if e.type in ["jump", "air_jump", "wall_jump"]: e["class"] = sim.fighters[e.id].class_id
+	if e.type in ["shot_wall", "bounce"] and e.has("face"): _strike_ground(e.pos - e.face * 6.0, FxHub.weight(e))
 	_fx.play(e, c)
 	if not e.has("id"):
 		if e.type == "match_end" and not _done:
@@ -335,10 +384,15 @@ func _on_event(e: Dictionary) -> void:
 				_fx.play({"type": "hurt", "class": sim.fighters[e.id].class_id, "pos": e.pos})
 		"burst":
 			v.position = e.pos
+			_graves[e.id] = [e.pos, 1.0]
 			v.skin.set_flash(0.0)
 			v.skin.set_wear(0.35)
 			Burst.spawn(_fx, v.skin.body, e.dir)
-			for g in v.skin.gear: Burst.spawn(_fx, g, e.dir)
+			for g in v.skin.gear: Burst.spawn(_fx, g, e.dir, 9)
+			# The shock of it: two rings a beat apart, and one through the ground below.
+			Puff.ring(_fx, e.pos, Style.CYAN, 190.0)
+			Puff.ring(_fx, e.pos, Style.PINK, 120.0)
+			_strike_ground(e.pos + Vector2(0, 40), 2.5)
 
 ## The look for one map (themes/<theme>/moods.json). Anything it leaves out stays at the default.
 func _mood(id: String) -> Dictionary:
@@ -380,10 +434,20 @@ func _sync_arena() -> void:
 	_prev.clear()
 	_arena = load(sim.arena().path).instantiate()
 	_world.add_child(_arena)
-	_faders = _arena.find_children("*", "Node2D", true, false).filter(func(n): return n is ArenaBlock)
+	_faders = _arena.find_children("*", "Node2D", true, false).filter(func(n): return n is ArenaBlock and not n.ghost)
+	_hits.clear()
+	if Content.theme == "neon" and not hub:
+		if _ground == null:
+			_ground = ShaderMaterial.new()
+			_ground.shader = load("res://shaders/terrain.gdshader")
+		for n in _arena.find_children("*", "Node2D", true, false): if n is ArenaBlock: n.material = _ground
 	_world.move_child(_arena, 0)
 	var mood := _mood(sim.arena().path.get_file().get_basename())
-	var city := "" if hub or Content.theme != "neon" else _next_city()
+	# The same map again keeps the city behind it.
+	if _city_for != sim.arena_idx:
+		_city_for = sim.arena_idx
+		_city = "" if hub or Content.theme != "neon" else _next_city()
+	var city := _city
 	for i in _arena.backdrop.size():
 		if i == 0 and not mood.get("city", true): continue
 		var s := Sprite2D.new()
@@ -477,6 +541,7 @@ func _process(dt: float) -> void:
 		n.position = p.pos + Vector2(0, sin(Time.get_ticks_msec() / 300.0) * 6.0)
 		n.modulate.a = 0.4 if p.life < 180 and p.life % 20 < 10 else 1.0
 	_pick.sync(sim, names)
+	_light_ground(dt)
 	_camera(dt)
 
 func _new_crate(c: SimCrate) -> CrateView:
@@ -519,8 +584,12 @@ func _camera(dt: float) -> void:
 	for f in sim.fighters:
 		# A replay is about two people, and stays with the loser after they burst.
 		if replaying and not f.id in [_tape.winner, _tape.loser]: continue
-		if not replaying and not f.alive or f.id in unframed: continue
-		var r := Rect2(f.pos, Vector2.ZERO).grow_individual(420, 360, 420, 300)
+		if f.alive: _graves.erase(f.id)
+		elif _graves.has(f.id): _graves[f.id][1] -= dt
+		# Whoever just burst stays in the picture until the pixels have settled.
+		var gone: bool = not f.alive and _graves.get(f.id, [f.pos, 0.0])[1] <= 0.0
+		if not replaying and gone or f.id in unframed: continue
+		var r := Rect2(f.pos if f.alive or replaying else _graves[f.id][0], Vector2.ZERO).grow_individual(420, 360, 420, 300)
 		if hub: r = Rect2(f.pos, Vector2.ZERO).grow_individual(420, 560, 420, 290)      # more sky than soil
 		if replaying: r = r.grow_individual(0, 60, 0, 140)        # clear of the black bars
 		box = r if first else box.merge(r)
@@ -534,7 +603,7 @@ func _camera(dt: float) -> void:
 	if hub: mid.y = minf(mid.y, box.end.y - view.y * 0.5 / z)      # zoomed out, the extra goes to the sky
 	_cam.zoom = _cam.zoom.lerp(Vector2(z, z), ease_)
 	_cam.position = _cam.position.lerp(mid, ease_)
-	_fx.shake = move_toward(_fx.shake, 0.0, dt * 50.0)
+	_fx.shake = move_toward(_fx.shake, 0.0, dt * (9.0 + _fx.shake * 5.0))
 	_cam.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _fx.shake
 	for i in _backdrops.size():
 		# Far layers follow the camera more closely, so they seem to move less.

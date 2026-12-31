@@ -175,6 +175,18 @@ func _shrine(at: Vector2) -> void:
 	draw_rect(Rect2(at.x - 4, at.y - 320, 8, 56), Style.MARBLE)
 	draw_circle(at + Vector2(0, -326), 12.0, Style.CYAN)
 
+## A seam in the floor with a light under it. Easy to walk past; it opens a little for whoever stops on it.
+func _hatch(at: Vector2) -> void:
+	var k: float = clampf(_heat.get("lair", 0.0), 0.0, 1.0)
+	var w := 66.0
+	draw_rect(Rect2(at.x - w, at.y - 1, w * 2.0, 10), Style.INK)
+	draw_rect(Rect2(at.x - w, at.y + 2, w * 2.0, 5), Color(Style.CYAN, 0.18 + 0.1 * sin(_t * 2.0) + 0.6 * k))
+	var gap := roundf(k * 5.0) * 6.0
+	for s in [-1.0, 1.0]:
+		var from := at.x + gap if s > 0.0 else at.x - w - gap * 0.4
+		draw_rect(Rect2(from, at.y - 3, w - gap * 0.6, 6), Style.MARBLE)
+	for i in 6: draw_rect(Rect2(at.x - gap - i * 3, at.y - 10 - i * 12, (gap + i * 3) * 2.0, 12), Color(Style.CYAN, k * 0.16 * (1.0 - i / 6.0)))
+
 ## The cave that holds the Mirror Pool. Everything sits above the water, so the pool reflects it.
 const STEPS := 18
 
@@ -323,6 +335,7 @@ func _draw() -> void:
 		var at := Vector2(_by_cam(v.x), v.y)
 		match v.id:
 			"range": _shrine(at)
+			"lair": _hatch(at)
 			"teams":
 				draw_set_transform(at, 0.0, Vector2.ONE * 1.3)
 				_temple(Vector2.ZERO)

@@ -3,7 +3,7 @@ class_name Tuning
 const TICK := 1.0 / 60.0
 
 const BASE := {
-	"max_hp": 100.0, "damage": 35.0, "ammo": 2.0, "reload": 2.2, "fire_gap": 0.4,
+	"max_hp": 100.0, "damage": 35.0, "ammo": 3.0, "reload": 2.2, "fire_gap": 0.4,
 	"speed": 558.0, "jump": 1270.0, "jumps": 1.0, "size": 1.0, "knock_resist": 0.0,
 	"shot_speed": 1680.0, "range": 1.0, "shot_size": 9.0, "knock": 660.0, "pellets": 1.0, "spread": 0.0,
 	"bounce": 0.0, "pierce": 0.0, "explode": 0.0, "burn": 0.0, "slow": 0.0, "homing": 0.0,
@@ -21,6 +21,8 @@ const BASE := {
 	"brawl": 0.0, "chase": 0.0, "horizon": 0.0, "chill": 0.0, "payload": 0.0, "siphon": 0.0, "reboot": 0.0, "vent": 0.0,
 	"refresh": 0.0, "failsafe": 0.0, "rush": 0.0, "decay": 0.0, "pristine": 0.0,
 }
+# Damage a skill does by itself, given as a share of a bullet's, so it grows with everything that makes bullets stronger.
+const SHARES := ["burn", "burn_burst", "poison", "block_zap", "cloud", "tesla", "saw", "nova", "horizon", "siphon", "vent"]
 const HITBOX := Vector2(60, 72)
 
 # Movement
@@ -32,6 +34,7 @@ const HURT_FRICTION := 1400.0     # ground drag while reeling from a hit, so the
 const HURT_CONTROL := 0.35        # share of steering left while reeling
 const HIT_POP := 320.0            # little hop when a hit lands on someone standing
 const SLIP_ACCEL := 0.45           # Dolphin: share of the usual ground acceleration
+const SLIP_LEAST := 2600.0         # but it never gets going slower than this, or it would lose to everyone it can outrun
 const SLIP_FRICTION := 1600.0      # and how fast it slides to a stop (others: GROUND_FRICTION)
 const CROUCH_SPEED := 0.4           # share of running speed while squatting
 const CROUCH_DUCK := 0.35           # how much of your height drops out of the way of shots
@@ -64,6 +67,15 @@ const PORTAL_WAIT := 20          # ticks after leaving a teleporter before you c
 
 # Combat
 const SHOT_GRAVITY := 1900.0     # higher makes shots arc more and land sooner; the range stat divides it
+# Movement and shots. A class's own percentages go on top of these. "default" was measured frame by frame from a recording of ROUNDS and
+# scaled by character height (1.24): 255 px jumps that rise in 0.29 s, a run of 490 px a second that stops dead, faster shots that drop harder.
+const FEELS := {
+	"classic": {"speed": BASE.speed, "jump": BASE.jump, "shot_speed": BASE.shot_speed, "shot_pull": SHOT_GRAVITY, "gravity": GRAVITY, "fall": FALL_GRAVITY, "max_fall": MAX_FALL,
+		"cut": JUMP_CUT, "accel": GROUND_ACCEL, "air_accel": AIR_ACCEL, "friction": GROUND_FRICTION, "turn": 0.0},
+	"default": {"speed": 490.0, "jump": 1770.0, "shot_speed": 1985.0, "shot_pull": 3290.0, "gravity": 5900.0, "fall": 0.9, "max_fall": 1900.0,
+		"cut": 0.65, "accel": 3300.0, "air_accel": 3300.0, "friction": 7000.0, "turn": 6000.0},
+}
+const BLAST_MAX := 450.0         # an explosion is as wide as the damage behind it, up to this radius
 const SHOT_LIFE := 480           # ticks, only a safety net for shots that never hit anything
 const REFLECT_SPEED := 1.15
 const CHAIN_RANGE := 520.0
@@ -124,6 +136,5 @@ const TOPPLE_SHOVE := 1.6           # swing speed (radians a second) from a full
 const TOPPLE_SHOT := 0.9            # and from a standard shot; harder hits start it faster
 const TOPPLE_HIT := 40.0            # damage from a pillar swinging at full speed
 const CRATE_SLIP := 160.0          # sideways nudge for a crate balanced past its support
-const CABLE := 60.0                # shot damage a hanging block's cable takes
 const WIND_TURN := 840.0           # ticks for the wind to blow one way, then the other
 const PULSE := 360                 # ticks in one beat of the timed platforms: half solid, a sixth flickering, a third gone

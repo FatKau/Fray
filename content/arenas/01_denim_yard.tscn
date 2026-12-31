@@ -175,3 +175,37 @@ position = Vector2(780, -330)
 script = ExtResource("crate")
 size = Vector2(180, 40)
 hung = true
+
+[node name="Ghost15" type="Node2D" parent="."]
+position = Vector2(-640, -60)
+script = ExtResource("6_sxas8")
+size = Vector2(80, 40)
+ghost = true
+
+[node name="Ghost16" type="Node2D" parent="."]
+position = Vector2(-440, -60)
+script = ExtResource("6_sxas8")
+size = Vector2(80, 40)
+ghost = true
+
+[node name="Ghost17" type="Node2D" parent="."]
+position = Vector2(360, -60)
+script = ExtResource("6_sxas8")
+size = Vector2(80, 40)
+ghost = true
+
+[node name="Ghost18" type="Node2D" parent="."]
+position = Vector2(560, -60)
+script = ExtResource("6_sxas8")
+size = Vector2(80, 40)
+ghost = true
+
+[node name="Resting19" type="Node2D" parent="."]
+position = Vector2(-640, -100)
+script = ExtResource("crate")
+size = Vector2(280, 40)
+
+[node name="Resting20" type="Node2D" parent="."]
+position = Vector2(360, -100)
+script = ExtResource("crate")
+size = Vector2(280, 40)

@@ -9,6 +9,7 @@ extends SceneTree
 ##         ["s", from cutoff, to cutoff, start, length, volume] is a hiss chopped by something spinning.
 ##         ["m", from cutoff, to cutoff, start, length, volume] is muffled noise, for soft thuds.
 ##         ["h", from cutoff, to cutoff, start, length, volume] is a band of air that swells and fades.
+##         ["q", from Hz, to Hz, start, length, volume] is a stepped square wave, like an old console,
 ##         ["l", cutoff, cutoff, start, length, volume] is a steady band of air made to loop.
 const RATE := 44100
 var _synth := false             # tones with a detuned shimmer
@@ -57,6 +58,24 @@ const SOUNDS := {
 	"hurt_mitten": [0.4, 1.0, [["o", 700, 560, 0.0, 0.12, 0.9, 1.6], ["o", 620, 400, 0.13, 0.26, 1.0, 1.6], ["w", 2300, 1300, 0.02, 0.26, 0.16]]],
 	# Kitsune: a wounded little yelp that wilts.
 	"hurt_cosy": [0.42, 1.1, [["o", 380, 520, 0.0, 0.10, 0.85, 1.25], ["o", 520, 300, 0.08, 0.32, 1.0, 1.25]]],
+	# Every gun has the same bark under its owner's own sound, and a small dry echo of it where the bullet lands.
+	"gun": [0.5, 2.0, [["t", 310, 52, 0.0, 0.13, 1.0], ["q", 900, 160, 0.0, 0.05, 0.28], ["n", 8500, 700, 0.0, 0.09, 0.85], ["m", 1100, 180, 0.03, 0.20, 0.5]]],
+	"gun_hit": [0.2, 1.3, [["t", 420, 120, 0.0, 0.05, 0.7], ["n", 5200, 900, 0.0, 0.05, 0.7], ["m", 700, 200, 0.02, 0.09, 0.4]]],
+	# The shield is back: the same two glassy notes for everyone.
+	"shield_ready": [0.26, 1.0, [["t", 1175, 1175, 0.0, 0.14, 0.6], ["t", 1760, 1760, 0.07, 0.30, 0.7], ["t", 3520, 3520, 0.07, 0.18, 0.15], ["h", 3000, 7000, 0.0, 0.16, 0.25]]],
+	# Blown to pixels: a crack, a boom, then a broken-down arcade scale with sparks falling out of it.
+	"obliterate": [0.95, 2.4, [["n", 14000, 5000, 0.0, 0.05, 0.9], ["t", 170, 26, 0.09, 0.62, 1.0], ["n", 7000, 160, 0.09, 0.40, 0.8],
+		["q", 1568, 98, 0.10, 0.62, 0.34], ["q", 1046, 65, 0.16, 0.62, 0.22], ["q", 2093, 3136, 0.62, 0.05, 0.12], ["q", 1568, 2349, 0.71, 0.05, 0.10], ["q", 2637, 1760, 0.80, 0.07, 0.08]]],
+	# Leaps: each with a whip of wind on the way up. David: stone grinding off the floor.
+	"jump_duffel": [0.36, 1.2, [["t", 88, 150, 0.0, 0.13, 1.0], ["m", 900, 350, 0.0, 0.09, 0.8], ["h", 380, 1900, 0.03, 0.30, 0.75]]],
+	# Ninja: almost only air, quick and thin.
+	"jump_pincushion": [0.26, 1.0, [["h", 1100, 6500, 0.0, 0.17, 1.0], ["t", 520, 940, 0.0, 0.05, 0.14]]],
+	# Dolphin: a wet pop and a rising chirp.
+	"jump_mitten": [0.27, 1.0, [["t", 260, 760, 0.0, 0.06, 0.7], ["w", 1300, 2700, 0.03, 0.14, 0.38], ["h", 700, 3600, 0.02, 0.23, 0.65]]],
+	# Kitsune: a bell and a flick of the tail.
+	"jump_cosy": [0.27, 1.0, [["t", 659, 880, 0.0, 0.14, 0.42], ["t", 1319, 1760, 0.03, 0.12, 0.16], ["h", 800, 4200, 0.01, 0.24, 0.8]]],
+	# The lift to the lair: a hum winding down, then a soft double chime.
+	"lift": [0.4, 1.2, [["t", 160, 58, 0.0, 0.9, 0.9], ["m", 500, 120, 0.0, 0.8, 0.35], ["t", 988, 988, 0.85, 0.22, 0.3], ["t", 740, 740, 1.0, 0.35, 0.3]]],
 	# Movement: soft and short, so it never covers the guns.
 	"jump": [0.28, 1.0, [["t", 220, 460, 0.0, 0.11, 0.8], ["n", 2500, 700, 0.0, 0.06, 0.3]]],
 	"air_jump": [0.3, 1.0, [["t", 340, 720, 0.0, 0.13, 0.8], ["n", 5000, 1500, 0.0, 0.09, 0.3]]],
@@ -108,6 +127,7 @@ func _save(path: String, spec: Array, rng: RandomNumberGenerator) -> void:
 		var phase := 0.0
 		var low := 0.0
 		var lower := 0.0
+		var held := 0.0
 		for i in mini(count, mix.size() - first):
 			var t := i / float(count)
 			var hz: float = l[1] * pow(float(l[2]) / l[1], t)
@@ -116,6 +136,12 @@ func _save(path: String, spec: Array, rng: RandomNumberGenerator) -> void:
 				phase += hz / RATE
 				v = sin(phase * TAU)
 				if _synth: v = v * 0.85 + sin(phase * 2.01 * TAU) * 0.15
+			elif l[0] == "q":
+				# An old console: a square wave whose pitch falls in ten steps, held to a coarse sample rate.
+				phase += l[1] * pow(float(l[2]) / l[1], floorf(t * 10.0) / 9.0) / RATE
+				v = 0.7 if fposmod(phase, 1.0) < 0.5 else -0.7
+				if i % 7 != 0: v = held
+				held = v
 			elif l[0] == "w":
 				phase += hz * (1.0 + 0.07 * sin(i / float(RATE) * TAU * 55.0)) / RATE
 				v = sin(phase * TAU) * 0.85 + sin(phase * 2.0 * TAU) * 0.15

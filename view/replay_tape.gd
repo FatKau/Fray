@@ -12,6 +12,12 @@ var loser := -1
 var winner := -1               # who did it, or -1
 var _at := 0
 
+## The rules changed mid-round: what came before can no longer be played back.
+func forget() -> void:
+	if ko >= 0: return
+	frames.clear()
+	_copies.clear()
+
 ## Call before the simulation steps.
 func before(sim: Sim, input: Array) -> void:
 	if not sim.phase in [Sim.Phase.FIGHT, Sim.Phase.ROUND_END]: return

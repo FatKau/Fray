@@ -26,7 +26,7 @@ static func _device_key(d: LocalInput) -> String: return "%s%d" % [d.kind, d.pad
 
 func remember() -> void:
 	var all: Dictionary = Content.json(prefs_path) if FileAccess.file_exists(prefs_path) else {}
-	for s in humans(): all[_device_key(s.device)] = {"class": s["class"], "skin": s.skin, "kept": s.get("kept", {})}
+	for s in humans(): all[_device_key(s.device)] = {"class": s["class"], "skin": s.skin, "kept": s.get("kept", {}), "name": s.name}
 	var file := FileAccess.open(prefs_path, FileAccess.WRITE)
 	if file != null: file.store_string(JSON.stringify(all))
 
@@ -166,6 +166,9 @@ func join(d: LocalInput) -> Dictionary:
 		slots[i]["class"] = posmod(int(last.get("class", i)), 4)
 		slots[i].skin = last.get("skin", "")
 		slots[i]["kept"] = last.get("kept", {})
+		# Still the same person as last time, unless someone else is already playing under that name.
+		var known: String = last.get("name", "")
+		if records.has(known) and not humans().any(func(o): return o.name == known): slots[i].name = known
 		if not Achievements.fits(slots[i].skin, _class_of(slots[i])): slots[i].skin = ""
 	return slots[i]
 
@@ -229,6 +232,7 @@ func crew(first: Dictionary) -> Array:
 func _cycle_name(s: Dictionary, dx: int) -> void:
 	var free := [""] + records.keys().filter(func(n): return n == s.name or not slots.any(func(o): return o != null and o.name == n))
 	s.name = free[posmod(free.find(s.name) + dx, free.size())]
+	remember()
 
 func _edit_pad(s: Dictionary, dx: int, dy: int, ok: bool, back: bool) -> void:
 	var e: String = s.edit
@@ -259,6 +263,7 @@ func _finish_name(s: Dictionary) -> void:
 	if not records.has(n):
 		records[n] = Records.fresh()
 		Records.save_all(records)
+	remember()
 
 func _change_opt(i: int, d: int) -> void:
 	match i:
@@ -292,7 +297,7 @@ func option_text() -> Array:
 		["Power-ups", POWER[opts.power].capitalize()], ["Opening pick", "On" if opts.opening else "Off"],
 		["Map", "Random" if opts.map < 0 else _maps[opts.map]],
 		["Bots", "Fill to 4" if teams() else str(opts.bots)], ["Bot skill", ["Easy", "Fair", "Sharp"][opts.skill]],
-		["Skill handicap", ["Off", "By Elo", "By score"][opts.get("handicap", 0)]]]
+		["Skill handicap", "Off in ranked games" if opts.get("handicap", 0) > 0 and is_ranked() else ["Off", "By Elo", "By score"][opts.get("handicap", 0)]]]
 
 func _refresh(dt: float) -> void:
 	for i in 4:
@@ -335,6 +340,7 @@ func is_ranked() -> bool: return why_unranked() == ""
 func why_unranked() -> String:
 	if total() > humans().size(): return "bots are playing"
 	if humans().any(func(s): return s.name == ""): return "guests are playing, name everyone to keep records"
+	if humans().any(func(s): return s.handicap != 100): return "someone's health and damage is not 100%"
 	return ""
 
 func shown_name(s: Dictionary, i: int) -> String:
@@ -396,7 +402,7 @@ func _slot_text(s: Dictionary, i: int) -> String:
 	elif r[s.row] == "practice": note = "Try guns and patches on dummies"
 	elif s.name != "":
 		var d: Dictionary = records[s.name]
-		note = "Elo %d, won %d, lost %d" % [roundi(d.elo), d.wins, d.losses]
+		note = "Elo %s, won %d, lost %d" % [Records.shown(d), d.wins, d.losses]
 		for o in humans():
 			if o != s and o.name != "":
 				var v := Records.versus(records, s.name, o.name)
@@ -416,12 +422,12 @@ func _skin_note(id: String) -> String:
 	return "%s\n%d of %d so far" % [all[id].how, int(progress.get(all[id].stat, 0)), int(all[id].goal)]
 
 ## Who the "By Elo" handicap helps: +1 is 400 Elo or more below the table's average.
-## Guests count as 1000 and bots are rated by their difficulty.
+## Guests count as new players and bots are rated by their difficulty.
 func _favour(players: Array, bot_skill: float) -> void:
 	var elo := players.map(func(p):
 		if records.has(p.name): return float(records[p.name].elo)
 		if p.name.begins_with("Bot "): return 700.0 + bot_skill * 600.0
-		return 1000.0)
+		return Records.START)
 	var mean := 0.0
 	for e in elo: mean += e / elo.size()
 	for i in players.size(): players[i]["favour"] = clampf((mean - elo[i]) / 400.0, -1.0, 1.0)
@@ -444,5 +450,5 @@ func _launch() -> void:
 		sources.append(Bot.new(sources.size(), skill, randi()))
 		colours.append(Content.COLOURS[i])
 	_favour(players, skill)
-	start.emit(players, {"seed": randi(), "skill_handicap": HANDICAPS[opts.get("handicap", 0)], "mode": MODES[opts.mode], "rounds_to_win": opts.rounds, "jumps": opts.jumps,
+	start.emit(players, {"seed": randi(), "skill_handicap": "off" if is_ranked() else HANDICAPS[opts.get("handicap", 0)], "mode": MODES[opts.mode], "rounds_to_win": opts.rounds, "jumps": opts.jumps,
 		"powerups": POWER[opts.power], "opening_pick": opts.opening, "arena": opts.map, "halves": 2 if opts.get("bo2", false) else 1, "ranked": is_ranked()}, sources, colours)

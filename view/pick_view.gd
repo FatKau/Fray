@@ -136,5 +136,4 @@ func _show_owned(box: Control, cards: Array) -> void:
 ## While choosing who gets it, the card describes that teammate.
 func _show(sim: Sim, card: PatchCard, f: SimFighter, i: int) -> void:
 	var who: SimFighter = sim.teammates(f)[f.give] if f.stage == 2 else f
-	var with := sim.links(f.hand[i], who).map(func(o): return Content.classes()[o].name if Content.classes().has(o) else Content.patches()[o].name)
-	card.show_card(f.hand[i], i == f.cursor, who.cards.count(f.hand[i]), with)
+	card.show_card(f.hand[i], i == f.cursor, who.cards.count(f.hand[i]))

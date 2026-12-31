@@ -1,6 +1,7 @@
 class_name Hub extends Lobby
 ## The sky garden: the lobby as a place. Walk to a venue and press down to use it.
 ## A match starts when everyone stands in the same gate. Shares its seats and options with the classic menu.
+signal lair
 signal classic                 # unused while the garden is the lobby; Main still listens
 const REACH := 115.0
 const POOL_AT := Vector2(-820, 480)      # middle of the Mirror Pool: outfits in its left half, classes in its right
@@ -11,11 +12,13 @@ const VENUES := [
 	{"id": "menu", "x": 240.0, "y": 480.0, "name": "Settings", "colour": Style.CYAN, "sign": 350.0},
 	{"id": "ffa", "x": 1660.0, "y": 600.0, "name": "Free-for-All", "colour": Style.PINK, "reach": 230.0, "sign": 480.0},
 	{"id": "teams", "x": 2550.0, "y": 600.0, "name": "Team Temple", "colour": Style.PINK, "reach": 200.0, "sign": 410.0},
+	{"id": "lair", "x": 3400.0, "y": 480.0, "name": "?", "colour": Style.CYAN, "reach": 80.0, "sign": 150.0},
 	{"id": "range", "x": 3400.0, "y": 130.0, "name": "Firing Range", "colour": Style.PINK, "reach": 230.0, "sign": 380.0},
 ]
 var home: Node                 # where the garden's world is added
 var view: MatchView
 var _down := {}
+var from_lair := false         # everyone has just come up in the lift
 var _target := 0
 var _folk: Array[Folk] = []
 var _lost := 0                 # ticks the target has been off its platform
@@ -34,6 +37,9 @@ func _ready() -> void:
 		_cards.append(c)
 	_build_sheet()
 	for s in humans(): _close_gate(s)
+	if from_lair:
+		for k in _seats().size(): view.sim.fighters[k].pos = Vector2(3355 + k * 30, 478.0 - view.sim.fighters[k].half.y)
+		view._cam.position = Vector2(3400, 250)
 
 func _exit_tree() -> void:
 	if view != null: view.queue_free()
@@ -66,7 +72,7 @@ func _build() -> void:
 	# Chosen bots wait in the garden, where you can see them.
 	view = MatchView.new()
 	view.hub = true
-	view.setup(Content.match_config(players, {"sandbox": true, "opening_pick": false, "powerups": "off", "jumps": opts.jumps, "healers": range(_seats().size()),
+	view.setup(Content.match_config(players, {"sandbox": true, "opening_pick": false, "powerups": "off", "jumps": opts.jumps, "tweaks": Tweaks.values(), "healers": range(_seats().size()),
 		"arenas": [_ring(Content.hub_arena())]}), sources, colours)
 	home.add_child(view)
 	# Garden draws the ground, three laps of it, so the map's own blocks stay out of sight.
@@ -269,6 +275,10 @@ func _use(id: String, s: Dictionary, seat: int) -> bool:
 			set_process(false)
 			practice.emit(crew(s))
 			return true
+		"lair":
+			set_process(false)
+			lair.emit()
+			return true
 		"menu":
 			s.in_opts = true
 			s.opt = 0
@@ -290,9 +300,25 @@ func _next_outfit(s: Dictionary) -> void:
 # The Settings island only changes settings. Games start at the gates.
 
 ## The rows, as the options they stand for. The gate picks the mode, so it is not listed.
-const SETTINGS := [NAME_ROW, CONTROLS_ROW, 1, 10, 2, 3, 4, 5, 6, 7, 8, 9]
+const SETTINGS := [NAME_ROW, CONTROLS_ROW, TWEAKS_ROW, 1, 10, 2, 3, 4, 5, 6, 7, 8, 9]
 const NAME_ROW := -1
 const CONTROLS_ROW := -2
+const TWEAKS_ROW := -3
+var _tweaks: TweakPanel        # open over the settings
+
+func _open_tweaks(s: Dictionary) -> void:
+	if _tweaks != null: return
+	var centre := CenterContainer.new()
+	centre.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	centre.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(centre)
+	_tweaks = TweakPanel.new(true)
+	_tweaks.changed.connect(func(): Tweaks.apply(view.sim))
+	_tweaks.closed.connect(func():
+		centre.queue_free()
+		_tweaks = null
+		s.fresh = true)
+	centre.add_child(_tweaks)
 
 func close_options() -> bool:
 	var open := humans().filter(func(s): return s.in_opts and s.edit == null and s.device.kind != "pad")
@@ -326,8 +352,13 @@ func _settings_input(s: Dictionary, f: SimInput, p: SimInput) -> void:
 	if s.edit != null:
 		if s.device.kind == "pad": _edit_pad(s, dx, dy, ok, back)
 		return
+	if _tweaks != null: return
 	if s.has("bind"):
 		_bind_input(s, dy, ok, back)
+		return
+	# The press that closed the sliders does nothing else.
+	if s.get("fresh", false):
+		s.erase("fresh")
 		return
 	if back:
 		_close_settings(s)
@@ -341,6 +372,9 @@ func _settings_input(s: Dictionary, f: SimInput, p: SimInput) -> void:
 		if ok:
 			s.bind = 0
 		return
+	if row == TWEAKS_ROW:
+		if ok: _open_tweaks(s)
+		return
 	if row == NAME_ROW:
 		if dx != 0: _cycle_name(s, dx)
 		if ok: s.edit = "A" if s.device.kind == "pad" else ""
@@ -351,7 +385,7 @@ func _settings_input(s: Dictionary, f: SimInput, p: SimInput) -> void:
 
 func _refresh_sheet() -> void:
 	var who := humans().filter(func(s): return s.in_opts)
-	_sheet.visible = not who.is_empty()
+	_sheet.visible = not who.is_empty() and _tweaks == null
 	if who.is_empty(): return
 	var s: Dictionary = who[0]
 	if s.has("gate"):
@@ -364,9 +398,9 @@ func _refresh_sheet() -> void:
 	var lines := ["[font_size=40]Settings[/font_size]", ""]
 	for i in SETTINGS.size():
 		var row: int = SETTINGS[i]
-		var label := "Controls" if row == CONTROLS_ROW else "Your name" if row == NAME_ROW else "Your health and damage" if row == 9 else "Round format" if row == 10 else str(all[row][0])
+		var label := "Controls" if row == CONTROLS_ROW else "Movement and bullets" if row == TWEAKS_ROW else "Your name" if row == NAME_ROW else "Your health and damage" if row == 9 else "Round format" if row == 10 else str(all[row][0])
 		var value := ""
-		if row == CONTROLS_ROW: value = "Change"
+		if row in [CONTROLS_ROW, TWEAKS_ROW]: value = "Change"
 		elif row == NAME_ROW: value = shown_name(s, slots.find(s)) if s.edit == null else s.edit + "_"
 		elif row == 9: value = "%d%%" % s.handicap
 		elif row == 10: value = "BO2" if opts.get("bo2", false) else "BO1"
@@ -375,6 +409,9 @@ func _refresh_sheet() -> void:
 			lines.append("[bgcolor=#ff4fd833][color=#%s]  %s     ◀ %s ▶  [/color][/bgcolor]" % [Content.accent().to_html(false), label, value])
 		else: lines.append("[color=#e8ddff]%s     %s[/color]" % [label, value])
 	var help := "Up and down to choose, left and right to change, %s on your name to add one, %s to close. F2 opens the level editor" % [Prompts.btn("jump", s.device), Prompts.btn("block", s.device)]
+	if SETTINGS[s.opt] == NAME_ROW and records.has(s.name):
+		lines.append("")
+		for l in Records.summary(records[s.name]): lines.append("[font_size=20][color=#7df9ff]%s[/color][/font_size]" % l)
 	if s.edit != null: help = "Type a name, then Enter" if s.device.kind != "pad" else "Up/down letter, right adds, left removes, %s saves" % Prompts.btn("jump", s.device)
 	lines.append_array(["", "[font_size=20][color=#cdbad6]%s[/color][/font_size]" % help])
 	_sheet_text.text = "[center]%s[/center]" % "\n".join(lines)
@@ -499,17 +536,23 @@ func _gate_sheet(s: Dictionary) -> void:
 		else: lines.append("[color=#e8ddff]%s[/color]" % text.replace("◀ ", "").replace(" ▶", ""))
 	var help := "Up and down to choose, left and right to change, %s on START to play, %s to close" % [Prompts.btn("jump", s.device), Prompts.btn("block", s.device)]
 	if not _all_in(s.gate): help = "Waiting for everyone to step into the gate. %s to close" % Prompts.btn("block", s.device)
+	lines.append("\n[font_size=22][color=%s]%s[/color][/font_size]" % ["#7df9ff" if is_ranked() else "#cdbad6", "Ranked: this match changes your Elo" if is_ranked() else "Unranked: " + why_unranked()])
 	lines.append_array(["", "[font_size=20][color=#cdbad6]%s[/color][/font_size]" % help])
 	_sheet_text.text = "[center]%s[/center]" % "\n".join(lines)
 
-func _status(id: String) -> String:
+func _status(id: String, near := -1) -> String:
 	match id:
 		"bots": return "Bots: %d" % _waiting()
 		"ffa": return "Everyone for themselves"
 		"teams": return "2 v 2"
 		"class": return "Change class"
-		"skin": return "Change outfit"
+		"skin":
+			var s: Dictionary = humans()[0] if near < 0 else slots[_seats()[near]]
+			var mine := Achievements.outfits(_class_of(s))
+			var next := Achievements.nearest(progress, 1, _class_of(s))
+			return "%d of %d outfits open%s" % [mine.filter(func(k): return Achievements.unlocked(k, progress)).size(), mine.size(), "" if next.is_empty() else ". Next: %s (%d/%d)" % [Achievements.skins()[next[0][0]].how, int(next[0][1]), int(next[0][2])]]
 		"range": return "Practice"
+		"lair": return "Something hums under the floor"
 	return "Your name and match settings"
 
 ## A stat card floats beside anyone in the class half of the Mirror Pool.
@@ -550,11 +593,11 @@ func _draw() -> void:
 		if not v.is_empty(): near[v.id] = k
 	var wet: bool = near.has("class") or near.has("skin")
 	for v in VENUES:
-		if v.id in ["class", "skin"] and not wet: continue      # the pool only shows its own name until someone steps in
+		if v.id in ["class", "skin"] and not wet or v.id == "lair" and not near.has("lair"): continue      # the pool only shows its own name until someone steps in
 		var at: Vector2 = cam * Vector2(_near(v.x), v.y - v.get("sign", 305.0))
 		if near.has(v.id): at.y = maxf(at.y, 126.0)      # clear of the title
 		_say(v.name, at, 28, v.colour.lightened(0.35), 340)
-		if near.has(v.id): _say(_status(v.id), at + Vector2(0, 26), 19, Color("f4ecff"), 340)
+		if near.has(v.id): _say(_status(v.id, near[v.id]), at + Vector2(0, 26), 19, Color("f4ecff"), 700)
 		if near.has(v.id):
 			_say("▼ press down to set up a match" if v.id in ["ffa", "teams"] else "▼ press down: add a bot" if v.id == "bots" else "▼ press down", at + Vector2(0, 52), 21, Content.accent(), 340)
 	# What each player at the pool has chosen, over their head.

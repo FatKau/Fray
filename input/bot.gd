@@ -78,7 +78,7 @@ func frame(sim: Sim) -> SimInput:
 				move.x = _strafe
 				jump = jump or f.grounded
 		var speed: float = f.stats.shot_speed
-		var pull: float = Tuning.SHOT_GRAVITY / f.stats.range
+		var pull: float = sim.feel().shot_pull / f.stats.range
 		var t := dist / speed
 		var at := target.pos + target.vel * t * skill * 0.8
 		at.y -= 0.5 * pull * t * t

@@ -109,8 +109,12 @@ func _ev(type: String, pos: Vector2, extra := {}) -> void:
 func _ticks(seconds: float) -> int:
 	return maxi(1, roundi(seconds * 60.0))
 
+## The movement and shot numbers in use: Fray's own, or the ones measured from ROUNDS.
+func feel() -> Dictionary: return Tuning.FEELS.get(config.get("tweaks", {}).get("feel", "default"), Tuning.FEELS.default)
+
 func _recompute(f: SimFighter) -> void:
 	var s := Tuning.BASE.duplicate()
+	for k in ["speed", "jump", "shot_speed"]: s[k] = feel()[k]
 	s.jumps = float(config.jumps)
 	var sources: Array = [config.classes[f.class_id]]
 	for c in f.cards: sources.append(config.patches[c])
@@ -119,9 +123,18 @@ func _recompute(f: SimFighter) -> void:
 			s[k] = (1.0 + s[k]) * (1.0 + src.add[k]) - 1.0 if k in Tuning.COMPOUNDING else s[k] + src.add[k]
 	for src in sources:
 		for k in src.get("mul", {}): s[k] *= src.mul[k]
+	# The sliders in the settings. Jumps rise with the square of their speed, and so do shots: gravity on a shot is
+	# scaled to match, so a faster one flies the same path and only the distance slider changes how far that goes.
+	var tweaks: Dictionary = config.get("tweaks", {})
+	var quick: float = tweaks.get("shot_speed", 1.0)
+	s.speed *= tweaks.get("speed", 1.0)
+	s.jump *= sqrt(tweaks.get("jump", 1.0))
+	s.shot_speed *= quick
+	s.range *= tweaks.get("shot_far", 1.0) / (quick * quick)
 	var h: float = config.players[f.id].get("handicap", 100) / 100.0
 	s.max_hp *= h
 	s.damage *= h
+	for k in Tuning.SHARES: s[k] *= s.damage
 	s.ammo = maxf(1.0, s.ammo)
 	s.jumps = maxf(1.0, s.jumps)
 	s.max_hp = maxf(10.0, s.max_hp)
@@ -155,7 +168,7 @@ func step(frames: Array) -> void:
 			_step_world(frames)
 			# With people to rate the level it waits longer, but not once they are all done.
 			var done := frames.any(func(i): return i.buttons & SimInput.DONE != 0)
-			if phase_t >= (Tuning.ROUND_END if done else config.get("round_end", Tuning.ROUND_END)): _after_round()
+			if phase_t >= (Tuning.ROUND_END if done or not full_round else config.get("round_end", Tuning.ROUND_END)): _after_round()
 	for f in fighters:
 		var i: SimInput = frames[f.id]
 		f.prev_buttons = i.buttons
@@ -202,6 +215,8 @@ func _start_round() -> void:
 	var n: int = config.arenas.size()
 	if config.get("arena", -1) >= 0:
 		arena_idx = config.arena
+	elif arena_idx >= 0 and not full_round and not config.get("sandbox", false):
+		pass      # nobody has won the point yet (BO2, or a draw): the same map again
 	elif arena_idx < 0 or n == 1:
 		arena_idx = randi_to(n)
 	else:
@@ -338,6 +353,8 @@ func _deal(f: SimFighter) -> Array:
 	var pool := []
 	var linked := []
 	var weights := []
+	# Ranked: the same odds for everyone, whatever their class, build, rating or score.
+	var fair: bool = config.get("fair", false)
 	var lean_to := _favour(f) * float(config.get("gain", Tuning.SKILL_GAIN))
 	for id in config.patches:
 		var c: Dictionary = config.patches[id]
@@ -352,6 +369,9 @@ func _deal(f: SimFighter) -> Array:
 		pool.append(id)
 		var n := links(id, f).size()
 		if n > 0: linked.append(id)
+		if fair:
+			weights.append(float(c.get("weight", 10)) * Tuning.RARITY_WEIGHT.get(c.get("rarity", "common"), 1.0))
+			continue
 		weights.append(float(c.get("weight", 10)) * float(lean.get(c.type, 1.0)) * Tuning.RARITY_WEIGHT.get(c.get("rarity", "common"), 1.0) * (1.0 + Tuning.LINK_WEIGHT * mini(n, 2)))
 		weights[-1] *= exp(lean_to * config.get("strength", {}).get(id, 0.0))
 	var out := []
@@ -367,12 +387,13 @@ func _deal(f: SimFighter) -> Array:
 		pool.remove_at(i)
 		weights.remove_at(i)
 	# Once you have a patch, at least one in every hand works with your build.
-	if f.cards.size() > 0 and linked.size() > 0 and not out.any(func(id): return id in linked):
+	if not fair and f.cards.size() > 0 and linked.size() > 0 and not out.any(func(id): return id in linked):
 		out[randi_to(out.size())] = linked[randi_to(linked.size())]
 	return out
 
 ## -1 to 1: how much this fighter's hands should lean to strong patches.
 func _favour(f: SimFighter) -> float:
+	if config.get("fair", false): return 0.0
 	match config.get("skill_handicap", "off"):
 		"elo": return clampf(config.players[f.id].get("favour", 0.0), -1.0, 1.0)
 		"score":
@@ -465,12 +486,14 @@ func _move(f: SimFighter, i: SimInput) -> void:
 
 	var top: float = s.speed * (Tuning.SLOW_FACTOR if f.slow_t > 0 else 1.0) * Powers.pace(self, f, x)
 	if f.crouch: top *= Tuning.CROUCH_SPEED
-	var accel := Tuning.GROUND_ACCEL if f.grounded else Tuning.AIR_ACCEL
+	var way := feel()
+	var accel: float = way.accel if f.grounded else way.air_accel
+	if x * f.vel.x < 0.0: accel = maxf(accel, way.turn)
 	if f.wall_lock > 0: accel *= 0.15
-	var drag := Tuning.GROUND_FRICTION if f.grounded else Tuning.AIR_FRICTION
+	var drag: float = way.friction if f.grounded else Tuning.AIR_FRICTION
 	# The Dolphin is quick and slithery: slower to get going, turn and stop on the ground.
 	if f.class_id == "mitten" and f.grounded:
-		accel *= Tuning.SLIP_ACCEL
+		accel = maxf(accel * Tuning.SLIP_ACCEL, Tuning.SLIP_LEAST)
 		drag = Tuning.SLIP_FRICTION
 	# Reeling from a hit: feet slide and steering is weak.
 	if f.hurt_t > 0:
@@ -512,16 +535,16 @@ func _move(f: SimFighter, i: SimInput) -> void:
 				_jump(f, -s.jump * Tuning.AIR_JUMP, "air_jump")
 				if s.jump_ammo > 0.0: _give_ammo(f, int(s.jump_ammo))
 	if f.jump_cut and not held and f.vel.y < 0.0:
-		f.vel.y *= Tuning.JUMP_CUT
+		f.vel.y *= way.cut
 		f.jump_cut = false
 	if f.vel.y >= 0.0: f.jump_cut = false
 
 	var fast := down and not f.grounded
 	# The Kitsune drifts down while holding up or jump.
 	var glide: bool = f.class_id == "cosy" and (i.my < -70 or held) and f.vel.y > 0.0 and f.wall == 0
-	var pull := Tuning.GLIDE_GRAVITY if glide else Tuning.FAST_FALL_GRAVITY if fast else Tuning.FALL_GRAVITY if f.vel.y > 0.0 else 1.0
-	f.vel.y = minf(f.vel.y + Tuning.GRAVITY * _pull() * pull * DT,
-		Tuning.GLIDE_FALL if glide else Tuning.FAST_FALL if fast else Tuning.MAX_FALL)
+	var pull: float = Tuning.GLIDE_GRAVITY if glide else Tuning.FAST_FALL_GRAVITY if fast else way.fall if f.vel.y > 0.0 else 1.0
+	f.vel.y = minf(f.vel.y + way.gravity * _pull() * pull * DT,
+		Tuning.GLIDE_FALL if glide else Tuning.FAST_FALL if fast else way.max_fall)
 	if f.class_id == "pincushion": _dash(f, i, x, top)
 	if f.charge_t > 0:
 		f.charge_t -= 1
@@ -652,7 +675,7 @@ func _gadgets(f: SimFighter) -> void:
 	var r := f.rect()
 	for s in arena().get("springs", []):
 		if f.vel.y < 0.0 or not r.intersects(Rect2(s.pos + Vector2(-45, -20), Vector2(90, 24))): continue
-		f.vel = Vector2(f.vel.x if s.launch.x == 0.0 else s.launch.x, s.launch.y)
+		f.vel = Vector2(f.vel.x if s.launch.x == 0.0 else s.launch.x, s.launch.y * sqrt(feel().gravity / Tuning.GRAVITY))    # as high whatever the gravity
 		f.grounded = false
 		f.coyote = 0
 		f.jump_cut = false
@@ -678,10 +701,13 @@ func _portal_at(at: Vector2, reach: float) -> int:
 ## Past the side of the map, or below every floor on it: nothing left to land on.
 func off_edge(f: SimFighter) -> bool:
 	var b: Rect2 = arena().bounds
-	if f.pos.x < b.position.x or f.pos.x > b.end.x: return true
+	return f.pos.x < b.position.x or f.pos.x > b.end.x or f.pos.y > edge_floor()
+
+## The height below which there is nothing left to land on.
+func edge_floor() -> float:
 	var low := -INF
 	for o in arena().blocks: low = maxf(low, o.rect.position.y)
-	return f.pos.y > minf(low + 60.0, b.end.y)
+	return minf(low + 60.0, arena().bounds.end.y)
 
 ## Blocking off the edge throws you back to the nearest clear footing.
 func _save(f: SimFighter) -> void:
@@ -879,7 +905,7 @@ func _volley(f: SimFighter, dmg: float, big: bool, payload: bool) -> void:
 		b.phase_ = s.ignore_shield > 0.0
 		b.bounce_home = s.bounce_home
 		b.chain = int(s.chain) + (Tuning.BUFF_CHAIN if f.buffs.chain > 0 else 0)
-		b.drop = Tuning.SHOT_GRAVITY / s.range
+		b.drop = feel().shot_pull / s.range
 		b.life = Tuning.SHOT_LIFE
 		b.fuse = s.fuse
 		b.drill = s.drill
@@ -955,6 +981,9 @@ func _step_shot(s: SimShot) -> void:
 				break
 			_shot_hit(s, f)
 			if s.dead: return
+		# They break like glass: the shot flies on, so standing in front of one is no cover.
+		for c in crates:
+			if c.hung and c.gone == 0 and c.peg_rect().grow(s.radius).has_point(s.pos): _unhang(c)
 	if s.pos.y > arena().bounds.end.y + 300.0: s.dead = true
 
 func _shot_wall(s: SimShot, d: Vector2) -> bool:
@@ -962,8 +991,13 @@ func _shot_wall(s: SimShot, d: Vector2) -> bool:
 	for b in _blocks:
 		if b.one_way or not b.rect.grow(s.radius * 0.6).has_point(s.pos): continue
 		if s.drill > 0.0:
-			s.drill -= d.length()
-			return false
+			# Wall wears it down evenly, whichever way it is going: it leaves slower than it went in, and stops for
+			# good inside once the last of its drilling is spent.
+			var speed := maxf(1.0, s.vel.length())
+			var bored := d.length() * absf(s.vel.x if d.x != 0.0 else s.vel.y) / speed
+			s.vel *= sqrt(maxf(0.0, 1.0 - bored / s.drill))
+			s.drill -= bored
+			if s.drill > 0.0: return false
 		if b.has("crate"): _strike(b.crate, s.damage, s.vel.normalized())
 		if s.bounce > 0:
 			s.bounce -= 1
@@ -975,10 +1009,10 @@ func _shot_wall(s: SimShot, d: Vector2) -> bool:
 			s.vel *= Tuning.BOUNCE_KEEP
 			if s.bounce_home > 0.0: s.homing = maxf(s.homing, s.bounce_home)
 			s.hit.clear()
-			_ev("bounce", s.pos)
+			_ev("bounce", s.pos, {"by": s.owner, "face": -d.normalized(), "damage": s.damage})
 			return true
 		s.dead = true
-		_ev("shot_wall", s.pos)
+		_ev("shot_wall", s.pos, {"by": s.owner, "face": -d.normalized(), "damage": s.damage})
 		if s.explode > 0.0: _explode(s, -1)
 		Powers.land(self, s)
 		return true
@@ -1021,13 +1055,17 @@ func _chain(s: SimShot, first: SimFighter) -> void:
 			_hurt(t, s.damage * Tuning.CHAIN_SHARE, s.owner, "chain")
 			_afflict(t, s.burn, s.slow, s.owner)
 
+## How far an explosion reaches: the skill's own size with a normal bullet's damage behind it, twice that with double.
+static func wide(radius: float, damage: float) -> float: return minf(radius * damage / Tuning.BASE.damage, Tuning.BLAST_MAX)
+
 func _explode(s: SimShot, skip: int) -> void:
-	_blast(s.pos, s.explode, s.damage, s.owner, skip, s.burn, s.slow, self_hits() and not s.tame)
+	_blast(s.pos, wide(s.explode, s.damage), s.damage, s.owner, skip, s.burn, s.slow, self_hits() and not s.tame)
 
 func _blast(at: Vector2, radius: float, damage: float, by: int, skip: int, burn: float, slow: float, self_too := false) -> void:
 	_ev("explode", at, {"radius": radius})
 	for c in crates:
 		var near: float = at.distance_to(at.clamp(c.rect().position, c.rect().end))
+		if c.hung and c.gone == 0 and at.distance_to(c.pos + c.peg) < radius + SimCrate.PEG.x * 0.5: _unhang(c)
 		if near < radius: _strike(c, damage * 1.5, (c.pos - at).normalized())
 	var caught: Array = rivals(fighters[by].team)
 	if self_too and fighters[by].alive: caught.append(fighters[by])
@@ -1112,7 +1150,7 @@ func _hurt(f: SimFighter, amount: float, src: int, kind: String, push := Vector2
 	if f.burn_t > 0 and f.burn_src >= 0:
 		var lit := fighters[f.burn_src]
 		if lit.stats.burn_burst > 0.0:
-			_blast(f.pos, Tuning.BURST_RADIUS, lit.stats.burn_burst, lit.id, f.id, lit.stats.burn, lit.stats.slow)
+			_blast(f.pos, wide(Tuning.BURST_RADIUS, lit.stats.damage), lit.stats.burn_burst, lit.id, f.id, lit.stats.burn, lit.stats.slow)
 
 func _step_status(f: SimFighter) -> void:
 	if f.hurt_t > 0: f.hurt_t -= 1
@@ -1157,12 +1195,21 @@ func _load_crates() -> void:
 		c.half = d.rect.size * 0.5
 		c.pos = d.rect.position + c.half
 		c.hung = d.hung
-		c.anchor = Tuning.CABLE
 		c.home = c.pos
 		c.home_half = c.half
 		c.home_hung = c.hung
 		crates.append(c)
+	for c in crates: if c.hung: _hang(c)
 	_index()
+
+## Puts the small block it hangs from above it: higher up if something is in the way there.
+func _hang(c: SimCrate) -> void:
+	var least := SimCrate.peg_height(c.half * 2.0)
+	var taken: Array = arena().blocks.map(func(b): return b.rect) + crates.filter(func(o): return o != c).map(func(o): return o.rect())
+	for up in range(0, 200, 10):
+		c.peg = Vector2(0, -least - up)
+		if not taken.any(func(r): return r.intersects(c.peg_rect().grow(6.0))): return
+	c.peg = Vector2(0, -least)
 
 func _index() -> void:
 	if arena_idx < 0: return
@@ -1199,13 +1246,15 @@ func _step_fades() -> void:
 					_ev("crate_drop", fixed[i].rect.get_center())
 					break
 
-## A shot or blast shoves a loose block, or wears through a hung one's cable.
+## The small block breaks at the first touch and what hung from it falls.
+func _unhang(c: SimCrate) -> void:
+	c.hung = false
+	_ev("peg", c.pos + c.peg, {"half": c.half.x, "drop": -c.peg.y - c.half.y})
+	_ev("crate_drop", c.pos)
+
+## A shot or blast shoves a loose block. A hung one only minds its small block.
 func _strike(c: SimCrate, damage: float, dir: Vector2) -> void:
-	if c.hung:
-		c.anchor -= damage
-		if c.anchor > 0.0: return
-		c.hung = false
-		_ev("crate_drop", c.pos)
+	if c.hung: return
 	c.vel += dir * damage * Tuning.CRATE_PUSH / c.mass()
 	if c.tall() and c.tip == 0:
 		c.lean += damage
@@ -1223,6 +1272,9 @@ func _topple(c: SimCrate, dir: float, push: float) -> void:
 	c.lift = 0.0
 	_ev("crate_drop", c.pos)
 
+## Blocks that only loose blocks can feel. Fighters and shots go straight through.
+func _ghosts() -> Array: return arena().get("ghosts", [])
+
 func _step_crate(c: SimCrate) -> void:
 	if c.gone > 0:
 		_restock(c)
@@ -1231,7 +1283,7 @@ func _step_crate(c: SimCrate) -> void:
 	if c.tip > 0:
 		_step_topple(c)
 		return
-	var others: Array = _fixed.duplicate()
+	var others: Array = _fixed + _ghosts()
 	for o in crates:
 		if o != c and o.tip == 0 and o.gone == 0: others.append({"rect": o.rect(), "one_way": false, "crate": o})
 	_work_free(c, others)
@@ -1315,7 +1367,6 @@ func _restock(c: SimCrate) -> void:
 	c.pos = c.home
 	c.half = c.home_half
 	c.hung = c.home_hung
-	c.anchor = Tuning.CABLE
 	c.vel = Vector2.ZERO
 	c.carry = 0.0
 	c.lean = 0.0
@@ -1356,7 +1407,7 @@ func _step_topple(c: SimCrate) -> void:
 	c.vel.y = minf(c.vel.y + Tuning.GRAVITY * _pull() * DT, Tuning.MAX_FALL)
 	var drop := c.vel.y * DT
 	var land := INF
-	var standing: Array = _fixed.map(func(b): return b.rect)
+	var standing: Array = (_fixed + _ghosts()).map(func(b): return b.rect)
 	for o in crates:
 		if o != c and o.tip == 0 and o.gone == 0: standing.append(o.rect())
 	for r: Rect2 in standing:
@@ -1376,7 +1427,7 @@ func _step_topple(c: SimCrate) -> void:
 	c.angle = clampf(c.angle + c.spin * DT, 0.02, PI * 0.5)
 	# How far the leaning side is into a wall. Low ones only meet the part of it at their height.
 	var over := 0.0
-	var walls: Array = _fixed.filter(func(b): return not b.one_way).map(func(b): return b.rect)
+	var walls: Array = (_fixed + _ghosts()).filter(func(b): return not b.one_way).map(func(b): return b.rect)
 	for o in crates:
 		if o != c and o.tip == 0 and o.gone == 0 and (o.hung or (o.tall() and o.stuck == c.tip_dir)): walls.append(o.rect())
 	for r: Rect2 in walls:

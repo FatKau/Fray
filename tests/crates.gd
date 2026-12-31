@@ -131,7 +131,7 @@ func cases() -> void:
 	watch(s, 500, "vanishing floor")
 	settled(s, "vanishing floor")
 	s = room([], [crate(-60, -300, 120, 60, true)])
-	s._strike(s.crates[0], 100.0, Vector2.RIGHT)
+	s._unhang(s.crates[0])
 	s.fighters[0].pos = Vector2(0, 460)
 	watch(s, 300, "dropped on a head")
 	settled(s, "dropped on a head")
@@ -146,4 +146,5 @@ func shake(m: Dictionary, n: int) -> void:
 		watch(s, 700, m.title, func(w: Sim, t: int):
 			if t % 9 == 0 and t < 500 and w.crates.size() > 0:
 				var c: SimCrate = w.crates[rng.randi() % w.crates.size()]
+				if c.hung: w._unhang(c)
 				w._strike(c, rng.randf_range(35, 90), Vector2.from_angle(rng.randf() * TAU)))

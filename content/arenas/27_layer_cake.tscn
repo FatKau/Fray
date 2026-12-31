@@ -268,3 +268,19 @@ script = ExtResource("10_067d7")
 [node name="Powerup43" type="Node2D" parent="." unique_id=1800731748]
 position = Vector2(600, -170)
 script = ExtResource("10_067d7")
+
+[node name="Ghost9" type="Node2D" parent="."]
+position = Vector2(-190, 236)
+script = ExtResource("6_0lgje")
+size = Vector2(380, 26)
+ghost = true
+
+[node name="Resting10" type="Node2D" parent="."]
+position = Vector2(-150, 156)
+script = ExtResource("7_ic8j2")
+size = Vector2(80, 80)
+
+[node name="Resting11" type="Node2D" parent="."]
+position = Vector2(70, 156)
+script = ExtResource("7_ic8j2")
+size = Vector2(80, 80)

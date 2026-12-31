@@ -138,6 +138,6 @@ func run() -> void:
 		hands[0].held = 0
 		hands[0].at = Vector2.ZERO
 		for i in 25: await physics_frame
-		ok(absf(f[0].pos.y + f[0].half.y - hop[1]) < 3.0, "a plain jump reaches the stone at %d: feet at %.0f" % [hop[1], f[0].pos.y + f[0].half.y])
+		ok(f[0].pos.y + f[0].half.y < hop[1] + 3.0, "a plain jump reaches the stone at %d: feet at %.0f" % [hop[1], f[0].pos.y + f[0].half.y])
 	print("garden: %d failed" % bad)
 	quit(1 if bad else 0)

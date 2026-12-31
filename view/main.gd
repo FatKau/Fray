@@ -3,6 +3,7 @@ var lobby: Lobby
 var match_view: MatchView
 var sandbox: Sandbox
 var _ui := CanvasLayer.new()
+var _mouse := Input.MOUSE_MODE_VISIBLE      # as it was before pausing
 var _pause: Label
 var _saved := []
 var _ranked := false
@@ -13,6 +14,7 @@ static var use_garden := true
 var _classic := false
 var _post: CanvasLayer
 var editor: LevelEditor
+var _below := false           # the editor was opened from the lair
 var _draft := {}               # the map being edited, while it is test played
 
 func _ready() -> void:
@@ -21,11 +23,14 @@ func _ready() -> void:
 	_screen_effects()
 	open_lobby()
 
-func open_lobby() -> void:
+func open_lobby(from_lair := false) -> void:
 	_clear()
+	_below = false
 	lobby = Hub.new() if use_garden and not _classic else Lobby.new()
 	if lobby is Hub:
 		lobby.home = self
+		lobby.from_lair = from_lair
+		lobby.lair.connect(func(): open_lair.call_deferred())
 		lobby.classic.connect(func():
 			_classic = true
 			open_lobby.call_deferred())
@@ -36,6 +41,33 @@ func open_lobby() -> void:
 	_ui.add_child(lobby)
 	lobby.start.connect(start_match)
 	lobby.practice.connect(func(crew): start_sandbox(crew))
+
+## Down the lift, to the room with the level computer.
+func open_lair(at_desk := false) -> void:
+	if lobby != null:
+		lobby.remember()
+		_saved = [lobby.slots, lobby.opts]
+	_clear()
+	_below = true
+	var l := Lair.new()
+	lobby = l
+	l.home = self
+	l.at_desk = at_desk
+	l.slots = _saved[0]
+	l.opts = _saved[1]
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_ui.add_child(l)
+	l.leave.connect(func():
+		l.set_process(false)
+		remember_seats()
+		open_lobby.call_deferred(true), CONNECT_ONE_SHOT)
+	l.build.connect(func(path, title):
+		l.set_process(false)
+		edit_level.call_deferred(path, title), CONNECT_ONE_SHOT)
+
+func remember_seats() -> void:
+	lobby.remember()
+	_saved = [lobby.slots, lobby.opts]
 
 ## The theme's full-screen shader, if it has one.
 func _screen_effects() -> void:
@@ -58,7 +90,9 @@ func _screen_effects() -> void:
 
 func _clear() -> void:
 	for c in _ui.get_children(): c.queue_free()
-	if match_view != null: match_view.queue_free()
+	if match_view != null:
+		if match_view.tally != null: match_view.tally.bank()      # before the lobby reads the profiles again
+		match_view.queue_free()
 	match_view = null
 	if editor != null: editor.queue_free()
 	editor = null
@@ -73,9 +107,16 @@ func start_match(players: Array, options: Dictionary, sources: Array, colours: A
 	_clear()
 	_ranked = options.get("ranked", false)
 	options.erase("ranked")
+	options.fair = _ranked
+	options.tweaks = Tweaks.values()
 	match_view = MatchView.new()
 	match_view.setup(Content.match_config(players, options), sources, colours)
 	match_view.finished.connect(_on_finished)
+	# Everyone with a profile, whether or not the match is ranked.
+	var known := Records.load_all()
+	var who := {}
+	for i in players.size(): if sources[i] is LocalInput and known.has(players[i].name): who[i] = players[i].name
+	match_view.tally = Tally.new(who)
 	add_child(match_view)
 	Input.mouse_mode = Input.MOUSE_MODE_CONFINED if sources.any(func(s): return s is LocalInput and s.kind == "mouse") else Input.MOUSE_MODE_HIDDEN
 
@@ -116,7 +157,7 @@ func start_sandbox(crew: Array, motion := Dummy.Motion.WALK, menu := -1) -> void
 	for k in range(1, crew.size()): spots.append(spots[0] + Vector2(75 * k, 0))
 	arena.spawns = spots
 	match_view = MatchView.new()
-	match_view.setup(Content.match_config(players, {"sandbox": true, "opening_pick": false, "powerups": "off", "jumps": jumps,
+	match_view.setup(Content.match_config(players, {"sandbox": true, "opening_pick": false, "powerups": "off", "jumps": jumps, "tweaks": Tweaks.values(),
 		"healers": ids, "arenas": [arena]}), sources, colours)
 	add_child(match_view)
 	sandbox = Sandbox.new()
@@ -144,6 +185,7 @@ func _on_finished(sim: Sim) -> void:
 	if not _draft.is_empty():
 		_leave_match()
 		return
+	if match_view.tally != null: match_view.tally.bank()
 	var r := Results.new()
 	_ui.add_child(r)
 	r.setup(sim, match_view.names, match_view.colours, match_view.sources, _ranked, match_view.achievements.fresh if match_view.achievements != null else [])
@@ -178,10 +220,12 @@ func _unhandled_input(ev: InputEvent) -> void:
 	if toggle:
 		match_view.running = not match_view.running
 		if match_view.running:
+			Input.mouse_mode = _mouse
 			_pause.get_parent().queue_free()
 			_pause = null
 		else:
 			_notice("Paused\n\n%s: carry on\n%s: %s\nF2: edit this level" % [Prompts.btn("start"), Prompts.btn("back"), "leave the match" if _draft.is_empty() else "back to the editor"])
+			_pause_sliders()
 	elif leave and not match_view.running:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		_leave_match()
@@ -200,6 +244,23 @@ func _lobby_input(ev: InputEvent) -> void:
 		_pause.get_parent().queue_free()
 		_pause = null
 		lobby.resume()
+
+## The same sliders as in the lobby's settings, working on the match behind.
+func _pause_sliders() -> void:
+	_mouse = Input.mouse_mode
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_pause.offset_bottom = -480.0
+	var low := CenterContainer.new()
+	low.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	low.offset_top = -450.0
+	low.offset_bottom = -30.0
+	low.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pause.get_parent().add_child(low)
+	var panel := TweakPanel.new()
+	panel.changed.connect(func():
+		Tweaks.apply(match_view.sim)
+		if match_view._tape != null: match_view._tape.forget())
+	low.add_child(panel)
 
 func _notice(text: String) -> void:
 	var dim := ColorRect.new()
@@ -227,7 +288,7 @@ func _can_edit() -> bool:
 	if sandbox != null: return false
 	return lobby != null and _pause == null or match_view != null and (not match_view.running or not _draft.is_empty())
 
-func edit_level(path := "") -> void:
+func edit_level(path := "", title := "") -> void:
 	if lobby != null:
 		lobby.remember()
 		_saved = [lobby.slots, lobby.opts]
@@ -236,21 +297,25 @@ func edit_level(path := "") -> void:
 	_clear()
 	editor = LevelEditor.new()
 	add_child(editor)
-	editor.closed.connect(open_lobby)
+	editor.closed.connect(func(): if _below: open_lair.call_deferred(true) else: open_lobby.call_deferred())
 	editor.play.connect(_play_draft)
 	if not back.is_empty(): editor.resume(back.path, back.scene, back.dirty)
+	elif title != "": editor._new_map(title)
 	else: editor.open(path if path in Content.arena_paths() else Content.arena_paths()[0])
 
 ## A quick match on the map as it stands: you, every controller plugged in, and a bot if you are alone.
 func _play_draft(data: Dictionary) -> void:
+	var by_pad := editor.pad.on
 	_draft = {"path": editor.path, "scene": editor.pack(), "dirty": editor.dirty}
-	var devices: Array = [LocalInput.new("mouse")]
+	# Building with a controller, nobody is at the keyboard.
+	var devices: Array = [] if by_pad and not Input.get_connected_joypads().is_empty() else [LocalInput.new("mouse")]
 	for pad in Input.get_connected_joypads(): if devices.size() < mini(4, data.spawns.size()): devices.append(LocalInput.new("pad", pad))
 	if devices.size() < 2: devices.append(Bot.new(1, 0.5, randi()))
 	var ids := Content.classes().keys()
 	var players := range(devices.size()).map(func(i): return {"name": "Bot" if devices[i] is Bot else "P%d" % (i + 1), "class_id": ids[i % ids.size()], "team": i, "handicap": 100})
 	start_match(players, {"arenas": [data], "arena": 0, "opening_pick": false, "rounds_to_win": 5}, devices, Content.COLOURS)
 	match_view.achievements = null      # trying out a map earns nothing
+	match_view.tally = null
 	match_view.replays = false
 
 func _leave_match() -> void:

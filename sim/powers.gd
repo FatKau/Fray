@@ -48,8 +48,8 @@ static func on_block(m: Sim, f: SimFighter, at: Vector2) -> void:
 	for k in int(s.bombs):
 		var b := _spare(m, f, at)
 		b.vel = Vector2((k - (s.bombs - 1.0) * 0.5) * 190.0, -420.0)
-		b.damage = 22.0
-		b.explode = 110.0
+		b.damage = s.damage * 0.6
+		b.explode = 110.0 / 0.6        # 110 px from a normal gun, although each does less than a bullet
 		b.drop = 2600.0
 
 ## A shot that comes from a skill, not the gun: it never hurts its owner.
@@ -63,7 +63,7 @@ static func _spare(m: Sim, f: SimFighter, at: Vector2) -> SimShot:
 	b.radius = f.stats.shot_size
 	b.knock = f.stats.knock
 	b.tame = true
-	b.drop = Tuning.SHOT_GRAVITY / f.stats.range
+	b.drop = m.feel().shot_pull / f.stats.range
 	b.life = Tuning.SHOT_LIFE
 	m.shots.append(b)
 	return b
@@ -133,7 +133,7 @@ static func on_hit(m: Sim, shot: SimShot, by: SimFighter, o: SimFighter) -> void
 ## Where a shot ends, on a wall or in a fighter.
 static func land(m: Sim, shot: SimShot, stuck_to := -1) -> void:
 	var f := m.fighters[shot.owner]
-	if shot.fuse > 0.0: zone(m, f, "bomb", shot.pos, shot.fuse, 0.5, shot.damage * 0.9, stuck_to)
+	if shot.fuse > 0.0: zone(m, f, "bomb", shot.pos, Sim.wide(shot.fuse, shot.damage), 0.5, shot.damage * 0.9, stuck_to)
 	if shot.cloud > 0.0:
 		for z in m.zones:
 			if z.kind == "toxic" and z.owner == f.id and z.pos.distance_to(shot.pos) < 90.0:

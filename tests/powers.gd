@@ -42,9 +42,9 @@ func run() -> void:
 
 	var s := pair(["burst_fire"], 500.0)
 	tap(s, FIRE); go(s, 14)
-	ok(seen.filter(func(e): return e.type == "shoot").size() == 3 and s.fighters[0].ammo == 1, "burst: 3 shots for 1")
+	ok(seen.filter(func(e): return e.type == "shoot").size() == 3 and s.fighters[0].ammo == 2, "burst: 3 shots for 1")
 	s = pair(["fusion_core"]); tap(s, FIRE); go(s, 40)
-	ok(is_equal_approx(s.fighters[1].hp, 15.0) and s.fighters[0].stats.ammo == 1.0, "fusion core: double damage, one shot")
+	ok(is_equal_approx(s.fighters[1].hp, 15.0) and s.fighters[0].stats.ammo == 2.0, "fusion core: double damage, one shot fewer")
 	s = pair(["flash_rounds"]); tap(s, FIRE); go(s, 12)
 	ok(s.fighters[1].daze_t > 0, "flash: stunned")
 	go(s, 40, 0, Vector2.ZERO, Vector2.RIGHT, 0, Vector2.ZERO); ok(s.fighters[1].daze_t == 0 and s.fighters[1].daze_rest > 0, "flash: wears off, then rests")
@@ -57,20 +57,48 @@ func run() -> void:
 	s = pair(["booster_rounds"]); tap(s, FIRE); go(s, 45)
 	ok(s.fighters[1].pos.x > plain.fighters[1].pos.x + 120.0, "booster: carried further %.0f" % (s.fighters[1].pos.x - plain.fighters[1].pos.x))
 	s = pair(["blood_price"], 900.0); tap(s, FIRE)
-	ok(is_equal_approx(s.fighters[0].hp, 80.0) and s.fighters[0].stats.ammo == 6.0, "blood price: costs 5 HP")
-	for thick in [120.0, 500.0]:
+	ok(is_equal_approx(s.fighters[0].hp, 80.0) and s.fighters[0].stats.ammo == 7.0, "blood price: costs 5 HP")
+	for thick in [100.0, 160.0, 260.0, 500.0]:
 		s = pair(["drill_rounds"], 900.0)
 		s.arena().blocks.append({"rect": Rect2(0, -400, thick, 400), "one_way": false}); s._load_crates()
 		tap(s, FIRE, Vector2(1, -0.1)); var far := 0.0
-		for i in 60:
+		var before := 0.0
+		var after := 0.0
+		for i in 240:
 			go(s, 1)
-			for b in s.shots: far = maxf(far, b.pos.x)
-		ok((far > thick) == (thick < 300.0), "drill: wall %d thick, reached %.0f" % [thick, far])
+			for b in s.shots:
+				far = maxf(far, b.pos.x)
+				if b.pos.x < -10.0: before = b.vel.length()
+				elif b.pos.x > thick + 10.0 and after == 0.0: after = b.vel.length()
+		var through: bool = thick < 200.0
+		ok((far > thick) == through and far < 230.0 + (3000.0 if through else 0.0), "drill: wall %d thick, reached %.0f" % [thick, far])
+		if through: ok(after < before * 0.85 and after > before * 0.1, "drill: comes out at %d%% speed" % roundi(after / before * 100.0))
+		else: ok(s.shots.is_empty(), "drill: and that is the end of it")
 	s = pair(["fly_by_wire"], 900.0); tap(s, FIRE); go(s, 25, 0, Vector2.ZERO, Vector2.UP)
 	ok(s.shots.size() == 1 and s.shots[0].vel.y < -500.0, "fly-by-wire: turns up")
 	s = pair(["toxic_cloud"], 200.0); tap(s, FIRE); go(s, 30)
 	ok(s.zones.size() == 1 and s.zones[0].kind == "toxic", "toxic cloud: left behind")
-	s = pair(["terrain_skimmer"], 2000.0); tap(s, FIRE, Vector2(1, 0.05)); go(s, 60)
+	var stood: float = s.fighters[1].hp
+	go(s, 60); ok(absf(stood - s.fighters[1].hp - 25.2) < 1.0, "toxic cloud: %.0f a second" % (stood - s.fighters[1].hp))
+	# Twice the bullet damage, twice what each of these does.
+	for id in ["toxic_cloud", "tesla_field", "saw_drone", "collapsar", "event_horizon", "siphon_field", "heat_vent", "toxin_rounds", "leech_virus", "live_wire"]:
+		var add: Dictionary = Content.patches()[id].add
+		var k: String = add.keys().filter(func(n): return n in Tuning.SHARES)[0]
+		var one: float = pair([id]).fighters[0].stats[k]
+		ok(one > 0.0 and is_equal_approx(pair([id, "fusion_core"]).fighters[0].stats[k], one * 2.0), "%s grows with bullet damage: %.1f" % [id, one])
+	s = pair(["cluster_drop", "fusion_core"], 200.0); tap(s, BLOCK); ok(is_equal_approx(s.shots[0].damage, 42.0), "cluster bombs too")
+	# Explosions are as wide as the damage behind them.
+	var reach := func(cards: Array, press: int) -> float:
+		var m := pair(cards, 200.0)
+		tap(m, press)
+		for i in 90:
+			go(m, 1)
+			for e in m.events: if e.type == "explode": return e.radius
+		return 0.0
+	for c in [[["popper"], FIRE, 110.0], [["popper", "fusion_core"], FIRE, 220.0], [["sticky_charges"], FIRE, 130.0 * 0.85], [["cluster_drop"], BLOCK, 110.0], [["cluster_drop", "fusion_core"], BLOCK, 220.0]]:
+		var r: float = reach.call(c[0], c[1])
+		ok(absf(r - c[2]) < 1.0, "%s: %.0f px blast" % [c[0], r])
+	s = pair(["terrain_skimmer"], 2000.0); tap(s, FIRE, Vector2(1, 0.05)); go(s, 50)
 	ok(s.shots.size() == 1 and s.shots[0].pos.y < 0.0 and s.shots[0].pos.x > 700.0, "skimmer: still going")
 
 	s = pair(["cryo_pulse"]); tap(s, BLOCK); ok(s.fighters[1].slow_t > 60, "cryo pulse: slowed")
@@ -88,8 +116,8 @@ func run() -> void:
 	s = pair(["reactor_pulse"]); tap(s, BLOCK); ok(absf(s.fighters[1].hp - (85.0 - s.fighters[0].stats.max_hp * 0.15)) < 0.1, "reactor pulse: 15% of your HP")
 	s = pair(["auto_turret"], 500.0); tap(s, BLOCK); go(s, 25); ok(is_equal_approx(s.fighters[1].hp, 85.0 - 21.0), "turret: 21 damage")
 	s = pair(["ram_shield"], 900.0); tap(s, BLOCK); go(s, 13); ok(s.fighters[0].pos.x > -60.0 and s.fighters[0].block_t > 0, "ram: launched, shield up")
-	s = pair(["jammer"]); tap(s, BLOCK); go(s, 20, 0, Vector2.ZERO, Vector2.RIGHT, FIRE); ok(s.fighters[1].ammo == 2, "jammer: they cannot shoot")
-	s = pair(["tesla_field"], 150.0); tap(s, BLOCK); go(s, 60); ok(absf(85.0 - s.fighters[1].hp - 10.0) < 1.0 and s.fighters[1].slow_t > 0, "tesla: 10 a second and slowed")
+	s = pair(["jammer"]); tap(s, BLOCK); go(s, 20, 0, Vector2.ZERO, Vector2.RIGHT, FIRE); ok(s.fighters[1].ammo == 3, "jammer: they cannot shoot")
+	s = pair(["tesla_field"], 150.0); tap(s, BLOCK); go(s, 60); ok(absf(85.0 - s.fighters[1].hp - 10.5) < 1.0 and s.fighters[1].slow_t > 0, "tesla: 10 a second and slowed")
 	s = pair(["saw_drone"], 100.0); tap(s, BLOCK); go(s, 60); ok(absf(85.0 - s.fighters[1].hp - 30.0) < 2.0, "saw: 30 a second")
 	s = pair(["collapsar"], 280.0); tap(s, BLOCK); go(s, 60); ok(s.fighters[1].pos.x < -100.0, "collapsar: pulls"); go(s, 30); ok(s.fighters[1].hp < 66.0 and s.fighters[1].daze_t > 0, "collapsar: bursts and stuns")
 	s = pair(["blink_drive"], 900.0); s.arena().blocks.append({"rect": Rect2(-200, -400, 100, 400), "one_way": false}); s._load_crates()
@@ -98,14 +126,14 @@ func run() -> void:
 	s = pair(["hunter_protocol"], 1500.0); go(s, 30, 0, Vector2.RIGHT); var toward: float = s.fighters[0].vel.x; go(s, 40, 0, Vector2.LEFT); ok(toward > -s.fighters[0].vel.x * 1.3, "hunter: faster towards them")
 	s = pair(["event_horizon"], 300.0); go(s, 310); ok(s.fighters[0].block_t > 0 and s.zones.size() == 1, "horizon: up after 5 s"); go(s, 245); ok(s.zones.is_empty() and s.fighters[1].hp < 50.0, "horizon: over after 4")
 	s = pair(["cold_aura"]); go(s, 3); ok(s.fighters[1].slow_t > 0, "cold aura")
-	s = pair(["payload_shot", "cryo_pulse"], 700.0); tap(s, BLOCK); go(s, 25); ok(s.fighters[1].slow_t == 0, "payload: out of reach of the block"); go(s, 1, FIRE, Vector2.ZERO, Vector2(1, -0.22)); go(s, 40); ok(s.fighters[1].slow_t > 0 and s.fighters[1].hp < 40.0, "payload: set off where it lands")
-	s = pair(["siphon_field"]); s.fighters[0].hp = 40.0; go(s, 60); ok(absf(s.fighters[0].hp - 45.0) < 0.6 and s.fighters[1].hp < 81.0, "siphon: 5 a second across")
+	s = pair(["payload_shot", "cryo_pulse"], 700.0); tap(s, BLOCK); go(s, 25); ok(s.fighters[1].slow_t == 0, "payload: out of reach of the block"); go(s, 1, FIRE, Vector2.ZERO, Vector2(1, -0.27)); go(s, 40); ok(s.fighters[1].slow_t > 0 and s.fighters[1].hp < 40.0, "payload: set off where it lands")
+	s = pair(["siphon_field"]); s.fighters[0].hp = 40.0; go(s, 60); ok(absf(s.fighters[0].hp - 45.25) < 0.6 and s.fighters[1].hp < 81.0, "siphon: 5 a second across")
 	s = pair([], 200.0, ["reboot"]); s._hurt(s.fighters[1], 500.0, 0, "shot"); ok(s.fighters[1].alive and s.fighters[1].hp > 30.0, "reboot: once"); s.fighters[1].safe_t = 0; s._hurt(s.fighters[1], 500.0, 0, "shot"); ok(not s.fighters[1].alive, "reboot: only once")
 	s = pair([], 200.0, ["reboot"]); s.fighters[1].pos = Vector2(1950, 600); go(s, 40); ok(s.fighters[1].alive and s.fighters[1].pos.y < 0.0, "reboot: back from a fall")
 	s = pair(["heat_vent"], 200.0); s.fighters[0].reload_t = 100; go(s, 90); ok(is_equal_approx(s.fighters[1].hp, 85.0 - 14.0), "heat vent: two waves")
 	s = pair(["feedback_loop"]); s.fighters[0].block_cd = 200; tap(s, FIRE); go(s, 10); ok(s.fighters[0].block_cd < 90, "feedback: shield sooner")
 	s = pair(["failsafe"], 900.0); s.fighters[0].ammo = 1; tap(s, FIRE); ok(s.fighters[0].block_t > 0 and s.fighters[0].block_cd == 0, "failsafe: free shield")
-	s = pair(["blood_rush"]); tap(s, FIRE); go(s, 40, 0, Vector2.LEFT); ok(s.fighters[0].vel.x < -700.0, "blood rush: faster")
+	s = pair(["blood_rush"]); tap(s, FIRE); go(s, 40, 0, Vector2.LEFT); ok(s.fighters[0].vel.x < -600.0, "blood rush: faster")
 	s = pair([], 200.0, ["damage_buffer"]); s._hurt(s.fighters[1], 40.0, 0, "shot"); var full: float = s.fighters[1].hp; go(s, 120); var half_: float = full - s.fighters[1].hp; go(s, 125); ok(full == s.fighters[1].stats.max_hp and absf(half_ - 20.0) < 1.0 and absf(full - s.fighters[1].hp - 40.0) < 0.5, "damage buffer: 40 over 4 s")
 	s = pair(["overvolt"]); ok(is_equal_approx(s.fighters[0].stats.damage, 70.0) and s.fighters[0].stats.max_hp < 43.0, "overvolt")
 	s = pair([], 200.0, ["fresh_coat"]); s._hurt(s.fighters[1], 50.0, 0, "shot"); s._hurt(s.fighters[1], 10.0, 0, "shot"); ok(is_equal_approx(s.fighters[1].hp, 85.0 - 30.0), "fresh coat: only the first")

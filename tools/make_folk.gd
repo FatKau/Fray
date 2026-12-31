@@ -18,6 +18,7 @@ func run() -> void:
 	mouse()
 	sage()
 	antics()
+	lovers()
 	quit()
 
 func local(id: String, parts: Array, face: Callable, talk: Callable, feet: Array) -> void:
@@ -207,6 +208,45 @@ func sage() -> void:
 	flat = false
 	outline()
 	big("folk/sage/cane")
+
+## The two hiding in the lair, each busy and caught. Both look right; the game turns her round.
+const TAN := [Color("a8604e"), Color("d99572"), Color("f2bd94"), Color("ffe0bd")]
+const GREY := [Color("5a5f7d"), Color("8b91ad"), Color("b9bfd4"), Color("eef1fb")]
+const LEATHER := [Color("0a0814"), Color("191527"), Color("2d2843"), Color("6f6a94")]
+const JET := [Color("0f0b1f"), Color("1d1738"), Color("33295c"), Color("6a5aa8")]
+const DRESS := [Color("0f5a6e"), Color("1792a0"), Color("2fd0cf"), Color("b4fff4")]
+func lovers() -> void:
+	DirAccess.make_dir_recursive_absolute(DIR + "folk/lovers")
+	var him := [[pts([17, 49, 18, 38, 25, 31, 42, 31, 48, 38, 49, 49]), LEATHER], [pts([29, 31, 39, 31, 37, 49, 32, 49]), GREY],
+		[pts([25, 31, 30, 30, 34, 40, 30, 43, 24, 36]), LEATHER], [pts([42, 31, 38, 30, 36, 40, 39, 43, 45, 36]), LEATHER],
+		[box(23, 42, 5, 1), [LEATHER[3]]], [box(41, 42, 5, 1), [LEATHER[3]]], [box(35, 41, 1, 8), [COIN[2]]],
+		[oval(34, 23, 12.5, 10.5), [TAN[1]]], [oval(34, 21.5, 12.5, 10.5), TAN],
+		[pts([20, 24, 19, 15, 24, 8, 33, 5, 43, 6, 48, 11, 48, 18, 45, 14, 38, 13, 31, 15, 25, 15, 23, 24]), GREY], [pts([27, 9, 36, 7, 44, 9, 36, 10]), [GREY[3]]]]
+	var her := [[pts([18, 42, 17, 18, 22, 8, 44, 8, 49, 18, 47, 26, 27, 34, 26, 44]), JET],
+		[pts([21, 49, 22, 38, 27, 32, 41, 32, 46, 38, 47, 49]), DRESS], [pts([29, 31, 39, 31, 34, 37]), TAN],
+		[oval(34, 23, 12, 10.5), [TAN[1]]], [oval(34, 21.5, 12, 10.5), TAN],
+		[pts([19, 38, 18, 16, 24, 7, 43, 7, 48, 14, 48, 20, 43, 14, 34, 14, 26, 18, 25, 38]), JET], [pts([26, 9, 38, 8, 30, 11]), [JET[3]]], [oval(23, 14, 2.4, 2.4), HOT]]
+	for who in [["him", him], ["her", her]]:
+		for mood in ["kiss", "caught"]:
+			start(64, 64)
+			for p in who[1]: shape(p[0], p[1])
+			outline()
+			var lash: Color = GREY[0] if who[0] == "him" else JET[0]
+			for x in [30, 40]:
+				if mood == "kiss":
+					line(Vector2(x, 21), Vector2(x + 4, 21), INK)
+					put(x, 20, INK)
+					put(x + 4, 20, INK)
+				else:
+					for i in 4:
+						for j in 5: put(x + i, 18 + j, Color.WHITE)
+					for i in 2:
+						for j in 3: put(x + 1 + i, 19 + j, INK)
+				line(Vector2(x, 17 if mood == "kiss" else 14), Vector2(x + 4, 17 if mood == "kiss" else 14), lash)
+			for x in [27, 28, 45]: put(x, 25, HOT[2])
+			if mood == "kiss": shape(oval(45.5, 27.5, 1.8, 1.6), [HOT[1]])
+			else: shape(oval(37.5, 28, 2.2, 2.6), [INK])
+			big("folk/lovers/%s_%s" % [who[0], mood])
 
 ## The frog's other hands.
 func antics() -> void:
