@@ -3,6 +3,9 @@ class_name Sandbox extends Control
 ## Offline only, so unlike the other views it changes the simulation directly.
 signal change_class(who: int, class_id: String)
 const GAP := 150               # ticks without damage before a new count starts
+const STEADY := ["zone", "burn", "poison", "decay", "fray"]   # damage that comes a little every tick
+const LULL := 20               # ticks without any before its number lets go
+const BESIDE := Vector2(95, -30)   # where that number sits, clear of the ones that shots throw up
 const COLS := 5
 const TALL := 39.0             # height of a row, so every skill fits
 const HEAD := 4                # menu entries before the patches
@@ -15,6 +18,7 @@ var open := false
 var motion := Dummy.Motion.WALK
 var tally := {}                # fighter id -> {total, hits, last, from, till, note}
 var _floats := []
+var _steady := {}              # fighter id -> the one number its steady damage adds up in
 var _over := Node2D.new()
 var _cursor := 0
 var _prev: SimInput
@@ -85,22 +89,24 @@ func _on_step(events: Array) -> void:
 		elif e.type == "burst" and tally.has(e.id):
 			var t: Dictionary = tally[e.id]
 			t.note = "Burst in %.1f s" % ((t.till - t.from) / 60.0)
+	for id in _steady.keys():
+		if sim.tick - _steady[id].till > LULL: _steady.erase(id)      # it floats off like the others
+		else:
+			_steady[id].t = -1
+			_steady[id].pos = sim.fighters[id].pos + BESIDE
 	for f in _floats: f.t += 1
 	_floats = _floats.filter(func(f): return f.t < 55)
 
 func _count(e: Dictionary, tick: int) -> void:
 	var t: Dictionary = tally.get(e.id, {})
 	if t.is_empty() or tick - t.till > GAP or t.note != "":
-		t = {"total": 0.0, "hits": 0, "last": 0.0, "from": tick, "till": tick, "note": "", "burn": 0.0}
+		t = {"total": 0.0, "hits": 0, "last": 0.0, "from": tick, "till": tick, "note": ""}
 		tally[e.id] = t
 	t.total += e.amount
 	t.till = tick
-	if e.kind in ["burn", "poison"]:
-		# Scorch ticks 60 times a second: show it in half-second lumps.
-		t.burn += e.amount
-		if tick % 30 == 0:
-			_float(e.pos, t.burn, Color("ffb35c"))
-			t.burn = 0.0
+	if e.kind in STEADY:
+		_add_steady(e, tick)
+		t.last = _steady[e.id].sum
 		return
 	t.hits += 1
 	t.last = e.amount
@@ -108,6 +114,23 @@ func _count(e: Dictionary, tick: int) -> void:
 
 func _float(at: Vector2, amount: float, c: Color) -> void:
 	_floats.append({"pos": at + Vector2(randf_range(-30, 30), -50), "text": _num(amount), "c": c, "t": 0})
+
+## Clouds, fire and poison hurt 60 times a second: one number beside the target counts it all up.
+func _add_steady(e: Dictionary, tick: int) -> void:
+	if not _steady.has(e.id):
+		_steady[e.id] = {"pos": e.pos + BESIDE, "sum": 0.0, "t": 0, "till": tick}
+		_floats.append(_steady[e.id])
+	var n: Dictionary = _steady[e.id]
+	n.sum += e.amount
+	n.till = tick
+	n.text = "%d" % maxi(1, roundi(n.sum))
+	n.c = _steady_colour(e)
+
+func _steady_colour(e: Dictionary) -> Color:
+	if e.kind == "zone":
+		for z in view.sim.zones:
+			if z.owner == e.by and z.kind in ["toxic", "tesla", "saw", "horizon"] and z.pos.distance_to(e.pos) < z.radius + 60.0: return ZoneView.LOOK[z.kind]
+	return {"burn": Color("ffb35c"), "poison": Color("7fe08a")}.get(e.kind, Color("fff2de"))
 
 static func _num(v: float) -> String:
 	return "%d" % roundi(v) if v >= 9.95 or is_equal_approx(v, roundf(v)) else "%.1f" % v

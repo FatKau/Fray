@@ -167,6 +167,23 @@ func run() -> void:
 			v.sim.step(fr)
 			v.stepped.emit(v.sim.events)
 		ok(b.tally.has(1) and b.tally[1].total > 10.0, "dummy shows damage: " + b.readout(1))
+		# Standing in a toxic cloud: one number counting up, however long it lasts, and it lets go afterwards.
+		b._floats.clear()
+		var t: SimFighter = v.sim.fighters[1]
+		t.hp = 100.0
+		var haze := Powers.zone(v.sim, v.sim.fighters[0], "toxic", t.pos, 125.0, 1.0, 25.0)
+		await frames(3)
+		ok(v._world.find_children("*", "ToxicCloud", true, false).size() == 1, "a toxic cloud is drawn")
+		var most := 0
+		for i in 60:
+			v.sim.step([SimInput.new(), SimInput.new(), SimInput.new(), SimInput.new()])
+			v.stepped.emit(v.sim.events)
+			most = maxi(most, b._floats.size())
+		ok(most == 1 and absf(b._floats[0].text.to_float() - 25.0) <= 1.0 and haze.life <= 0, "its damage is one number: %d shown, %s" % [most, b._floats[0].text])
+		for i in 90:
+			v.sim.step([SimInput.new(), SimInput.new(), SimInput.new(), SimInput.new()])
+			v.stepped.emit(v.sim.events)
+		ok(b._floats.is_empty(), "the number floats off when the cloud is gone")
 		v.sources[0] = b.dev
 		v.sim._hurt(v.sim.fighters[1], 999.0, 0, "shot")
 		for i in Tuning.RESPAWN + 10: v.advance()
