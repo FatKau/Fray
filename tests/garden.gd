@@ -53,6 +53,24 @@ func run() -> void:
 	await create_timer(1.0).timeout
 	ok(garden._heat.ffa < 0.03 and garden._heat.teams < 0.03, "both gates start unlit")
 	await shot("garden_off")
+	# The angel's waterfall: silent from afar, louder as you come, and on the side it is on.
+	var falls: AudioStreamPlayer2D = garden._cascade._p
+	var stood := range(4).map(func(n): return f[n].pos)
+	for n in 4: f[n].pos = Vector2(1500 + n * 60, 550)
+	await create_timer(1.5).timeout
+	ok(not falls.playing, "no waterfall to be heard from the far side")
+	var heard := []
+	var sides := []
+	for x in [-900.0, -250.0, 250.0, 900.0]:
+		var at: float = Garden.nearest(garden._cascade.position.x, hub.view._cam.position.x) + x
+		for n in 4: f[n].pos = Vector2(at + n, 400)
+		await create_timer(1.5).timeout
+		heard.append(falls.volume_db)
+		sides.append(signf(falls.get_global_transform_with_canvas().origin.x - root.get_visible_rect().size.x * 0.5))
+	ok(falls.playing and heard[1] > heard[0] + 6.0 and heard[2] > heard[3] + 6.0 and heard.max() <= Cascade.LOUD, "it swells as you come near: %s dB" % [heard.map(func(v): return roundi(v))])
+	ok(sides == [1.0, 1.0, -1.0, -1.0], "from the side it is on: %s" % [sides])
+	for n in 4: f[n].pos = stood[n]
+	await create_timer(1.0).timeout
 	var last := 0.0
 	for n in 4:
 		f[n].pos = Vector2(2140 + n * 90, 550)

@@ -11,6 +11,7 @@ extends SceneTree
 ##         ["h", from cutoff, to cutoff, start, length, volume] is a band of air that swells and fades.
 ##         ["q", from Hz, to Hz, start, length, volume] is a stepped square wave, like an old console,
 ##         ["l", cutoff, cutoff, start, length, volume] is a steady band of air made to loop.
+##         ["r", cutoff, cutoff, start, length, volume] is falling water made to loop: soft rain with drops in it.
 const RATE := 44100
 var _synth := false             # tones with a detuned shimmer
 
@@ -60,6 +61,7 @@ const SOUNDS := {
 	"hurt_cosy": [0.42, 1.1, [["o", 380, 520, 0.0, 0.10, 0.85, 1.25], ["o", 520, 300, 0.08, 0.32, 1.0, 1.25]]],
 	# Every gun has the same bark under its owner's own sound, and a small dry echo of it where the bullet lands.
 	"whoosh": [0.6, 1.0, [["l", 1700, 1700, 0.0, 1.6, 1.0]]],
+	"waterfall": [0.5, 1.0, [["r", 2200, 2200, 0.0, 6.1, 1.0]]],
 	"gun": [0.5, 2.0, [["t", 310, 52, 0.0, 0.13, 1.0], ["q", 900, 160, 0.0, 0.05, 0.28], ["n", 8500, 700, 0.0, 0.09, 0.85], ["m", 1100, 180, 0.03, 0.20, 0.5]]],
 	"gun_hit": [0.2, 1.3, [["t", 420, 120, 0.0, 0.05, 0.7], ["n", 5200, 900, 0.0, 0.05, 0.7], ["m", 700, 200, 0.02, 0.09, 0.4]]],
 	# The shield is back: the same two glassy notes for everyone.
@@ -157,6 +159,15 @@ func _save(path: String, spec: Array, rng: RandomNumberGenerator) -> void:
 				lower += (low - lower) * k * 0.35
 				# Two slow ripples, a whole number of them to the loop.
 				v = (low - lower) * 2.2 * (0.8 + 0.2 * sin(i / float(RATE) * TAU * 2.0 / 1.5))
+			elif l[0] == "r":
+				var k := 1.0 - exp(-TAU * hz / RATE)
+				low += (rng.randf_range(-1, 1) - low) * k
+				lower += (low - lower) * k * 0.08
+				if rng.randf() < 90.0 / RATE: held = rng.randf_range(0.1, 0.5)
+				held *= 0.9965
+				phase += (1500.0 + 2500.0 * held) / RATE
+				# One slow swell to the loop.
+				v = (low - lower) * 1.8 * (0.9 + 0.1 * sin(i / float(RATE) * TAU / 6.0)) + sin(phase * TAU) * held * 0.16
 			elif l[0] == "h":
 				# Low-passed, with the rumble taken back out: what is left is the whoosh.
 				var k := 1.0 - exp(-TAU * hz / RATE)
@@ -177,11 +188,11 @@ func _save(path: String, spec: Array, rng: RandomNumberGenerator) -> void:
 			var env := minf(1.0, i / 60.0) * pow(1.0 - t, 2.2)
 			if l[0] in ["w", "s"]: env = pow(sin(PI * t), 0.8)
 			if l[0] == "h": env = pow(sin(PI * t), 1.6)
-			if l[0] == "l": env = 1.0
+			if l[0] in ["l", "r"]: env = 1.0
 			if l[0] in ["v", "o"]: env = minf(1.0, t / 0.1) * minf(1.0, (1.0 - t) / 0.4)
 			mix[first + i] += v * l[5] * env
 	# A loop: fold the last tenth of a second over the first, so there is no seam.
-	if spec[2][0][0] == "l":
+	if spec[2][0][0] in ["l", "r"]:
 		var fold := int(0.1 * RATE)
 		for i in fold: mix[i] = lerpf(mix[mix.size() - fold + i], mix[i], i / float(fold))
 		mix.resize(mix.size() - fold)

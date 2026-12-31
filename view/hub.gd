@@ -96,6 +96,8 @@ func _build() -> void:
 	g.pool_at = POOL_AT
 	g.sim = view.sim
 	g.cam = view._cam
+	g.people = func() -> Array:
+		return range(view.sources.size()).filter(func(i): return view.sources[i] is LocalInput and i < view.sim.fighters.size()).map(func(i): return view.sim.fighters[i].pos)
 	view._world.add_child(g)
 	view._world.move_child(g, 0)
 	for n in _folk:
